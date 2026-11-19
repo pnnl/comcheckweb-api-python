@@ -11,12 +11,17 @@ All notable changes to this project are documented in this file.
 - `COMcheckClient.update_uvalues` now also sends `project.location` with the envelope; the u-value endpoint requires it because the required u-values depend on the climate zone
 - Adding a list item whose identifier (`assemblyType`, `description`, `areaDescription`, `key`, ...) matches an existing item now raises `ValueError` instead of silently replacing the identifier with a generated one. An identifier is still generated when the item has none. Duplicates already present in loaded project data are kept as before
 - Building areas (`lighting.wholeBldgUse`) get a UUID `key` when added without one, and duplicate keys or `areaDescription`s are rejected on every path that adds or updates the list, including `append_subcomponent` and `update_subcomponent_list`, not just `add_building_area_to_project`
+- `remove_building_area_from_project(project, key, cascade=False)` raises `ValueError` listing the envelope components (roofs, walls, floors, windows, doors, skylights) that still use the building area, instead of leaving them pointing at an area that no longer exists. Pass `cascade=True` to remove those components with it, as COMcheck Web does
+- `update_building_area_in_project` raises `ValueError` when the update changes the area's `key` while envelope components or energy credits still use it
+- The envelope `update_*_in_project` operations raise `ValueError` when `updates` sets `bldgUseKey` to a key that matches no building area
+- `validate_project` also reports every envelope component and energy credit whose `bldgUseKey` matches no `lighting.wholeBldgUse[].key` (error type `building_area_reference`). A project-wide energy credit (`bldgUseKey` of `None`) is fine. Schema errors are reported as before, and the reference check only runs once the schema check passes
 
 ### Fixed
 - Projects whose `renewable` section is `null` (legacy projects saved before COMcheck Web had renewables) now load; the section is filled with the default `Renewable` values instead of failing `ComBuilding` validation
 - `update_uvalues` no longer raises when the API returns `null` for `propUValue` or `effectiveUFactor`; the existing value is kept
 
 ### Added
+- `comcheck_api.utilities.building_area_references`: `find_building_area_references(project, key)`, `find_orphaned_building_area_references(project)` and `iter_building_area_references(project)` list what refers to building areas through `bldgUseKey`
 - Docs and AI skill note that mechanical requirements (`requirementAnswer`) are not supported and must be filled out on COMcheck Web
 - Renewable energy operations module (`project_renewable_operations`) for managing on-site renewable systems and off-site procurement
 - `set_renewable_exception_in_project` — set the renewable exception on a project

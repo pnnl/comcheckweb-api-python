@@ -61,7 +61,13 @@ def update_roof_in_project(
 
     Returns:
         Updated project object with the roof added
+
+    Raises:
+        ValueError: If ``updates`` sets ``bldgUseKey`` to a building area
+            key that is not in ``lighting.wholeBldgUse``.
     """
+    _require_building_area_of_updates(project, updates)
+
     updated_project = project.model_copy(deep=True)
 
     updated_project.envelope.update_subcomponent_list(
@@ -136,7 +142,13 @@ def update_ag_wall_in_project(
 
     Returns:
         Updated project object with the agWall updated
+
+    Raises:
+        ValueError: If ``updates`` sets ``bldgUseKey`` to a building area
+            key that is not in ``lighting.wholeBldgUse``.
     """
+    _require_building_area_of_updates(project, updates)
+
     updated_project = project.model_copy(deep=True)
 
     updated_project.envelope.update_subcomponent_list(
@@ -210,7 +222,13 @@ def update_bg_wall_in_project(
 
     Returns:
         Updated project object with the bgWall updated
+
+    Raises:
+        ValueError: If ``updates`` sets ``bldgUseKey`` to a building area
+            key that is not in ``lighting.wholeBldgUse``.
     """
+    _require_building_area_of_updates(project, updates)
+
     updated_project = project.model_copy(deep=True)
 
     updated_project.envelope.update_subcomponent_list(
@@ -284,7 +302,13 @@ def update_floor_in_project(
 
     Returns:
         Updated project object with the floor updated
+
+    Raises:
+        ValueError: If ``updates`` sets ``bldgUseKey`` to a building area
+            key that is not in ``lighting.wholeBldgUse``.
     """
+    _require_building_area_of_updates(project, updates)
+
     updated_project = project.model_copy(deep=True)
 
     updated_project.envelope.update_subcomponent_list(
@@ -432,8 +456,12 @@ def update_skylight_in_project(
         Updated project object with the skylight updated
 
     Raises:
+        ValueError: If ``updates`` sets ``bldgUseKey`` to a building area
+            key that is not in ``lighting.wholeBldgUse``.
         ValueError: If the skylight is not found in any location
     """
+    _require_building_area_of_updates(project, updates)
+
     updated_project = project.model_copy(deep=True)
 
     # Find where the skylight is located
@@ -557,8 +585,12 @@ def update_window_in_project(
         Updated project object with the window updated
 
     Raises:
+        ValueError: If ``updates`` sets ``bldgUseKey`` to a building area
+            key that is not in ``lighting.wholeBldgUse``.
         ValueError: If the window is not found in any location
     """
+    _require_building_area_of_updates(project, updates)
+
     updated_project = project.model_copy(deep=True)
 
     # Find where the window is located
@@ -683,8 +715,12 @@ def update_door_in_project(
         Updated project object with the door updated
 
     Raises:
+        ValueError: If ``updates`` sets ``bldgUseKey`` to a building area
+            key that is not in ``lighting.wholeBldgUse``.
         ValueError: If the door is not found in any location
     """
+    _require_building_area_of_updates(project, updates)
+
     updated_project = project.model_copy(deep=True)
 
     # Find where the door is located
@@ -809,6 +845,28 @@ def add_thermal_bridge_to_project(
 
 
 # *********** Helper Functions ***********
+
+
+def _require_building_area_of_updates(
+    project: ComBuilding, updates: dict[str, Any] | Any
+) -> None:
+    """Raise if ``updates`` sets ``bldgUseKey`` to a building area that doesn't exist.
+
+    Args:
+        project: The project being updated.
+        updates: Partial updates (dict) or a full model.
+
+    Raises:
+        ValueError: If ``updates`` carries a ``bldgUseKey`` that matches no
+            ``lighting.wholeBldgUse[].key``.
+    """
+    if isinstance(updates, dict):
+        if "bldgUseKey" not in updates:
+            return
+        key = updates["bldgUseKey"]
+    else:
+        key = getattr(updates, "bldgUseKey", None)
+    _require_building_area(project, key)
 
 
 def _find_component_location(

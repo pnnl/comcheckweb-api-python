@@ -16,14 +16,25 @@ from comcheck_api import project_building_area_operations as ba_ops
   `key` instead.
 - **`areaDescription` must be unique** within `lighting.wholeBldgUse[]`. The
   check is case-sensitive. Adding or renaming an area to a description that's
-  already used raises a `ValueError`.
+  already used raises a `ValueError`. This applies on every path to the list,
+  including `lighting.append_subcomponent` and `update_subcomponent_list`.
+- **A building area added without a `key` gets a UUID one.** Adding an area
+  whose `key` is already used raises a `ValueError`.
+- **References must point at an existing area.** Every envelope component's
+  `bldgUseKey` must match a building area `key`. Energy credits may also use
+  `None` for a project-wide credit. `validate_project` reports mismatches
+  (error type `building_area_reference`), and the envelope update operations
+  reject a `bldgUseKey` that matches no area.
 - **Use the default template for new areas.**
   `get_default_building_area_template()` returns an area with a new unique
   `key` and `areaDescription` every time you call it.
 - **`interiorLightingSpace` is filled in for you.** If it's `None` when you
   add the area, it's set from the default template.
 - **Removing a building area also removes its energy credits**
-  (`efficiencyPackages` entries with a matching `bldgUseKey`).
+  (`efficiencyPackages` entries with a matching `bldgUseKey`). If envelope
+  components still use the area, the removal raises a `ValueError` listing
+  them, unless you pass `cascade=True`, which removes those components too (as
+  COMcheck Web does).
 
 ## Operations
 
@@ -31,7 +42,7 @@ from comcheck_api import project_building_area_operations as ba_ops
 |---|---|
 | `add_building_area_to_project(project, new_building_area)` | Add a new building area |
 | `update_building_area_in_project(project, building_area_key, updates)` | Update an existing building area |
-| `remove_building_area_from_project(project, building_area_key)` | Remove a building area and its energy credits |
+| `remove_building_area_from_project(project, building_area_key, cascade=False)` | Remove a building area and its energy credits; with `cascade=True`, also its envelope components |
 | `get_building_area_keys_from_project(project)` | List the `key` and `areaDescription` of all building areas |
 
 ## Adding a building area
@@ -62,13 +73,37 @@ project = ba_ops.update_building_area_in_project(
 )
 ```
 
-Raises `ValueError` if `building_area_key` is not found, or if the new
-`areaDescription` already belongs to another building area.
+Raises `ValueError` if `building_area_key` is not found, if the new
+`areaDescription` already belongs to another building area, or if the update
+changes the `key` while envelope components or energy credits still use it.
 
 ## Removing a building area
 
 ```python
 project = ba_ops.remove_building_area_from_project(project, area_key)
+```
+
+This raises a `ValueError` if envelope components (roofs, walls, floors,
+windows, doors, skylights) still use the area; the message lists them. To
+remove them along with the area, as COMcheck Web does:
+
+```python
+project = ba_ops.remove_building_area_from_project(project, area_key, cascade=True)
+```
+
+With `cascade=True`, a removed wall or roof takes its nested windows, doors and
+skylights with it, and nested items of the area inside another area's wall or
+roof are removed too.
+
+To see what uses an area beforehand:
+
+```python
+from comcheck_api.utilities.building_area_references import (
+    find_building_area_references,
+)
+
+for ref in find_building_area_references(project, area_key):
+    print(ref.path, ref.identifier)  # e.g. envelope.agWall.0 AgWall:Ext Wall 1
 ```
 
 ## Listing building areas

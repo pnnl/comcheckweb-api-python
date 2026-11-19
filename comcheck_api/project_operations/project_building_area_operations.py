@@ -6,6 +6,10 @@ from pydantic.experimental.missing_sentinel import MISSING
 from comcheck_api.constants.building_area_constants import DEFAULT_BUILDING_AREA
 from comcheck_api.types.core_types import ComBuilding, WholeBldgUse
 
+from comcheck_api.utilities.building_area_references import (
+    ENVELOPE_LISTS,
+    require_building_area_unused,
+)
 from comcheck_api.utilities.project_utilities import _require_building_area
 
 
@@ -53,11 +57,21 @@ def update_building_area_in_project(
         Updated project object with the building area updated.
 
     Raises:
-        ValueError: If ``building_area_key`` is not found, or if ``updates``
+        ValueError: If ``building_area_key`` is not found, if ``updates``
             contains an ``areaDescription`` that already belongs to a different
-            building area in ``lighting.wholeBldgUse``.
+            building area in ``lighting.wholeBldgUse``, or if ``updates``
+            changes the ``key`` while envelope assemblies or energy credits
+            still refer to the old one.
     """
     _require_building_area(project, building_area_key)
+
+    new_key = (
+        updates.get("key", building_area_key)
+        if isinstance(updates, dict)
+        else getattr(updates, "key", building_area_key)
+    )
+    if new_key != building_area_key:
+        require_building_area_unused(project, building_area_key, "change the key of")
 
     # areaDescription uniqueness is enforced by BuildingAreaListManager.
     updated_project = project.model_copy(deep=True)
@@ -72,21 +86,38 @@ def update_building_area_in_project(
 
 
 def remove_building_area_from_project(
-    project: ComBuilding, building_area_key: str
+    project: ComBuilding, building_area_key: str, cascade: bool = False
 ) -> ComBuilding:
-    """Remove an existing building area in the project.
+    """Remove an existing building area from the project.
 
-    Energy credits (``efficiencyPackages``) of the building area are removed too.
+    Energy credits (``efficiencyPackages``) of the building area are always
+    removed with it. Envelope assemblies that belong to the area are only
+    removed with ``cascade=True``, matching what COMcheck Web does when an
+    area is deleted. Otherwise the removal is refused so the assemblies are not
+    left pointing at a building area that no longer exists.
 
     Args:
-        project: The project object to modify
-        building_area_key: The key of the building area to update
+        project: The project object to modify.
+        building_area_key: The key of the building area to remove.
+        cascade: Also remove every envelope assembly (roof, wall, floor,
+            window, door, skylight) whose ``bldgUseKey`` is
+            ``building_area_key``, including windows, doors and skylights
+            nested in other assemblies. A removed wall or roof takes its
+            nested windows, doors and skylights with it.
 
     Returns:
-        Updated project object with the building area removed
+        Updated project object with the building area removed.
 
+    Raises:
+        ValueError: If ``building_area_key`` is not found, or if ``cascade`` is
+            ``False`` and envelope assemblies still use the building area. The
+            message lists them.
     """
     _require_building_area(project, building_area_key)
+    if not cascade:
+        require_building_area_unused(
+            project, building_area_key, "remove", include_credits=False
+        )
 
     updated_project = project.model_copy(deep=True)
 
@@ -99,8 +130,33 @@ def remove_building_area_from_project(
             for efficiency_package in updated_project.efficiencyPackages
             if efficiency_package.bldgUseKey != building_area_key
         ]
+    if cascade:
+        _remove_envelope_items_of_area(updated_project, building_area_key)
 
     return updated_project
+
+
+def _remove_envelope_items_of_area(project: ComBuilding, building_area_key: str) -> None:
+    """Remove, in place, every envelope item that belongs to ``building_area_key``."""
+    envelope = project.envelope
+    for list_name, nested_names in ENVELOPE_LISTS.items():
+        kept = [
+            item
+            for item in getattr(envelope, list_name)
+            if item.bldgUseKey != building_area_key
+        ]
+        for item in kept:
+            for nested_name in nested_names:
+                setattr(
+                    item,
+                    nested_name,
+                    [
+                        child
+                        for child in getattr(item, nested_name)
+                        if child.bldgUseKey != building_area_key
+                    ],
+                )
+        setattr(envelope, list_name, kept)
 
 
 def get_building_area_keys_from_project(project: ComBuilding) -> list[dict]:
