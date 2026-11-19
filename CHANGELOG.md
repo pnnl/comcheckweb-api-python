@@ -11,6 +11,7 @@ All notable changes to this project are documented in this file.
 - `COMcheckClient.update_uvalues` now also sends `project.location` with the envelope; the u-value endpoint requires it because the required u-values depend on the climate zone
 
 ### Fixed
+- Projects whose `renewable` section is `null` (legacy projects saved before COMcheck Web had renewables) now load; the section is filled with the default `Renewable` values instead of failing `ComBuilding` validation
 - `update_uvalues` no longer raises when the API returns `null` for `propUValue` or `effectiveUFactor`; the existing value is kept
 
 ### Added
