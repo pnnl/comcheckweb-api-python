@@ -9,6 +9,8 @@ All notable changes to this project are documented in this file.
 - `COMcheckClient.calculate_interior_spaces_allowed_wattage(project, energy_code=None)` now takes the whole project instead of a list of `InteriorSpace` objects and returns allowed wattage for every interior space in it. The energy code defaults to `project.control.code`
 - `COMCheckApiService.interior_space_allowed_wattage(project_data, energy_code, area_description)` and `COMCheckApiService.interior_spaces_allowed_wattage(project_data, energy_code)` send the whole project
 - `COMcheckClient.update_uvalues` now also sends `project.location` with the envelope; the u-value endpoint requires it because the required u-values depend on the climate zone
+- Adding a list item whose identifier (`assemblyType`, `description`, `areaDescription`, `key`, ...) matches an existing item now raises `ValueError` instead of silently replacing the identifier with a generated one. An identifier is still generated when the item has none. Duplicates already present in loaded project data are kept as before
+- Building areas (`lighting.wholeBldgUse`) get a UUID `key` when added without one, and duplicate keys or `areaDescription`s are rejected on every path that adds or updates the list, including `append_subcomponent` and `update_subcomponent_list`, not just `add_building_area_to_project`
 
 ### Fixed
 - Projects whose `renewable` section is `null` (legacy projects saved before COMcheck Web had renewables) now load; the section is filled with the default `Renewable` values instead of failing `ComBuilding` validation

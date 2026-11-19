@@ -29,12 +29,27 @@ def test_add_new_with_dict(data_manager: DataManager, child: SampleChildModel):
     assert fetched.name == "DictSample"
     assert isinstance(fetched, SampleParentModel)
 
-def test_add_duplicate_identifier_updates_identifier(data_manager: DataManager, parent: SampleParentModel):
+def test_add_duplicate_identifier_raises(data_manager: DataManager, parent: SampleParentModel):
     parent_1 = parent
     parent_2 = deepcopy(parent_1)
     data_manager.add_new(parent_1)
-    data_manager.add_new(parent_2)
-    assert parent_2.id != parent_1.id
+    with pytest.raises(ValueError, match="already exists"):
+        data_manager.add_new(parent_2)
+    assert len(data_manager.get_all()) == 1
+
+def test_add_missing_identifier_generates_one(data_manager: DataManager, parent: SampleParentModel):
+    parent_2 = deepcopy(parent)
+    parent_2.__dict__["id"] = None
+    data_manager.add_new(parent)
+    result = data_manager.add_new(parent_2)
+    ids = [item.id for item in result]
+    assert len(ids) == 2 and len(set(ids)) == 2
+    assert ids[1].startswith("Test:Test ")
+
+def test_duplicate_identifiers_in_initial_data_still_load(parent: SampleParentModel):
+    with patch("comcheck_api.managers.data_manager.get_model_info", return_value=IdInfo(identifier="id", id_prefix="Test:Test")):
+        manager = DataManager[SampleParentModel](initial_data=[parent, deepcopy(parent)], model_type=SampleParentModel)
+    assert len(manager.get_all()) == 2
 
 def test_modify_one_updates_fields(data_manager: DataManager, parent: SampleParentModel):
     data_manager.add_new(parent)

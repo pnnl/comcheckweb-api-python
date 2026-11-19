@@ -5,7 +5,7 @@ from typing import Any, Optional, TypeVar
 
 from pydantic.main import _model_construction
 from pydantic import BaseModel, model_serializer, model_validator
-from comcheck_api.managers.data_manager import DataManager
+from comcheck_api.managers.data_manager import DataManager, get_manager_class
 from comcheck_api.types.null_section_defaults import fill_null_sections
 
 try:
@@ -126,7 +126,7 @@ class CustomBaseModel(BaseModel):
         )
 
         current_subcomponents = self._get_subcomponent_list(subcomponent_name)
-        subcomponent_manager: DataManager = DataManager(
+        subcomponent_manager: DataManager = get_manager_class(subcomponent_type)(
             initial_data=current_subcomponents, model_type=subcomponent_type
         )
 
@@ -160,7 +160,7 @@ class CustomBaseModel(BaseModel):
         )
 
         current_subcomponents = self._get_subcomponent_list(subcomponent_name)
-        subcomponent_manager: DataManager = DataManager(
+        subcomponent_manager: DataManager = get_manager_class(subcomponent_type)(
             initial_data=current_subcomponents, model_type=subcomponent_type
         )
 
@@ -201,7 +201,7 @@ class CustomBaseModel(BaseModel):
         )
 
         current_subcomponents = self._get_subcomponent_list(subcomponent_name)
-        subcomponent_manager: DataManager = DataManager(
+        subcomponent_manager: DataManager = get_manager_class(subcomponent_type)(
             initial_data=current_subcomponents, model_type=subcomponent_type
         )
 

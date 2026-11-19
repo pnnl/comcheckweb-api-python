@@ -113,7 +113,7 @@ class DataManager(Generic[T]):
             initial_data: Items to add via ``add_new`` on startup.
         """
         for item in initial_data:
-            self.add_new(item)
+            self._add(item, strict=False)
 
     def _validate_item(self, item: T | dict[str, Any]) -> T:
         """Validate an item against the JSON schema reference.
@@ -150,6 +150,10 @@ class DataManager(Generic[T]):
     def add_new(self, item: T | dict[str, Any]) -> list[T]:
         """Add a new item to the data array.
 
+        If the item has no identifier and the model has an ID prefix, a unique
+        identifier is generated. An identifier supplied by the caller is kept
+        as-is.
+
         Args:
             item: The item to add.
 
@@ -157,48 +161,71 @@ class DataManager(Generic[T]):
             The updated data array.
 
         Raises:
-            ValueError: If the identifier is missing or if an item with the
-                same identifier already exists.
+            ValueError: If an item with the same identifier already exists.
             ValidationError: If schema validation fails.
+        """
+        return self._add(item, strict=True)
+
+    def _add(self, item: T | dict[str, Any], *, strict: bool) -> list[T]:
+        """Validate, assign an identifier to, and append an item.
+
+        Args:
+            item: The item to add.
+            strict: When ``True``, a duplicate caller-supplied identifier
+                raises ``ValueError``. When ``False`` (used while loading
+                existing data), the legacy behavior applies: duplicates get a
+                freshly generated identifier when the model has an ID prefix
+                and are kept as-is otherwise.
+
+        Returns:
+            The updated data array.
         """
         model_instance = self._validate_item(item)
 
         if item:
-            self.generate_identifier(model_instance)
+            self.generate_identifier(model_instance, strict=strict)
 
             self._data.append(copy.deepcopy(model_instance))
 
         return self.get_all()
 
-    def generate_identifier(self, item: T) -> None:
+    def _existing_identifiers(self) -> set[Any]:
+        """Return the identifiers of every item currently managed."""
+        return {self._get_identifier_value(existing) for existing in self._data}
+
+    def generate_identifier(self, item: T, strict: bool = True) -> None:
         """Ensure the item has a valid and unique identifier.
 
-        If the identifier is missing, invalid, duplicated, or does not match
-        the expected prefix, a new unique one is generated via the ID registry.
+        If the identifier is missing or not a string and the model has an ID
+        prefix, a new unique one is generated via the ID registry.
 
         Args:
             item: The item whose identifier should be validated or assigned.
+            strict: When ``True``, a caller-supplied identifier that matches an
+                existing item raises ``ValueError``. When ``False``, it is
+                replaced with a generated one (or kept, if there is no prefix).
 
         Raises:
             Exception: If the item is already present in the managed list.
+            ValueError: If ``strict`` and the identifier is already in use.
         """
         if any(existing is item for existing in self._data):
             raise Exception("Item already exists in managed list")
 
+        current = getattr(item, self._identifier, None)
+        has_identifier = current is not None and current != ""
+        is_duplicate = has_identifier and current in self._existing_identifiers()
+
+        if strict and is_duplicate:
+            raise ValueError(
+                f"{type(item).__name__} with {self._identifier} '{current}' already exists"
+            )
+
         if self._id_prefix is None:
             return
 
-        current = getattr(item, self._identifier, None)
-
-        needs_new_identifier = (
-            not current
-            or not isinstance(current, str)
-            or current
-            in {getattr(existing, self._identifier, None) for existing in self._data}
-        )
-
-        if not needs_new_identifier:
-            register_existing_id(cast(str, current))
+        if has_identifier and isinstance(current, str) and not is_duplicate:
+            register_existing_id(current)
             return
 
         new_id = generate_id_with_prefix(self._id_prefix)
@@ -226,7 +253,7 @@ class DataManager(Generic[T]):
 
         current_subcomponents: List[S] = getattr(parent, subcomponent_name, [])
 
-        subcomponent_manager: DataManager[S] = DataManager(
+        subcomponent_manager: DataManager[S] = get_manager_class(subcomponent_type)(
             initial_data=current_subcomponents, model_type=subcomponent_type
         )
 
@@ -397,3 +424,29 @@ def get_model_info(model_class: Type[BaseModel]) -> IdInfo | None:
         Fan: IdInfo(identifier="description", id_prefix="Fan"),
     }
     return MODEL_TO_ID_INFO.get(model_class)
+
+
+def get_manager_class(model_class: Type[BaseModel]) -> Type[DataManager]:
+    """Return the list manager class to use for items of ``model_class``.
+
+    Models with extra list rules (such as unique building area descriptions)
+    have a dedicated :class:`DataManager` subclass; everything else uses the
+    generic :class:`DataManager`.
+
+    Args:
+        model_class: The Pydantic model class of the list items.
+
+    Returns:
+        The manager class to instantiate for a list of ``model_class`` items.
+    """
+    # Imported lazily: the component managers import core_types, which
+    # imports this module via custom_base_model.
+    from comcheck_api.managers.components.building_area import (
+        BuildingAreaListManager,
+    )
+    from comcheck_api.types.core_types import WholeBldgUse
+
+    managers: dict[Type[BaseModel], Type[DataManager]] = {
+        WholeBldgUse: BuildingAreaListManager,
+    }
+    return managers.get(model_class, DataManager)

@@ -6,10 +6,7 @@ from pydantic.experimental.missing_sentinel import MISSING
 from comcheck_api.constants.building_area_constants import DEFAULT_BUILDING_AREA
 from comcheck_api.types.core_types import ComBuilding, WholeBldgUse
 
-from comcheck_api.utilities.project_utilities import (
-    _require_building_area,
-    _require_unique_area_description,
-)
+from comcheck_api.utilities.project_utilities import _require_building_area
 
 
 def add_building_area_to_project(
@@ -25,14 +22,10 @@ def add_building_area_to_project(
         Updated project object with the building area added.
 
     Raises:
-        ValueError: If another building area with the same ``areaDescription``
-            already exists in ``lighting.wholeBldgUse``.
+        ValueError: If another building area with the same ``key`` or
+            ``areaDescription`` already exists in ``lighting.wholeBldgUse``
+            (enforced by ``BuildingAreaListManager``).
     """
-
-    desc = getattr(new_building_area, "areaDescription", None)
-    if desc:
-        _require_unique_area_description(project, desc)
-
     updated_project = project.model_copy(deep=True)
 
     # Ensure interiorLightingSpace is initialized
@@ -66,16 +59,7 @@ def update_building_area_in_project(
     """
     _require_building_area(project, building_area_key)
 
-    new_desc = (
-        updates.get("areaDescription")
-        if isinstance(updates, dict)
-        else getattr(updates, "areaDescription", None)
-    )
-    if new_desc:
-        _require_unique_area_description(
-            project, new_desc, exclude_key=building_area_key
-        )
-
+    # areaDescription uniqueness is enforced by BuildingAreaListManager.
     updated_project = project.model_copy(deep=True)
 
     updated_project.lighting.update_subcomponent_list(
