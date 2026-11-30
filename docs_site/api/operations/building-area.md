@@ -30,8 +30,9 @@ from comcheck_api import project_building_area_operations as ba_ops
   `key` and `areaDescription` every time you call it.
 - **`interiorLightingSpace` is filled in for you.** If it's `None` when you
   add the area, it's set from the default template.
-- **Removing a building area also removes its energy credits**
-  (`efficiencyPackages` entries with a matching `bldgUseKey`). If envelope
+- **Removing a building area also removes its interior lighting spaces,
+  their fixtures, and its energy credits** (`efficiencyPackages` entries with
+  a matching `bldgUseKey`). If envelope
   components still use the area, the removal raises a `ValueError` listing
   them, unless you pass `cascade=True`, which removes those components too (as
   COMcheck Web does).
@@ -42,7 +43,7 @@ from comcheck_api import project_building_area_operations as ba_ops
 |---|---|
 | `add_building_area_to_project(project, new_building_area)` | Add a new building area |
 | `update_building_area_in_project(project, building_area_key, updates)` | Update an existing building area |
-| `remove_building_area_from_project(project, building_area_key, cascade=False)` | Remove a building area and its energy credits; with `cascade=True`, also its envelope components |
+| `remove_building_area_from_project(project, building_area_key, cascade=False)` | Remove a building area with its interior lighting spaces, fixtures and energy credits; with `cascade=True`, also its envelope components |
 | `get_building_area_keys_from_project(project)` | List the `key` and `areaDescription` of all building areas |
 
 ## Adding a building area
@@ -82,6 +83,10 @@ changes the `key` while envelope components or energy credits still use it.
 ```python
 project = ba_ops.remove_building_area_from_project(project, area_key)
 ```
+
+The area's interior lighting spaces and their fixtures are stored inside the
+area, so they're removed with it, and so are its energy credits. Project-wide
+energy credits (`bldgUseKey` of `None`) and fixture schedules are kept.
 
 This raises a `ValueError` if envelope components (roofs, walls, floors,
 windows, doors, skylights) still use the area; the message lists them. To

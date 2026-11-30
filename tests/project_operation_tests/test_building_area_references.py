@@ -8,7 +8,9 @@ from comcheck_api import validate_project
 from comcheck_api.defaults import (
     get_default_ag_wall_template,
     get_default_building_area_template,
+    get_default_fixture_template,
     get_default_floor_template,
+    get_default_interior_space_template,
     get_default_project_template,
     get_default_roof_template,
     get_default_skylight_template,
@@ -18,6 +20,7 @@ from comcheck_api.project_operations import (
     project_building_area_operations as ba_ops,
     project_credit_operations as credit_ops,
     project_envelope_operations as env_ops,
+    project_interior_lighting_operations as il_ops,
 )
 from comcheck_api.types.core_types import ComBuilding, EfficiencyPackage
 from comcheck_api.utilities.building_area_references import (
@@ -230,6 +233,25 @@ def test_remove_area_cascade_removes_nested_items_under_other_areas(two_area_pro
     assert updated.envelope.agWall[0].window == []
     assert updated.envelope.floor == []
     assert find_orphaned_building_area_references(updated) == []
+
+
+def test_remove_area_removes_its_interior_spaces_fixtures_and_credits(two_area_project):
+    """Everything that belongs to the area goes with it; area B is untouched."""
+    project, key_a, key_b = two_area_project
+    for key in (key_a, key_b):
+        space = get_default_interior_space_template()
+        space.areaDescription = f"Office {key}"
+        space.interiorLightingSpace.fixture = [get_default_fixture_template()]
+        project = il_ops.add_interior_space_to_project(project, key, space)
+
+    updated = ba_ops.remove_building_area_from_project(project, key_a, cascade=True)
+
+    [area_b] = updated.lighting.wholeBldgUse
+    assert area_b.key == key_b
+    assert [space.key for space in area_b.activityUse] == [key_b]
+    assert len(area_b.activityUse[0].interiorLightingSpace.fixture) == 1
+    assert [p.bldgUseKey for p in updated.efficiencyPackages] == [key_b, None]
+    assert key_a not in updated.model_dump_json()
 
 
 # ---------- changing a building area key ----------

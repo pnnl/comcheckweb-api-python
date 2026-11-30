@@ -23,7 +23,7 @@ from comcheck_api import project_building_area_operations as ba_ops
 |---|---|
 | `add_building_area_to_project(project, new_building_area)` | Add a `WholeBldgUse` building area to the project. A missing `key` gets a UUID. Raises `ValueError` if `key` or `areaDescription` already exists. |
 | `update_building_area_in_project(project, building_area_key, updates)` | Update fields of an existing building area by key. Raises `ValueError` if the new `areaDescription` collides with another area, or if `key` changes while envelope components or energy credits still use it. |
-| `remove_building_area_from_project(project, building_area_key, cascade=False)` | Remove a building area by key, with its energy credits. Raises `ValueError` listing the envelope components that still use it, unless `cascade=True`, which removes them too. |
+| `remove_building_area_from_project(project, building_area_key, cascade=False)` | Remove a building area by key, with its interior lighting spaces, their fixtures, and its energy credits. Raises `ValueError` listing the envelope components that still use it, unless `cascade=True`, which removes them too. |
 | `get_building_area_keys_from_project(project)` | List `[{key, areaDescription}, …]` for the project. |
 
 ## Envelope operations
@@ -288,7 +288,7 @@ pick credit types from the enum for the project's code family.
 | `set_core_and_shell_credit_in_project(project, core_and_shell_credit)` | Set `projectCoreAndShellCredit`; `None` clears it. Raises `ValueError` for negative values. |
 
 `remove_building_area_from_project` also removes the building area's
-energy credits (and, with `cascade=True`, its envelope components).
+interior lighting spaces, fixtures and energy credits (and, with `cascade=True`, its envelope components).
 `validate_project` reports any `bldgUseKey` that matches no building area. Use `client.calculate_energy_credits(project)` for the
 proposed and required credits, and
 `client.calculate_single_energy_credit(project, building_area_key, energy_credit)`

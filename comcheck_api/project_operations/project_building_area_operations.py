@@ -90,11 +90,16 @@ def remove_building_area_from_project(
 ) -> ComBuilding:
     """Remove an existing building area from the project.
 
-    Energy credits (``efficiencyPackages``) of the building area are always
-    removed with it. Envelope assemblies that belong to the area are only
+    The building area's interior lighting spaces (``activityUse``, and the
+    area's own ``interiorLightingSpace``) and their fixtures are stored inside
+    the area, so they are always removed with it. Its energy credits
+    (``efficiencyPackages`` whose ``bldgUseKey`` is ``building_area_key``) are
+    always removed too. Envelope assemblies that belong to the area are only
     removed with ``cascade=True``, matching what COMcheck Web does when an
     area is deleted. Otherwise the removal is refused so the assemblies are not
-    left pointing at a building area that no longer exists.
+    left pointing at a building area that no longer exists. Project-wide
+    energy credits (``bldgUseKey`` of ``None``) and fixture schedules
+    (``lighting.fixtureSchedule``) are kept.
 
     Args:
         project: The project object to modify.
