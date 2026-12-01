@@ -125,7 +125,7 @@ def project_with_wall(project):
     return project
 
 
-def test_update_uvalues_sends_location(requests, project_with_wall):
+def test_update_uvalues_sends_location_and_assembly_lists(requests, project_with_wall):
     project = project_with_wall
     wall = project.envelope.agWall[0]
     data = {
@@ -139,15 +139,23 @@ def test_update_uvalues_sends_location(requests, project_with_wall):
         ]
     }
     client = _make_client(_ok(requests, data))
-    sent_ag_walls = project.envelope.model_dump(mode="json")["agWall"]
+    envelope = project.envelope.model_dump(mode="json")
+    expected_body = {
+        "location": project.location.model_dump(mode="json"),
+        "agWall": envelope["agWall"],
+        "bgWall": envelope["bgWall"],
+        "roof": envelope["roof"],
+        "floor": envelope["floor"],
+        "door": envelope["door"],
+        "window": envelope["window"],
+        "skylight": envelope["skylight"],
+    }
 
     client.update_uvalues(project)
 
     (request,) = requests
     assert request.url.path.endswith("/CEZ_IECC2021/assemblies/uvalues")
-    body = json.loads(request.content)
-    assert body["location"] == project.location.model_dump(mode="json")
-    assert body["agWall"] == sent_ag_walls
+    assert json.loads(request.content) == expected_body
     assert wall.propUValue == pytest.approx(0.055)
     assert wall.effectiveUFactor == pytest.approx(0.06)
 

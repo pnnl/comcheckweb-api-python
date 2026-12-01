@@ -60,7 +60,7 @@ Triggers:
   for known lifecycle values (the catalog isn't exhaustive — only
   the terminal pair is guaranteed stable).
 - **U-values are calculated server-side**: `update_uvalues(project)`
-  sends the envelope plus `project.location` (required — the climate zone
+  sends `{"location": ..., "agWall": [...], "roof": [...], ...}` (location is required — the climate zone
   drives the required u-values), fetches the proposed/effective u-values, and
   writes
   them back onto the matching `agWall`, `bgWall`, `roof`, and `floor`
