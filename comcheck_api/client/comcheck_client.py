@@ -47,6 +47,18 @@ from comcheck_api.types.core_types import (
 Mode = Literal["python", "json"]
 
 
+# Envelope lists sent to the bulk u-value endpoint, next to ``location``.
+UVALUE_ASSEMBLY_LISTS = (
+    "agWall",
+    "bgWall",
+    "roof",
+    "floor",
+    "door",
+    "window",
+    "skylight",
+)
+
+
 def _optional_float(value: Any) -> Optional[float]:
     """Convert an API numeric value to ``float``, passing ``None`` through."""
     return None if value is None else float(value)
@@ -282,8 +294,9 @@ class COMcheckClient:
     def update_uvalues(self, project: ComBuilding) -> ComBuilding:
         """Calculate assembly u-values and update the project in place.
 
-        Sends the envelope and the project ``location`` to the u-value
-        endpoint and writes the returned values back onto the matching
+        Sends the project ``location`` and the envelope assembly lists
+        (``{"location": ..., "agWall": [...], "roof": [...], ...}``, see
+        :data:`UVALUE_ASSEMBLY_LISTS`) to the bulk u-value endpoint and writes the returned values back onto the matching
         ``agWall``, ``bgWall``, ``roof``, and ``floor`` components (matched by
         ``assemblyType``). Only these assembly types receive calculated
         u-values; ``effectiveUFactor`` applies to ``agWall`` only. The
@@ -297,8 +310,9 @@ class COMcheckClient:
             The same ``project`` instance, with u-values updated.
         """
         energy_code = str(project.control.code)
-        request_data = project.envelope.model_dump(mode="json")
-        request_data["location"] = project.location.model_dump(mode="json")
+        envelope = project.envelope.model_dump(mode="json")
+        request_data = {"location": project.location.model_dump(mode="json")}
+        request_data.update({key: envelope[key] for key in UVALUE_ASSEMBLY_LISTS})
         updated_assembly_uvalues = self._service.assemblies_uvalue(
             request_data, energy_code
         )["data"]

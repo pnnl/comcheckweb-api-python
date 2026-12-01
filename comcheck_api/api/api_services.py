@@ -197,15 +197,16 @@ class COMCheckApiService:
             self._handle_api_error(error)
 
     def assemblies_uvalue(
-        self, envelope_data: Dict[str, Any], energy_code: str
+        self, uvalue_data: Dict[str, Any], energy_code: str
     ) -> Dict[str, Any]:
-        """Calculate assembly u-values.
+        """Calculate u-values for all envelope assemblies (bulk endpoint).
 
         Args:
-            envelope_data: The request body: the envelope assembly arrays
-                (``roof``, ``agWall``, ``bgWall``, ``floor``) plus the
-                project ``location``, which is required because the
-                required u-values depend on the climate zone.
+            uvalue_data: The request body: the project ``location`` and the
+                envelope assembly lists,
+                ``{"location": {...}, "agWall": [...], "roof": [...], ...}``.
+                The location is required because the required u-values
+                depend on the climate zone.
             energy_code: The energy code for the api end point path
 
         Returns:
@@ -218,10 +219,9 @@ class COMCheckApiService:
         try:
             client = self._get_client()
             response = client.post(
-                f"/{energy_code}/assemblies/uvalues", json=envelope_data
+                f"/{energy_code}/assemblies/uvalues", json=uvalue_data
             )
             response.raise_for_status()
-            # may need validation here.
             return response.json()
         except Exception as error:
             self._handle_api_error(error)
