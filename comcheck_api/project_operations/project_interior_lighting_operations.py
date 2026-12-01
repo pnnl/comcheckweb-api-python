@@ -14,6 +14,7 @@ update_interior_space_in_project.
 
 from typing import Any
 
+from comcheck_api.utilities.identifier_guard import guard_project_ids
 from comcheck_api.constants.interior_lighting_constants import (
     DEFAULT_INTERIOR_SPACE_AREA,
 )
@@ -39,6 +40,7 @@ def _find_building_area(project: ComBuilding, building_area_key: str) -> WholeBl
     return area
 
 
+@guard_project_ids
 def add_interior_space_to_project(
     project: ComBuilding,
     building_area_key: str,
@@ -91,6 +93,7 @@ def add_interior_space_to_project(
     return updated_project
 
 
+@guard_project_ids
 def update_interior_space_in_project(
     project: ComBuilding,
     building_area_key: str,
@@ -157,6 +160,7 @@ def remove_interior_space_from_project(
     return updated_project
 
 
+@guard_project_ids
 def update_fixtures_in_interior_space(
     project: ComBuilding,
     building_area_key: str,

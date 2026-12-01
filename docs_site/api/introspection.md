@@ -32,8 +32,11 @@ if not result.ok:
 - `lookup_type` accepts any model or enum name from `comcheck_api.types`,
   including the `InteriorSpace` and `ExteriorArea` aliases. The match is
   case-insensitive; it returns `None` if nothing matches.
-- `validate_project` checks the schema only (field types, required fields,
-  enum values). Rules the project operations enforce, such as unique
+- `validate_project` checks the schema (field types, required fields, enum
+  values). When the schema check passes, it also checks that every envelope
+  component's and energy credit's `bldgUseKey` matches a building area `key`
+  (error type `building_area_reference`; a project-wide credit with `None` is
+  fine). Other rules the project operations enforce, such as unique
   descriptions or a `fanSystemKey` that points to an existing fan system, are
   not checked.
 

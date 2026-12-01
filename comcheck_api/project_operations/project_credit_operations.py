@@ -31,6 +31,7 @@ see what one credit earns when it is the only credit selected.
 from typing import Any
 from pydantic.experimental.missing_sentinel import MISSING
 
+from comcheck_api.utilities.identifier_guard import guard_project_ids
 from comcheck_api.types.core_types import (
     ComBuilding,
     EfficiencyPackage,
@@ -111,6 +112,7 @@ def add_energy_credit_to_project(
     return updated_project
 
 
+@guard_project_ids
 def update_energy_credit_in_project(
     project: ComBuilding,
     building_area_key: str,

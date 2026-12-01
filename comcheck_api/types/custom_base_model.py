@@ -4,8 +4,9 @@ from copy import deepcopy
 from typing import Any, Optional, TypeVar
 
 from pydantic.main import _model_construction
-from pydantic import BaseModel, model_serializer
-from comcheck_api.managers.data_manager import DataManager
+from pydantic import BaseModel, model_serializer, model_validator
+from comcheck_api.managers.data_manager import DataManager, get_manager_class
+from comcheck_api.types.null_section_defaults import fill_null_sections
 
 try:
     from pydantic.experimental.missing_sentinel import MISSING as _PYDANTIC_MISSING
@@ -29,6 +30,15 @@ class CustomBaseModel(BaseModel):
     """
 
     _identifier: str = "id"
+
+    @model_validator(mode="before")
+    @classmethod
+    def _fill_null_sections(cls, data: Any) -> Any:
+        """Replace ``None`` for required sections that legacy projects store as null.
+
+        See :mod:`comcheck_api.types.null_section_defaults`.
+        """
+        return fill_null_sections(cls.__name__, data)
 
     @model_serializer(mode="plain")
     def _skip_missing_fields(self):
@@ -116,7 +126,7 @@ class CustomBaseModel(BaseModel):
         )
 
         current_subcomponents = self._get_subcomponent_list(subcomponent_name)
-        subcomponent_manager: DataManager = DataManager(
+        subcomponent_manager: DataManager = get_manager_class(subcomponent_type)(
             initial_data=current_subcomponents, model_type=subcomponent_type
         )
 
@@ -150,7 +160,7 @@ class CustomBaseModel(BaseModel):
         )
 
         current_subcomponents = self._get_subcomponent_list(subcomponent_name)
-        subcomponent_manager: DataManager = DataManager(
+        subcomponent_manager: DataManager = get_manager_class(subcomponent_type)(
             initial_data=current_subcomponents, model_type=subcomponent_type
         )
 
@@ -191,7 +201,7 @@ class CustomBaseModel(BaseModel):
         )
 
         current_subcomponents = self._get_subcomponent_list(subcomponent_name)
-        subcomponent_manager: DataManager = DataManager(
+        subcomponent_manager: DataManager = get_manager_class(subcomponent_type)(
             initial_data=current_subcomponents, model_type=subcomponent_type
         )
 

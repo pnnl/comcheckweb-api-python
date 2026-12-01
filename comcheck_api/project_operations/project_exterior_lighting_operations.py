@@ -23,6 +23,7 @@ import logging
 import warnings
 from typing import Any
 
+from comcheck_api.utilities.identifier_guard import guard_project_ids
 from comcheck_api.types.common_types import ExteriorArea
 from comcheck_api.types.core_types import (
     ComBuilding,
@@ -75,6 +76,7 @@ def set_exterior_lighting_zone_type_in_project(
     return updated_project
 
 
+@guard_project_ids
 def add_exterior_area_to_project(
     project: ComBuilding,
     new_exterior_area: ExteriorArea,
@@ -132,6 +134,7 @@ def add_exterior_area_to_project(
     return updated_project
 
 
+@guard_project_ids
 def update_exterior_area_in_project(
     project: ComBuilding,
     area_description: str,
@@ -185,6 +188,7 @@ def remove_exterior_area_from_project(
     return updated_project
 
 
+@guard_project_ids
 def update_fixtures_in_exterior_area(
     project: ComBuilding,
     area_description: str,
