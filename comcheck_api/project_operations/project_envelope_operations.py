@@ -2,6 +2,7 @@
 
 from typing import Any, Union
 
+from comcheck_api.utilities.identifier_guard import guard_project_ids
 from comcheck_api.managers.components.envelope.ag_wall import AgWallListManager
 from comcheck_api.types.core_types import (
     AgWall,
@@ -22,6 +23,7 @@ from comcheck_api.utilities.project_utilities import _require_building_area
 # *********** Roof, agWall, bgWall and floor add/update operations ***********
 
 
+@guard_project_ids
 def add_roof_to_project(
     project: ComBuilding, building_area_key: str, new_roof: Roof
 ) -> ComBuilding:
@@ -49,6 +51,7 @@ def add_roof_to_project(
     return updated_project
 
 
+@guard_project_ids
 def update_roof_in_project(
     project: ComBuilding, roof_assembly_type: str, updates: dict[str, Any] | Roof
 ) -> ComBuilding:
@@ -103,6 +106,7 @@ def remove_roof_from_project(
     return updated_project
 
 
+@guard_project_ids
 def add_ag_wall_to_project(
     project: ComBuilding, building_area_key: str, new_ag_wall: AgWall
 ) -> ComBuilding:
@@ -130,6 +134,7 @@ def add_ag_wall_to_project(
     return updated_project
 
 
+@guard_project_ids
 def update_ag_wall_in_project(
     project: ComBuilding, ag_wall_assembly_type: str, updates: dict[str, Any] | AgWall
 ) -> ComBuilding:
@@ -184,6 +189,7 @@ def remove_ag_wall_from_project(
     return updated_project
 
 
+@guard_project_ids
 def add_bg_wall_to_project(
     project: ComBuilding, building_area_key: str, new_bg_wall: BgWall
 ) -> ComBuilding:
@@ -210,6 +216,7 @@ def add_bg_wall_to_project(
     return updated_project
 
 
+@guard_project_ids
 def update_bg_wall_in_project(
     project: ComBuilding, bg_wall_assembly_type: str, updates: dict[str, Any] | BgWall
 ) -> ComBuilding:
@@ -264,6 +271,7 @@ def remove_bg_wall_from_project(
     return updated_project
 
 
+@guard_project_ids
 def add_floor_to_project(
     project: ComBuilding, building_area_key: str, new_floor: Floor
 ) -> ComBuilding:
@@ -290,6 +298,7 @@ def add_floor_to_project(
     return updated_project
 
 
+@guard_project_ids
 def update_floor_in_project(
     project: ComBuilding, floor_assembly_type: str, updates: dict[str, Any] | Floor
 ) -> ComBuilding:
@@ -347,6 +356,7 @@ def remove_floor_from_project(
 # *********** Assemblies or Components attached to wall or roof ***********
 
 
+@guard_project_ids
 def add_skylight_to_project(
     project: ComBuilding,
     building_area_key: str,
@@ -384,6 +394,8 @@ def add_skylight_to_project(
                 f"Roof's bldgUseKey '{roof_use_key}' does not match buildingAreaKey '{building_area_key}'."
             )
 
+        # Copy: the caller's roof is usually part of the input project.
+        roof = roof.model_copy(deep=True)
         roof.append_subcomponent(new_skylight, "skylight")
         updated_project.envelope.update_subcomponent_list(
             subcomponent_updates=roof,
@@ -436,6 +448,7 @@ def remove_skylight_from_project(
     return updated_project
 
 
+@guard_project_ids
 def update_skylight_in_project(
     project: ComBuilding,
     skylight_assembly_type: str,
@@ -483,6 +496,7 @@ def update_skylight_in_project(
     return updated_project
 
 
+@guard_project_ids
 def add_window_to_project(
     project: ComBuilding,
     building_area_key: str,
@@ -521,6 +535,8 @@ def add_window_to_project(
                 f"Wall's bldgUseKey '{wall_use_key}' does not match buildingAreaKey '{building_area_key}'."
             )
 
+        # Copy: the caller's wall is usually part of the input project.
+        wall = wall.model_copy(deep=True)
         wall.append_subcomponent(new_window, "window")
         updated_project.envelope.update_subcomponent_list(
             subcomponent_updates=wall,
@@ -566,6 +582,7 @@ def remove_window_from_project(
     return updated_project
 
 
+@guard_project_ids
 def update_window_in_project(
     project: ComBuilding, window_assembly_type: str, updates: dict[str, Any] | Window
 ) -> ComBuilding:
@@ -612,6 +629,7 @@ def update_window_in_project(
     return updated_project
 
 
+@guard_project_ids
 def add_door_to_project(
     project: ComBuilding,
     building_area_key: str,
@@ -651,6 +669,8 @@ def add_door_to_project(
             raise ValueError(
                 f"Wall's bldgUseKey '{wall_use_key}' does not match buildingAreaKey '{building_area_key}'."
             )
+        # Copy: the caller's wall is usually part of the input project.
+        wall = wall.model_copy(deep=True)
         wall.append_subcomponent(new_door, "door")
         updated_project.envelope.update_subcomponent_list(
             subcomponent_updates=wall,
@@ -696,6 +716,7 @@ def remove_door_from_project(
     return updated_project
 
 
+@guard_project_ids
 def update_door_in_project(
     project: ComBuilding, door_assembly_type: str, updates: dict[str, Any] | Door
 ) -> ComBuilding:

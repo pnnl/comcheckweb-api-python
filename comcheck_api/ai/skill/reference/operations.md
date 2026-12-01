@@ -13,6 +13,17 @@ Operation functions are free functions in seven modules:
 Each function takes a `ComBuilding` and a payload, and returns a new
 `ComBuilding`. Treat them as immutable transformations.
 
+Identifiers (`assemblyType` for envelope items, `areaDescription` for
+interior spaces and exterior areas, `description` for mechanical and
+renewable items) must stay unique and non-empty. Every `add_*` and
+`update_*` operation raises `ValueError` if its result has a duplicate or
+empty identifier that the project didn't have before, whatever the payload
+contains. Windows, doors
+and skylights must be unique across the whole project; everything else
+within its own list (interior spaces per building area, fans per fan
+system). New IDs from `add_*` operations are numbered from the IDs already
+in that project.
+
 ## Building area operations
 
 ```python

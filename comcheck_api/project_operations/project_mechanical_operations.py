@@ -41,6 +41,7 @@ from uuid import uuid4
 from pydantic import BaseModel
 from pydantic.experimental.missing_sentinel import MISSING
 
+from comcheck_api.utilities.identifier_guard import guard_project_ids
 from comcheck_api.types.core_types import (
     ComBuilding,
     HVAC,
@@ -84,6 +85,7 @@ _FAN_SYSTEM_IDENTITY_FIELDS = frozenset({"fanSystemKey"})
 # *********** HVAC system operations ***********
 
 
+@guard_project_ids
 def add_hvac_system_to_project(
     project: ComBuilding,
     new_hvac_system: HVACSystem,
@@ -117,6 +119,7 @@ def add_hvac_system_to_project(
     return updated_project
 
 
+@guard_project_ids
 def update_hvac_system_in_project(
     project: ComBuilding,
     hvac_system_description: str,
@@ -283,6 +286,7 @@ def get_hvac_system_keys_from_project(project: ComBuilding) -> list[dict]:
 # *********** Fan system operations ***********
 
 
+@guard_project_ids
 def add_fan_system_to_project(
     project: ComBuilding,
     new_fan_system: FanSystem,
@@ -323,6 +327,7 @@ def add_fan_system_to_project(
     return updated_project
 
 
+@guard_project_ids
 def update_fan_system_in_project(
     project: ComBuilding,
     fan_system_description: str,
@@ -442,6 +447,7 @@ def get_fan_system_keys_from_project(project: ComBuilding) -> list[dict]:
 # *********** Fans and pressure drop credits in a fan system ***********
 
 
+@guard_project_ids
 def add_fan_to_fan_system(
     project: ComBuilding,
     fan_system_description: str,
@@ -475,6 +481,7 @@ def add_fan_to_fan_system(
     return updated_project
 
 
+@guard_project_ids
 def update_fan_in_fan_system(
     project: ComBuilding,
     fan_system_description: str,
@@ -626,6 +633,7 @@ def add_pressure_drop_credit_to_fan_system(
     return updated_project
 
 
+@guard_project_ids
 def update_pressure_drop_credit_in_fan_system(
     project: ComBuilding,
     fan_system_description: str,
@@ -725,6 +733,7 @@ def remove_pressure_drop_credit_from_fan_system(
 # *********** Plant operations ***********
 
 
+@guard_project_ids
 def add_hvac_plant_to_project(
     project: ComBuilding,
     new_hvac_plant: HVACPlant,
@@ -750,6 +759,7 @@ def add_hvac_plant_to_project(
     return updated_project
 
 
+@guard_project_ids
 def update_hvac_plant_in_project(
     project: ComBuilding,
     hvac_plant_description: str,
@@ -848,6 +858,7 @@ def get_hvac_plant_keys_from_project(project: ComBuilding) -> list[dict]:
 # *********** Water heater operations ***********
 
 
+@guard_project_ids
 def add_water_heater_to_project(
     project: ComBuilding,
     new_water_heater: ServiceWaterHeatingSystem,
@@ -874,6 +885,7 @@ def add_water_heater_to_project(
     return updated_project
 
 
+@guard_project_ids
 def update_water_heater_in_project(
     project: ComBuilding,
     water_heater_description: str,

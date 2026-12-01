@@ -48,6 +48,7 @@ import logging
 from typing import Any
 from pydantic.experimental.missing_sentinel import MISSING
 
+from comcheck_api.utilities.identifier_guard import guard_project_ids
 from comcheck_api.types.core_types import (
     ComBuilding,
     Renewable,
@@ -127,6 +128,7 @@ def set_renewable_exception_in_project(
     return updated_project
 
 
+@guard_project_ids
 def update_renewable_in_project(
     project: ComBuilding,
     updates: dict[str, Any],
@@ -211,6 +213,7 @@ def _total_building_area_floor_area(project: ComBuilding) -> float:
     )
 
 
+@guard_project_ids
 def add_renewable_system_to_project(
     project: ComBuilding,
     new_renewable_system: RenewableSystem,
@@ -232,6 +235,7 @@ def add_renewable_system_to_project(
     return updated_project
 
 
+@guard_project_ids
 def update_renewable_system_in_project(
     project: ComBuilding,
     renewable_system_description: str,
@@ -314,6 +318,7 @@ def get_renewable_system_keys_from_project(project: ComBuilding) -> list[dict]:
     ]
 
 
+@guard_project_ids
 def add_offsite_renewable_procurement_to_project(
     project: ComBuilding,
     new_procurement: OffsiteRenewableProcurement,
@@ -343,6 +348,7 @@ def add_offsite_renewable_procurement_to_project(
     return updated_project
 
 
+@guard_project_ids
 def update_offsite_renewable_procurement_in_project(
     project: ComBuilding,
     procurement_description: str,

@@ -3,6 +3,7 @@
 from typing import Any
 from pydantic.experimental.missing_sentinel import MISSING
 
+from comcheck_api.utilities.identifier_guard import guard_project_ids
 from comcheck_api.constants.building_area_constants import DEFAULT_BUILDING_AREA
 from comcheck_api.types.core_types import ComBuilding, WholeBldgUse
 
@@ -13,6 +14,7 @@ from comcheck_api.utilities.building_area_references import (
 from comcheck_api.utilities.project_utilities import _require_building_area
 
 
+@guard_project_ids
 def add_building_area_to_project(
     project: ComBuilding, new_building_area: WholeBldgUse
 ) -> ComBuilding:
@@ -43,6 +45,7 @@ def add_building_area_to_project(
     return updated_project
 
 
+@guard_project_ids
 def update_building_area_in_project(
     project: ComBuilding, building_area_key: str, updates: dict[str, Any] | WholeBldgUse
 ) -> ComBuilding:
