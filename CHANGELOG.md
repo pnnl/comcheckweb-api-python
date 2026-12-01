@@ -84,6 +84,9 @@ All notable changes to this project are documented in this file.
 ### Deprecated
 - `EfficiencyPackage.renewableCapacity` — use `onSiteRenewableCapacity`. The API still accepts it and copies it to `onSiteRenewableCapacity`.
 
+### Removed
+- The private helper `utilities.project_utilities._require_unique_area_description`. Nothing used it since the `areaDescription` check moved into `BuildingAreaListManager`, which now enforces it on every path that adds or updates a building area
+
 
 
 ## [2.1.0] - 2026-10-16
