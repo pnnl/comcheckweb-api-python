@@ -15,10 +15,12 @@ typed fields so IDEs and type checkers can see the shape.
 from __future__ import annotations
 
 import inspect
-from typing import Any, Literal, get_args, get_origin
+import types
+from typing import Any, Literal, Union, get_args, get_origin
 
 import pydantic
 from pydantic import BaseModel, ConfigDict
+from pydantic.experimental.missing_sentinel import MISSING
 
 from comcheck_api import (
     project_building_area_operations,
@@ -169,21 +171,37 @@ def _describe_model(name: str, model: type[pydantic.BaseModel]) -> TypeSchema:
 
 
 def _render_type(annotation: Any) -> str:
+    """Render a type annotation as text, without the ``MISSING`` sentinel.
+
+    ``MISSING`` in a union only means "left out of the project JSON when
+    unset". It isn't a value a caller can set, so it's not shown: ``X | None |
+    MISSING`` renders as ``Union[X, None]`` and ``list[X] | MISSING`` as
+    ``list[X]``. The model itself is unchanged.
+    """
     if annotation is None or annotation is type(None):
         return "None"
     origin = get_origin(annotation)
     if origin is None:
         return getattr(annotation, "__name__", str(annotation))
-    args = ", ".join(_render_type(a) for a in get_args(annotation))
+    args = [a for a in get_args(annotation) if a is not MISSING]
+    if origin in (Union, types.UnionType) and len(args) == 1:
+        return _render_type(args[0])
+    rendered = ", ".join(_render_type(a) for a in args)
     origin_name = getattr(origin, "__name__", str(origin))
-    return f"{origin_name}[{args}]"
+    return f"{origin_name}[{rendered}]"
 
 
 def _render_default(finfo: pydantic.fields.FieldInfo) -> Any:
+    """Return a JSON-safe default for introspection.
+
+    A ``MISSING`` default is reported as ``None``. This only affects what
+    introspection reports: the model still leaves a ``MISSING`` field out of
+    the project JSON.
+    """
     if finfo.is_required():
         return None
     default = finfo.default
-    if default is pydantic.fields.PydanticUndefined:
+    if default is pydantic.fields.PydanticUndefined or default is MISSING:
         return None
     try:
         if isinstance(default, pydantic.BaseModel):
