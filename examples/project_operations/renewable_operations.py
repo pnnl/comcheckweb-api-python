@@ -39,6 +39,11 @@ from comcheck_api.types.core_types import (
     OffsiteRenewableProcurementType,
 )
 
+# The project in your COMcheck account to work with. Replace this with one of
+# your project ids (client.list_projects() lists them; use the "_id" field).
+# This example saves its changes to that project.
+PROJECT_ID = "your-project-id"
+
 load_dotenv(override=True)
 client = COMcheckClient()
 client.set_api_key(os.getenv("COM_API_KEY") or "your-api-key-here")
@@ -47,10 +52,9 @@ client.set_api_key(os.getenv("COM_API_KEY") or "your-api-key-here")
 # (update_project persists to the server; it requires a project that already
 # exists there, so we start from a fetched project rather than a local
 # template.)
-project = client.get_project("your-project-id")
+project = client.get_project(PROJECT_ID)
 if not project:
     raise ValueError("Project not found")
-project_id = str(project.id)
 
 
 # ── Step 1: Set the renewable exception ───────────────────────────────────────
@@ -61,7 +65,7 @@ project = client.set_renewable_exception(
     project, RenewableExceptionOptions.RENEWABLE_ONSITE_EXCEPTION_NONE
 )
 
-project = client.update_project(project_id, project)
+project = client.update_project(PROJECT_ID, project)
 if not project:
     raise ValueError("Project not found after update")
 print(f"Renewable exception set: {project.renewable.renewableException}")
@@ -79,7 +83,7 @@ renewable_system.renewableSystemCapacityUnit = (
 
 project = rn_ops.add_renewable_system_to_project(project, renewable_system)
 
-project = client.update_project(project_id, project)
+project = client.update_project(PROJECT_ID, project)
 if not project:
     raise ValueError("Project not found after update")
 print(f"Renewable system added: {renewable_system.description!r}")
@@ -95,7 +99,7 @@ project = rn_ops.update_renewable_system_in_project(
     {"renewableSystemCapacity": 75000.0},
 )
 
-project = client.update_project(project_id, project)
+project = client.update_project(PROJECT_ID, project)
 if not project:
     raise ValueError("Project not found after update")
 print(f"Renewable system capacity updated to 75000.0 W")
@@ -114,7 +118,7 @@ project = rn_ops.add_offsite_renewable_procurement_to_project(
     project, offsite_procurement
 )
 
-project = client.update_project(project_id, project)
+project = client.update_project(PROJECT_ID, project)
 if not project:
     raise ValueError("Project not found after update")
 print(f"Offsite procurement added: {offsite_procurement.description!r}")
@@ -135,7 +139,7 @@ project = rn_ops.update_renewable_in_project(
     {"numberOfFloors": 5, "largestThreeFloorArea": total_floor_area * 0.6},
 )
 
-project = client.update_project(project_id, project)
+project = client.update_project(PROJECT_ID, project)
 if not project:
     raise ValueError("Project not found after update")
 print(
@@ -146,7 +150,7 @@ print(
 # ── Step 8: Remove the offsite renewable procurement ──────────────────────────
 project = rn_ops.remove_offsite_renewable_procurement_from_project(project, "Wind PPA")
 
-project = client.update_project(project_id, project)
+project = client.update_project(PROJECT_ID, project)
 if not project:
     raise ValueError("Project not found after update")
 print(f"Offsite procurement 'Wind PPA' removed")
@@ -154,7 +158,7 @@ print(f"Offsite procurement 'Wind PPA' removed")
 # ── Step 9: Remove the on-site renewable system ───────────────────────────────
 project = rn_ops.remove_renewable_system_from_project(project, "Rooftop Solar")
 
-project = client.update_project(project_id, project)
+project = client.update_project(PROJECT_ID, project)
 if not project:
     raise ValueError("Project not found after update")
 print(f"Renewable system 'Rooftop Solar' removed")

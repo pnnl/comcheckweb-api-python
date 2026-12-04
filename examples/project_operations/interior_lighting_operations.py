@@ -29,6 +29,11 @@ from comcheck_api.defaults import (
 from comcheck_api.types.core_types import ActivityTypeOptions
 from comcheck_api.utilities.common import export_to_json
 
+# The project in your COMcheck account to work with. Replace this with one of
+# your project ids (client.list_projects() lists them; use the "_id" field).
+# This example saves its changes to that project.
+PROJECT_ID = "your-project-id"
+
 load_dotenv(override=True)
 client = COMcheckClient()
 client.set_api_key(os.getenv("COM_API_KEY") or "your-api-key-here")
@@ -37,10 +42,9 @@ client.set_api_key(os.getenv("COM_API_KEY") or "your-api-key-here")
 # (update_project persists to the server; it requires a project that already
 # exists there, so we start from a fetched project rather than a local
 # template.)
-project = client.get_project("your-project-id")
+project = client.get_project(PROJECT_ID)
 if not project:
     raise ValueError("Project not found")
-project_id = str(project.id)
 export_to_json(project, "interior_lighting_operations_before.json")
 
 
@@ -52,7 +56,7 @@ area_key = area.key
 export_to_json(project, "interior_lighting_operations_after_add_building_area.json")
 # Persist the new building area to the account.
 
-project = client.update_project(project_id, project)
+project = client.update_project(PROJECT_ID, project)
 if not project:
     raise ValueError("Project not found after update")
 print(f"Building area added: {area.areaDescription!r} (key={area_key})")
@@ -78,7 +82,7 @@ interior_space.interiorLightingSpace = interior_space.interiorLightingSpace.mode
 project = il_ops.add_interior_space_to_project(project, area_key, interior_space)
 export_to_json(project, "interior_lighting_operations_after_add.json")
 
-project = client.update_project(project_id, project)
+project = client.update_project(PROJECT_ID, project)
 if not project:
     raise ValueError("Project not found after update")
 print(f"InteriorSpace added: {interior_space.areaDescription!r}")
@@ -95,7 +99,7 @@ project = il_ops.update_interior_space_in_project(
     {"floorArea": 2500.0},
 )
 
-project = client.update_project(project_id, project)
+project = client.update_project(PROJECT_ID, project)
 if not project:
     raise ValueError("Project not found after update")
 print("InteriorSpace updated: floorArea → 2500.0")
@@ -117,7 +121,7 @@ project = il_ops.update_fixtures_in_interior_space(
     "Open Office",
     upserts=[new_fixture],
 )
-project = client.update_project(project_id, project)
+project = client.update_project(PROJECT_ID, project)
 if not project:
     raise ValueError("Project not found after update")
 print("Second fixture added to Open Office")
@@ -136,14 +140,14 @@ project = il_ops.update_fixtures_in_interior_space(
     upserts=[updated_fixture],
     remove_fixture_types=["Pendant LED"],
 )
-project = client.update_project(project_id, project)
+project = client.update_project(PROJECT_ID, project)
 if not project:
     raise ValueError("Project not found after update")
 print("Recessed LED updated to 24.0 W, Pendant LED removed")
 
 # ── Step 7: Remove the InteriorSpace ─────────────────────────────────────────
 project = il_ops.remove_interior_space_from_project(project, area_key, "Open Office")
-project = client.update_project(project_id, project)
+project = client.update_project(PROJECT_ID, project)
 if not project:
     raise ValueError("Project not found after update")
 print("InteriorSpace removed: 'Open Office'")

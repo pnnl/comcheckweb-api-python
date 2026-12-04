@@ -45,6 +45,11 @@ from comcheck_api.types.core_types import (
     SWHSystemTypeOptions,
 )
 
+# The project in your COMcheck account to work with. Replace this with one of
+# your project ids (client.list_projects() lists them; use the "_id" field).
+# This example saves its changes to that project.
+PROJECT_ID = "your-project-id"
+
 load_dotenv(override=True)
 client = COMcheckClient()
 client.set_api_key(os.getenv("COM_API_KEY") or "your-api-key-here")
@@ -53,10 +58,9 @@ client.set_api_key(os.getenv("COM_API_KEY") or "your-api-key-here")
 # (update_project persists to the server; it requires a project that already
 # exists there, so we start from a fetched project rather than a local
 # template.)
-project = client.get_project("your-project-id")
+project = client.get_project(PROJECT_ID)
 if not project:
     raise ValueError("Project not found")
-project_id = str(project.id)
 
 
 # ── Step 1: Add an HVAC system ────────────────────────────────────────────────
@@ -109,7 +113,7 @@ project = mech_ops.add_water_heater_to_project(project, water_heater)
 print(f"Plants: {mech_ops.get_hvac_plant_keys_from_project(project)}")
 print(f"Water heaters: {mech_ops.get_water_heater_keys_from_project(project)}")
 
-project = client.update_project(project_id, project)
+project = client.update_project(PROJECT_ID, project)
 if not project:
     raise ValueError("Project not found after update")
 print("Mechanical systems saved")
@@ -140,7 +144,7 @@ project = mech_ops.update_water_heater_in_project(
     project, "Water Heater 1", {"description": "Kitchen Water Heater"}
 )
 
-project = client.update_project(project_id, project)
+project = client.update_project(PROJECT_ID, project)
 if not project:
     raise ValueError("Project not found after update")
 print("Mechanical systems updated")
@@ -152,7 +156,7 @@ project = mech_ops.remove_hvac_plant_from_project(project, "Boiler Plant")
 project = mech_ops.remove_water_heater_from_project(project, "Kitchen Water Heater")
 project = mech_ops.remove_hvac_system_from_project(project, "Rooftop Unit 1")
 
-project = client.update_project(project_id, project)
+project = client.update_project(PROJECT_ID, project)
 if not project:
     raise ValueError("Project not found after update")
 

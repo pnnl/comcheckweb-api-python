@@ -35,6 +35,11 @@ from comcheck_api.types.core_types import (
     ExteriorUseTypeOptions,
 )
 
+# The project in your COMcheck account to work with. Replace this with one of
+# your project ids (client.list_projects() lists them; use the "_id" field).
+# This example saves its changes to that project.
+PROJECT_ID = "your-project-id"
+
 load_dotenv(override=True)
 client = COMcheckClient()
 client.set_api_key(os.getenv("COM_API_KEY") or "your-api-key-here")
@@ -43,10 +48,9 @@ client.set_api_key(os.getenv("COM_API_KEY") or "your-api-key-here")
 # (update_project persists to the server; it requires a project that already
 # exists there, so we start from a fetched project rather than a local
 # template.)
-project = client.get_project("your-project-id")
+project = client.get_project(PROJECT_ID)
 if not project:
     raise ValueError("Project not found")
-project_id = str(project.id)
 
 
 # ── Step 1: Set the exterior lighting zone type ───────────────────────────────
@@ -55,7 +59,7 @@ project = el_ops.set_exterior_lighting_zone_type_in_project(
     project, ExteriorLightingZoneTypeOptions.EXT_ZONE_NEIGHBORHOOD_BUS_DISTRICT
 )
 
-project = client.update_project(project_id, project)
+project = client.update_project(PROJECT_ID, project)
 if not project:
     raise ValueError("Project not found after update")
 print(f"Zone type set: {project.lighting.exteriorLightingZoneType}")
@@ -80,7 +84,7 @@ exterior_area.exteriorLightingSpace = exterior_area.exteriorLightingSpace.model_
 
 project = el_ops.add_exterior_area_to_project(project, exterior_area)
 
-project = client.update_project(project_id, project)
+project = client.update_project(PROJECT_ID, project)
 if not project:
     raise ValueError("Project not found after update")
 print(f"ExteriorArea added: {exterior_area.areaDescription!r}")
@@ -96,7 +100,7 @@ project = el_ops.update_exterior_area_in_project(
     {"useQuantity": 6000.0},
 )
 
-project = client.update_project(project_id, project)
+project = client.update_project(PROJECT_ID, project)
 if not project:
     raise ValueError("Project not found after update")
 print("ExteriorArea updated: useQuantity → 6000.0")
@@ -119,7 +123,7 @@ project = el_ops.update_fixtures_in_exterior_area(
     upserts=[new_fixture],
 )
 
-project = client.update_project(project_id, project)
+project = client.update_project(PROJECT_ID, project)
 if not project:
     raise ValueError("Project not found after update")
 print("Second fixture added to Main Parking Area")
@@ -137,7 +141,7 @@ project = el_ops.update_fixtures_in_exterior_area(
     remove_fixture_types=["Entrance LED"],
 )
 
-project = client.update_project(project_id, project)
+project = client.update_project(PROJECT_ID, project)
 if not project:
     raise ValueError("Project not found after update")
 print("Parking LED updated to 120.0 W, Entrance LED removed")
@@ -145,7 +149,7 @@ print("Parking LED updated to 120.0 W, Entrance LED removed")
 # ── Step 7: Remove the ExteriorArea ──────────────────────────────────────────
 project = el_ops.remove_exterior_area_from_project(project, "Main Parking Area")
 
-project = client.update_project(project_id, project)
+project = client.update_project(PROJECT_ID, project)
 if not project:
     raise ValueError("Project not found after update")
 print("ExteriorArea removed: 'Main Parking Area'")
