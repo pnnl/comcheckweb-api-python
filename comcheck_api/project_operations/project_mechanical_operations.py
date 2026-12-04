@@ -41,6 +41,10 @@ from uuid import uuid4
 from pydantic import BaseModel
 from pydantic.experimental.missing_sentinel import MISSING
 
+from comcheck_api.constants.mechanical_constants import (
+    FIXED_PRESSURE_DROP_DESIGN_CREDITS,
+    VARIABLE_PRESSURE_DROP_CREDIT_TYPES,
+)
 from comcheck_api.utilities.identifier_guard import guard_project_ids
 from comcheck_api.types.core_types import (
     ComBuilding,
@@ -587,6 +591,12 @@ def add_pressure_drop_credit_to_fan_system(
     ``FAN_SYSTEM_MOTOR_BRAKE_HP``; the UI only offers pressure drop credits for
     the brake horsepower method.
 
+    When ``designCredit`` is not set, it is filled in as COMcheck Web does:
+    the fixed value for types that have one (e.g. 0.5 for MERV 9-12
+    filtration, 0.9 for MERV 13-15), and 0.0 for types where the user enters
+    the device's pressure drop (e.g. MERV 16+ filters, biosafety cabinets),
+    with a :class:`UserWarning`, since the credit is 0 until it's set.
+
     Args:
         project: The project to modify.
         fan_system_description: The description of the fan system.
@@ -629,7 +639,22 @@ def add_pressure_drop_credit_to_fan_system(
             stacklevel=2,
         )
 
-    fan_system.pressureDropCredits = [*credits, new_credit.model_copy(deep=True)]
+    new_credit = new_credit.model_copy(deep=True)
+    if new_credit.designCredit is MISSING or new_credit.designCredit is None:
+        fixed_credit = FIXED_PRESSURE_DROP_DESIGN_CREDITS.get(new_credit.type)
+        if fixed_credit is not None:
+            new_credit.designCredit = fixed_credit
+        elif new_credit.type in VARIABLE_PRESSURE_DROP_CREDIT_TYPES:
+            new_credit.designCredit = 0.0
+            warnings.warn(
+                f"{new_credit.type} pressure drop credits are calculated from "
+                "designCredit (the device's pressure drop), which is set to 0.0 "
+                "here; the credit is 0 until you set it.",
+                UserWarning,
+                stacklevel=2,
+            )
+
+    fan_system.pressureDropCredits = [*credits, new_credit]
     return updated_project
 
 

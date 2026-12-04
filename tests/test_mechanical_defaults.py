@@ -148,7 +148,7 @@ def test_fan_template_returns_fresh_copy():
 
     # Second template should be unaffected
     assert template2.description == ""
-    assert template2.volume == 0.0
+    assert template2.volume == 3000.0
 
 
 def test_fan_template_validates():
@@ -270,17 +270,33 @@ def test_water_heater_template_auto_naming(project: ComBuilding):
     assert proj.swhSystem[1].description == "Water Heater 2"
 
 
-def test_templates_match_ui_defaults():
-    """Spot-check values taken from the UI's Add dialogs."""
+def test_templates_use_common_equipment_without_efficiencies():
+    """Templates describe common submitted equipment; efficiencies stay 0."""
     from comcheck_api.types.core_types import (
         CoolingEquipmentTypeOptions,
-        HeatPumpPoolHeater,
+        FanTypeOptions,
+        FuelTypeOptions,
+        HeatingEquipmentTypeOptions,
+        SWHFuelTypeOptions,
     )
 
     hvac_system = get_default_hvac_system_template()
-    assert hvac_system.coolingEquipment == CoolingEquipmentTypeOptions.NO_COOLING_EQUIPMENT
+    assert hvac_system.coolingEquipment == CoolingEquipmentTypeOptions.ROOFTOP_PACKAGE_UNIT
+    assert hvac_system.heatingEquipment == HeatingEquipmentTypeOptions.CENTRAL_FURNACE
+    assert hvac_system.coolingEquipCapacity == 90.0
     assert hvac_system.propCoolingEquipEfficiency == 0.0
+    assert hvac_system.propHeatingEquipEfficiency == 0.0
+
+    fan = get_default_fan_template()
+    assert fan.fanType == FanTypeOptions.FAN_TYPE_SUPPLY
+    assert fan.fanEfficiency == 0.0
+
+    plant = get_default_hvac_plant_template()
+    assert plant.boilerFuel == FuelTypeOptions.GAS
+    assert plant.propHeatingPlantEfficiency == 0.0
 
     water_heater = get_default_water_heater_template()
-    assert water_heater.heatPumpPoolHeater == HeatPumpPoolHeater.int_0
-    assert water_heater.inputRating == 75.0
+    assert water_heater.fuelType == SWHFuelTypeOptions.ELECTRIC
+    assert water_heater.propSwhEquipEfficiency == 0.0
+    # Only used for pool systems; submitted projects leave it null.
+    assert water_heater.heatPumpPoolHeater is None

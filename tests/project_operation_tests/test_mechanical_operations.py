@@ -765,6 +765,42 @@ def test_add_pressure_drop_credit(project: ComBuilding):
     assert proj.hvac.fanSystem[0].pressureDropCredits is MISSING
 
 
+def test_add_pressure_drop_credit_fills_fixed_design_credit(project: ComBuilding):
+    """Fixed-value credit types get their designCredit, as COMcheck Web stores it."""
+    proj = _with_brake_hp_fan_system(project)
+
+    result = mech_ops.add_pressure_drop_credit_to_fan_system(
+        proj, "Supply Fans", FanSystemPressureDropCredits(type=MERV_9, cfm=1000)
+    )
+
+    assert result.hvac.fanSystem[0].pressureDropCredits[0].designCredit == 0.5
+
+
+def test_add_pressure_drop_credit_keeps_given_design_credit(project: ComBuilding):
+    proj = _with_brake_hp_fan_system(project)
+    credit = FanSystemPressureDropCredits(type=MERV_9, cfm=1000, designCredit=0.4)
+
+    result = mech_ops.add_pressure_drop_credit_to_fan_system(proj, "Supply Fans", credit)
+
+    assert result.hvac.fanSystem[0].pressureDropCredits[0].designCredit == 0.4
+    assert credit.designCredit == 0.4
+
+
+def test_add_pressure_drop_credit_warns_without_variable_design_credit(project: ComBuilding):
+    proj = _with_brake_hp_fan_system(project)
+
+    with pytest.warns(UserWarning, match="designCredit"):
+        result = mech_ops.add_pressure_drop_credit_to_fan_system(
+            proj,
+            "Supply Fans",
+            FanSystemPressureDropCredits(
+                type=PressureDropTypeOptions.BIOSAFETY_CABINET, cfm=1000
+            ),
+        )
+
+    assert result.hvac.fanSystem[0].pressureDropCredits[0].designCredit == 0.0
+
+
 def test_add_pressure_drop_credit_rejects_duplicate_type(project: ComBuilding):
     proj = _with_brake_hp_fan_system(project)
     proj = mech_ops.add_pressure_drop_credit_to_fan_system(

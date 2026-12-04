@@ -268,8 +268,12 @@ def get_default_offsite_renewable_procurement_template() -> OffsiteRenewableProc
 def get_default_hvac_system_template() -> HVACSystem:
     """Return a deep copy of the default HVAC system template.
 
-    Defaults to an unknown cooling and heating equipment with no economizer,
-    single-duct distribution, and no fan system assigned.
+    Defaults to a single-zone packaged rooftop unit with a gas furnace,
+    air-cooled condenser and air economizer, at 90 kBtu/hr cooling and
+    150 kBtu/hr heating (the most common single-package system in projects
+    submitted on COMcheck Web, at its median capacities), with no fan system
+    assigned. Proposed efficiencies are 0: set the rated values of the
+    installed equipment.
 
     Returns:
         A new :class:`~comcheck_api.types.core_types.HVACSystem` instance.
@@ -292,7 +296,8 @@ def get_default_fan_system_template() -> FanSystem:
 def get_default_fan_template() -> Fan:
     """Return a deep copy of the default fan template.
 
-    Defaults to an unspecified fan type with 0.0 volume and no efficiency data.
+    Defaults to a constant-volume supply fan, 3,000 cfm and 3 nameplate HP,
+    with efficiencies 0 (set the installed fan's ratings).
 
     Returns:
         A new :class:`~comcheck_api.types.core_types.Fan` instance.
@@ -303,8 +308,9 @@ def get_default_fan_template() -> Fan:
 def get_default_hvac_plant_template() -> HVACPlant:
     """Return a deep copy of the default HVAC plant template.
 
-    Defaults to a heating plant with hot water boiler (100 kBtu/hr capacity)
-    and forced draft.
+    Defaults to a gas-fired hot water boiler plant with forced draft and
+    1,000 kBtu/hr capacity. The proposed efficiency is 0: set the boiler's
+    rating.
 
     Returns:
         A new :class:`~comcheck_api.types.core_types.HVACPlant` instance.
@@ -315,8 +321,8 @@ def get_default_hvac_plant_template() -> HVACPlant:
 def get_default_water_heater_template() -> ServiceWaterHeatingSystem:
     """Return a deep copy of the default service water heating system template.
 
-    Defaults to a storage water heater with unknown fuel type, 1 quantity,
-    0 storage capacity, and 75 kBtu/hr input rating.
+    Defaults to one electric storage water heater, 30 gal and 6 kW input
+    rating. The proposed efficiency is 0: set the water heater's rating.
 
     Returns:
         A new :class:`~comcheck_api.types.core_types.ServiceWaterHeatingSystem` instance.
