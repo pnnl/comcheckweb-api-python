@@ -25,6 +25,7 @@ All notable changes to this project are documented in this file.
 - Projects whose `renewable` section is `null` (legacy projects saved before COMcheck Web had renewables) now load; the section is filled with the default `Renewable` values instead of failing `ComBuilding` validation
 - `update_uvalues` no longer raises when the API returns `null` for `propUValue` or `effectiveUFactor`; the existing value is kept
 - `validate_hvac_system_economizer` no longer fails on the API's response: the endpoint returns the validation fields directly in `data`, not keyed by system description, so the client used to try to parse the first field value (e.g. `"0.0"`) as the result. Both shapes are accepted now, and `EconomizerValidation.coolingCapLimitNoEconomizer` is read from the API's `coolCapLimitNoEconomizer` field (the old name is still accepted)
+- `check_fan_system_compliance` and `update_fan_system_compliance` no longer fail with a server error (500) for a fan system without a `fanSystemKey`, such as one from `get_default_fan_system_template()` or `FanSystem(...)` that was not added with `add_fan_system_to_project`. The endpoint requires the key, so the client sends a generated one when it is missing, without changing the fan system
 
 ### Added
 - `comcheck_api.utilities.identifier_guard`: `identifier_problems(project)` lists duplicate and empty identifiers, `require_no_new_identifier_problems(before, after)` and the `guard_project_ids` decorator used by the add and update operations (it runs them with a project-scoped ID registry, then checks their result)

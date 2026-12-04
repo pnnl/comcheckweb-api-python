@@ -6,6 +6,7 @@ and return either Pydantic models, primitives, or raw dicts depending on the ope
 import logging
 import os
 import warnings
+from uuid import uuid4
 from typing import Any, Dict, List, Literal, Optional, Union, overload
 
 import httpx
@@ -503,6 +504,10 @@ class COMcheckClient:
     ) -> FanSystemComplianceResult:
         """Check compliance for a fan system.
 
+        The endpoint fails with a server error when ``fanSystemKey`` is
+        missing, so a fan system without one is sent with a generated key.
+        ``fan_system`` itself is not changed.
+
         Args:
             fan_system: The fan system to check.
             energy_code: The energy code to use.
@@ -511,6 +516,8 @@ class COMcheckClient:
             Fan system compliance results.
         """
         fan_system_data = fan_system.model_dump(mode="json")
+        if not fan_system_data.get("fanSystemKey"):
+            fan_system_data["fanSystemKey"] = str(uuid4())
         result = self._service.fan_system_compliance(fan_system_data, energy_code)
         data = result.get("data") or {}
         return FanSystemComplianceResult.model_validate(data)

@@ -365,6 +365,30 @@ def test_check_fan_system_compliance(requests):
     assert result.proposed == 5.0
 
 
+def test_check_fan_system_compliance_sends_generated_key_when_missing(requests):
+    """The endpoint returns 500 without fanSystemKey, so one is generated."""
+    client = _make_client(_ok(requests, {"complies": True}))
+    fan_system = FanSystem(description="Fan System 1")
+
+    client.check_fan_system_compliance(fan_system, "CEZ_IECC2024")
+
+    (request,) = requests
+    sent_key = json.loads(request.content)["fanSystemKey"]
+    assert sent_key
+    # The caller's model is not changed.
+    assert fan_system.fanSystemKey is MISSING
+
+
+def test_check_fan_system_compliance_keeps_existing_key(requests):
+    client = _make_client(_ok(requests, {"complies": True}))
+    fan_system = FanSystem(description="Fan System 1", fanSystemKey="key-1")
+
+    client.check_fan_system_compliance(fan_system, "CEZ_IECC2024")
+
+    (request,) = requests
+    assert json.loads(request.content)["fanSystemKey"] == "key-1"
+
+
 # Fan maximum allowable HP tests
 def test_fan_maximum_allowable_hp_service(requests):
     data = {"maxNameplateHp": 7.5}
