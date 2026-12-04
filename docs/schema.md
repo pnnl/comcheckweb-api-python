@@ -141,6 +141,16 @@ print(type(area.activityType))  # <class 'str'>  ← not an enum member
 
 ---
 
+### Issue 9 — `null` for optional fields the schema types as non-nullable
+
+**Symptom:** `get_project` / `update_project` fail with `ValidationError: designCredit — Input should be a valid number (input_value=None)`.
+
+**Root cause:** The server returns `null` for inputs that were never set, including fields the schema types as non-nullable — e.g. `FanSystemPressureDropCredits.designCredit` on a credit saved without one. The backend's database mapper writes a missing `designCredit` as `null`, but its own `ComBuilding` type (`domain-types` `PressureDropCreditC`) only accepts a number or no value, so every whole-project request containing that `null` is rejected. Making `designCredit` nullable in the schema doesn't help: the client then sends the `null` back.
+
+**Fix:** `CustomBaseModel._null_optional_fields_as_unset` drops a `null` value for any optional field (default `MISSING`) whose type doesn't allow `None`, so the field stays `MISSING` and is left out when the project is sent back. Required fields and fields whose type allows `None` are unaffected. Separately, `add_pressure_drop_credit_to_fan_system` fills `designCredit` for credit types with a fixed value, as COMcheck Web does.
+
+---
+
 ### Logging
 
 All sanitization actions emit `WARNING`-level log messages via `comcheck_api.types.custom_base_model`. To see them:
