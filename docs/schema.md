@@ -964,6 +964,12 @@ Checked against 1,449 recent submitted projects and the backend's own types (`co
 | `ServiceWaterHeatingSystem` | `heatPumpPoolHeater` | `type: ["boolean", "null"]` + `enum: [0, 1, null]` → `["boolean", "null"]` | No non-null value satisfied both the type and the enum, so only `null` could be sent. Every submitted water heater has `null`. Same correction as the flags in section 10. Removes the `HeatPumpPoolHeater` enum class. |
 | `FanSystem` | `hasPressureDropCredits` | `enum: [0, 1, null]` → `["boolean", "null"]` | A yes/no flag missed by section 10; stored as 0/1 and returned as `false` by the fan system compliance endpoint. Removes the `HasPressureDropCredits` enum class — use `True`/`False`. |
 | `HVACPlant` | `evaporatorLeavingTemperature` | Removed `minimum: 0` | A submitted chiller plant has −19 °F, so `get_project` couldn't load the project (see guideline 6). |
+| `Roof` | `solarReflectance`, `solarReflectanceIndex`, `thermalEmittance` | `number` → `["number", "null"]`, no longer required (default still `0.0`) | The backend types them optional and nullable (`ComRoofC`); about 540 submitted roofs have `null`. |
+| `EfficiencyPackage` | `percentageLightingLoadManagement`, `heatingEnergyRecoveryRatio`, `coolingEnergyRecoveryRatio` | Removed `minimum: 0` / `maximum: 1` | The backend accepts any number (`ComBuildingC`); submitted projects store percentages such as 75 or 100, so they couldn't load. |
+| `EfficiencyPackage` | `storageRatio` | Removed `minimum: 0.5` / `maximum: 4` | The code's credit range, not a data limit; submitted projects have 0.4 and 5. The backend accepts any number. |
+| `Window`, `Door`, `Skylight` | `propProjectionFactor` | Removed `minimum: 0` | The backend has no minimum; a submitted window has −2. |
+
+With these, 933 of 989 sampled submitted projects load (was 552).
 
 Open issues, left unchanged:
 
@@ -972,4 +978,7 @@ Open issues, left unchanged:
 | `FanSystemPressureDropCredits` | `designCredit` | The backend stores `null` for a credit saved without it but rejects `null` on input; it must be a number or left out, which matches this schema. Handled at runtime (Issue 9). |
 | `ComBuilding` | `id` | The backend types it as a numeric string (`BigIntFromString`), and the renewable endpoints reject a number, while `get_project` returns a number. The client sends it as a string to those endpoints. |
 | `Fan` | `fanEfficiencyExceptionType` | Submitted projects use both `NONE` (27%) and `FAN_EFFICIENCY_EXCEPTION_TYPE_UNSPECIFIED` (20%) for "no exception" (see guideline 2). Removing either would stop those projects from loading. |
+| `BgWall` | `wallHeight`, `wallHeightBelowGrade` | Non-nullable here; the backend allows `null`, and 3 submitted walls have it. |
+| `Window` | `constructionType` | 662 windows in the sample have `"2"`, which isn't a member of the enum here or in the backend; likely legacy data. |
+| `Fixture` | `exemptionType` | `EXEMPTION_GERMICIDAL_FUNCTION` and `EXEMPTION_EQUIPMENT_SALE` appear in submitted projects but in neither this schema nor the backend. |
 | `HVACSystem`, `FanSystem` | `fanSystem`, `fanSystemId`, `fanSystemObjNum`, `number` | Present (always `null`) in stored projects but not in the schema; likely legacy columns. |
