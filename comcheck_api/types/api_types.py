@@ -7,7 +7,7 @@ and are used internally by :class:`~comcheck_api.api.COMCheckApiService` and
 
 from enum import StrEnum
 from typing import Any
-from pydantic import BaseModel, ConfigDict
+from pydantic import AliasChoices, BaseModel, ConfigDict, Field
 
 
 class SimulationStatus(StrEnum):
@@ -254,6 +254,7 @@ class EconomizerValidation(BaseModel):
 
     Attributes:
         coolingCapLimitNoEconomizer: Cooling capacity limit without economizer.
+            The API sends it as ``coolCapLimitNoEconomizer``.
         coolCapNoReqLimit: Cooling capacity without requirement limit.
         coolCapNoEconomizer: Cooling capacity without economizer.
         complies: Whether the system complies with economizer requirements.
@@ -261,7 +262,12 @@ class EconomizerValidation(BaseModel):
 
     model_config = ConfigDict(extra="allow")
 
-    coolingCapLimitNoEconomizer: str | float | None = None
+    coolingCapLimitNoEconomizer: str | float | None = Field(
+        default=None,
+        validation_alias=AliasChoices(
+            "coolCapLimitNoEconomizer", "coolingCapLimitNoEconomizer"
+        ),
+    )
     coolCapNoReqLimit: str | float | None = None
     coolCapNoEconomizer: str | float | None = None
     complies: bool | None = None

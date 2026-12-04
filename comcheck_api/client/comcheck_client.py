@@ -460,10 +460,11 @@ class COMcheckClient:
         hvac_data = hvac_system.model_dump(mode="json")
         result = self._service.hvac_system_economizers_validation(hvac_data, energy_code)
         data = result.get("data") or {}
-        # The endpoint returns data keyed by description
-        for validation_data in data.values():
-            return EconomizerValidation.model_validate(validation_data)
-        return EconomizerValidation()
+        # The endpoint returns the validation fields directly in ``data``.
+        # Also accept the older shape, keyed by system description.
+        if data and all(isinstance(value, dict) for value in data.values()):
+            data = data.get(hvac_system.description) or next(iter(data.values()))
+        return EconomizerValidation.model_validate(data)
 
     def calculate_fan_pressure_drop_credit(
         self, credit: FanSystemPressureDropCredits, energy_code: str

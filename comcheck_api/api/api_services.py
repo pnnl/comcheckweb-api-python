@@ -567,8 +567,9 @@ class COMCheckApiService:
             energy_code: The energy code for the endpoint path
 
         Returns:
-            API response data as dictionary. ``data`` is a dict keyed by
-            system description, with economizer validation fields.
+            API response data as dictionary. ``data`` holds the economizer
+            validation fields (``coolCapLimitNoEconomizer``,
+            ``coolCapNoReqLimit``, ``coolCapNoEconomizer``, ``complies``).
 
         Raises:
             COMCheckHTTPError: If the API returns an error status

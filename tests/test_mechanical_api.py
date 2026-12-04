@@ -215,13 +215,37 @@ def test_hvac_system_economizers_validation_service(requests):
 
 
 def test_validate_hvac_system_economizer(requests):
-    data = {"HVAC 1": {"complies": True, "coolingCapLimitNoEconomizer": 54000.0}}
+    # Shape the live API returns: flat fields, values as strings.
+    data = {
+        "coolCapLimitNoEconomizer": "0.0",
+        "coolCapNoReqLimit": "54.0",
+        "coolCapNoEconomizer": "80.0",
+        "complies": "false",
+    }
     client = _make_client(_ok(requests, data))
     hvac = HVACSystem(description="HVAC 1")
 
     result = client.validate_hvac_system_economizer(hvac, "CEZ_IECC2024")
 
     assert isinstance(result, EconomizerValidation)
+    assert result.complies is False
+    assert result.coolingCapLimitNoEconomizer == "0.0"
+    assert result.coolCapNoReqLimit == "54.0"
+    assert result.coolCapNoEconomizer == "80.0"
+
+
+def test_validate_hvac_system_economizer_keyed_by_description(requests):
+    """The older response shape, keyed by system description, still parses."""
+    data = {
+        "HVAC 2": {"complies": False},
+        "HVAC 1": {"complies": True, "coolingCapLimitNoEconomizer": 54000.0},
+    }
+    client = _make_client(_ok(requests, data))
+
+    result = client.validate_hvac_system_economizer(
+        HVACSystem(description="HVAC 1"), "CEZ_IECC2024"
+    )
+
     assert result.complies is True
     assert result.coolingCapLimitNoEconomizer == 54000.0
 
@@ -569,7 +593,7 @@ def test_calculate_fan_maximum_allowable_hp_missing_value_raises(requests):
 
 def test_validate_hvac_system_economizer_string_capacity(requests):
     """Capacity fields are documented as strings in the OpenAPI spec."""
-    data = {"HVAC 1": {"coolingCapLimitNoEconomizer": "54,000 Btu/h", "complies": True}}
+    data = {"coolCapLimitNoEconomizer": "54,000 Btu/h", "complies": True}
     client = _make_client(_ok(requests, data))
 
     result = client.validate_hvac_system_economizer(
