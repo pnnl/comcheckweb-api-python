@@ -388,6 +388,26 @@ def test_check_fan_system_compliance_keeps_existing_key(requests):
     assert json.loads(request.content)["fanSystemKey"] == "key-1"
 
 
+def test_fan_calls_leave_out_null_credit_inputs(requests):
+    """The API fails with a 500 on designCredit: null, so null inputs aren't sent."""
+    client = _make_client(_ok(requests, {"pressureDropCredit": 0.5, "complies": True}))
+    credit = FanSystemPressureDropCredits(
+        type="PARTICULATE_FILTRATION_CREDIT_MERV_9_THRU_12", cfm=1000, designCredit=None
+    )
+
+    client.calculate_fan_pressure_drop_credit(credit, "CEZ_IECC2024")
+    client.check_fan_system_compliance(
+        FanSystem(description="FS", fanSystemKey="k", pressureDropCredits=[credit]),
+        "CEZ_IECC2024",
+    )
+
+    credit_request, compliance_request = requests
+    assert json.loads(credit_request.content) == {"cfm": 1000.0}
+    sent_credit = json.loads(compliance_request.content)["pressureDropCredits"][0]
+    assert "designCredit" not in sent_credit
+    assert sent_credit["cfm"] == 1000.0
+
+
 # Fan maximum allowable HP tests
 def test_fan_maximum_allowable_hp_service(requests):
     data = {"maxNameplateHp": 7.5}

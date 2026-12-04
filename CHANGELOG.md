@@ -30,6 +30,8 @@ All notable changes to this project are documented in this file.
 - `check_fan_system_compliance` and `update_fan_system_compliance` no longer fail with a server error (500) for a fan system without a `fanSystemKey`, such as one from `get_default_fan_system_template()` or `FanSystem(...)` that was not added with `add_fan_system_to_project`. The endpoint requires the key, so the client sends a generated one when it is missing, without changing the fan system
 - `get_default_water_heater_template()` leaves `heatPumpPoolHeater` unset (`None`) instead of `0`, which `calculate_water_heater_efficiency` rejected with a 400
 - `HVACPlant.evaporatorLeavingTemperature` no longer has a minimum of 0, so projects with a negative engine-derived value (e.g. a low-temperature chiller plant at −19 °F) load
+- `area_for_renewable`, `renewable_capacity` and `set_renewable_exception` work on projects loaded with `get_project`: the renewable endpoints reject a numeric project `id`, so it's sent as a string
+- `calculate_fan_pressure_drop_credit` and `check_fan_system_compliance` leave `null` credit inputs (e.g. a stored `designCredit: null`) out of the request; the API failed with a 500 on them
 
 ### Added
 - `comcheck_api.utilities.identifier_guard`: `identifier_problems(project)` lists duplicate and empty identifiers, `require_no_new_identifier_problems(before, after)` and the `guard_project_ids` decorator used by the add and update operations (it runs them with a project-scoped ID registry, then checks their result)

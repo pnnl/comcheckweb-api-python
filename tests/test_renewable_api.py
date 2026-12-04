@@ -180,3 +180,15 @@ def test_set_renewable_exception_validates_before_calling_api(requests, project)
             project, "RENEWABLE_ONSITE_EXCEPTION_LOW_SOLAR_RAD"
         )
     assert requests == []
+
+
+def test_renewable_endpoints_send_numeric_project_id_as_string(requests, project):
+    """The renewable endpoints reject a numeric project id (saved projects have one)."""
+    client = _make_client(_ok(requests, CAPACITY_DATA))
+    project.id = 14049
+
+    client.area_for_renewable(project)
+    client.renewable_capacity(project)
+
+    assert [json.loads(r.content)["id"] for r in requests] == ["14049", "14049"]
+    assert project.id == 14049

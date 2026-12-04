@@ -65,6 +65,29 @@ def _optional_float(value: Any) -> Optional[float]:
     return None if value is None else float(value)
 
 
+def _without_null_credit_inputs(credit: Dict[str, Any]) -> Dict[str, Any]:
+    """Drop ``null`` inputs from a pressure drop credit payload.
+
+    Projects saved by COMcheck Web can hold ``designCredit: null`` (and other
+    unset inputs as ``null``). The fan calculation endpoints handle a missing
+    input but fail with a server error on ``null``, so ``null`` inputs are left
+    out of the request.
+    """
+    return {key: value for key, value in credit.items() if value is not None}
+
+
+def _renewable_payload(project: ComBuilding) -> Dict[str, Any]:
+    """Serialize ``project`` for the renewable endpoints.
+
+    These endpoints only accept the project ``id`` as a string and reject a
+    numeric one (``Expecting BigIntFromString at id``), which is what
+    :meth:`COMcheckClient.get_project` returns for saved projects.
+    """
+    project_data = project.model_dump(mode="json")
+    if isinstance(project_data.get("id"), int):
+        project_data["id"] = str(project_data["id"])
+    return project_data
+
 class COMcheckClient:
     """High-level client for the COMcheck Web API.
 
@@ -490,7 +513,7 @@ class COMcheckClient:
             )
 
         # Dump the credit without the type field
-        credit_dict = credit.model_dump(mode="json")
+        credit_dict = _without_null_credit_inputs(credit.model_dump(mode="json"))
         credit_type = credit_dict.pop("type", None)
 
         result = self._service.fan_pressure_drop_credit(credit_dict, energy_code, credit_type)
@@ -518,6 +541,11 @@ class COMcheckClient:
         fan_system_data = fan_system.model_dump(mode="json")
         if not fan_system_data.get("fanSystemKey"):
             fan_system_data["fanSystemKey"] = str(uuid4())
+        if fan_system_data.get("pressureDropCredits"):
+            fan_system_data["pressureDropCredits"] = [
+                _without_null_credit_inputs(credit)
+                for credit in fan_system_data["pressureDropCredits"]
+            ]
         result = self._service.fan_system_compliance(fan_system_data, energy_code)
         data = result.get("data") or {}
         return FanSystemComplianceResult.model_validate(data)
@@ -863,7 +891,7 @@ class COMcheckClient:
         Returns:
             The same ``project`` instance, with renewable area metrics updated.
         """
-        project_data = project.model_dump(mode="json")
+        project_data = _renewable_payload(project)
         areas = self._service.area_for_renewable(project_data).get("data") or {}
 
         renewable = project.renewable
@@ -897,7 +925,7 @@ class COMcheckClient:
         Returns:
             The same ``project`` instance, with renewable capacity updated.
         """
-        project_data = project.model_dump(mode="json")
+        project_data = _renewable_payload(project)
         capacity = self._service.renewable_capacity(project_data).get("data") or {}
 
         renewable = project.renewable
