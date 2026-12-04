@@ -245,6 +245,28 @@ directly — use `assign_fan_system_to_hvac_system` or `remove_fan_system_from_p
 (which clears `fanSystemKey` on referencing HVAC systems). Callers use descriptions
 and never handle the UUID directly.
 
+### Mechanical calculations
+
+The operations above only edit the project. Efficiency requirements,
+economizer checks, and fan calculations are server-side calls on
+`COMcheckClient`. The lookups take an explicit `energy_code` (e.g.
+`str(project.control.code)`) and don't modify anything; the `update_fan_*`
+methods read the energy code from the project and write results onto the fan
+system with the given `description`, in place.
+
+| Client method | Returns | Notes |
+|---|---|---|
+| `calculate_hvac_system_efficiency(hvac_systems, energy_code, hvac_name=None)` | `dict[str, HVACSystemEfficiency]` | One `HVACSystem` or a list (unique descriptions). Keyed by description. |
+| `validate_hvac_system_economizer(hvac_system, energy_code)` | `EconomizerValidation` | `complies`, `coolingCapLimitNoEconomizer`, `coolCapNoReqLimit`, `coolCapNoEconomizer`. Raises `ValueError` for an empty description. |
+| `calculate_plant_efficiency(plants, energy_code, plant_name=None)` | `dict[str, PlantEfficiency]` | One `HVACPlant` or a list. Keyed by description. |
+| `calculate_water_heater_efficiency(water_heaters, energy_code, water_heater_name=None)` | `dict[str, WaterHeaterEfficiency]` | One `ServiceWaterHeatingSystem` or a list. Keyed by description. |
+| `calculate_fan_pressure_drop_credit(credit, energy_code)` | `float` | `credit.type` must be set (not `PRESSURE_DROP_CREDIT_TYPE_UNSPECIFIED`). Set the inputs the credit needs, e.g. `cfm`; without them the credit is 0. |
+| `check_fan_system_compliance(fan_system, energy_code)` | `FanSystemComplianceResult` | `complies`, `complianceMessage`, `complyMethod`, `proposed`, `maxAllowed`. |
+| `calculate_fan_maximum_allowable_hp(fan, energy_code)` | `float` | Maximum nameplate HP. Needs `fan.designBrakeHp`; `brakeHp` defaults to 0. |
+| `update_fan_system_compliance(project, fan_system_description)` | `ComBuilding` | Writes `complies`, `complianceMessage`, `complyMethod`, `hasPressureDropCredits` onto the fan system. |
+| `update_fan_pressure_drop_credits(project, fan_system_description)` | `ComBuilding` | Writes `pressureDropCredit` onto each credit with a set `type`. |
+| `update_fan_maximum_allowable_hp(project, fan_system_description)` | `ComBuilding` | Writes `maxNameplateHp` onto each fan with `designBrakeHp`. Only for `FAN_SYSTEM_MOTOR_NAMEPLATE_HP` fan systems; otherwise warns and changes nothing. |
+
 ## Renewable energy operations
 
 ```python
