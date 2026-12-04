@@ -3,12 +3,20 @@
 import os
 from dotenv import load_dotenv
 from comcheck_api.client import COMcheckClient
-from comcheck_api.defaults import get_default_project_template
+from comcheck_api.defaults import (
+    get_default_hvac_plant_template,
+    get_default_hvac_system_template,
+    get_default_project_template,
+    get_default_water_heater_template,
+)
 from comcheck_api.types.core_types import (
+    CondenserTypeOptions,
+    CoolingEquipmentTypeOptions,
     EnergyCodeOptions,
-    ServiceWaterHeatingSystem,
-    HVACSystem,
-    HVACPlant,
+    FuelTypeOptions,
+    HeatingEquipmentTypeOptions,
+    SWHFuelTypeOptions,
+    SWHSystemTypeOptions,
     FanSystem,
     FanSystemPressureDropCredits,
     Fan,
@@ -28,22 +36,25 @@ energy_code = str(project.control.code)
 
 # Example 1: Calculate water heater efficiency requirements
 print("=== Water Heater Efficiency ===")
-water_heater = ServiceWaterHeatingSystem(
-    description="Domestic Hot Water",
-    swhSystemType="SWH_SYSTEM_TYPE_STORAGE_TANK",
-    fuelType="NATURAL_GAS",
-)
+water_heater = get_default_water_heater_template()
+water_heater.description = "Domestic Hot Water"
+water_heater.swhSystemType = SWHSystemTypeOptions.STORAGE_WATER_HEATER
+water_heater.fuelType = SWHFuelTypeOptions.GAS
 efficiency = client.calculate_water_heater_efficiency(water_heater, energy_code)
 for desc, eff in efficiency.items():
     print(f"{desc}: {eff.minEfficiency} - {eff.maxEfficiency} {eff.efficiencyUnits}")
 
 # Example 2: Calculate HVAC system efficiency requirements
 print("\n=== HVAC System Efficiency ===")
-hvac_system = HVACSystem(
-    description="Rooftop Unit 1",
-    systemType="HVAC_SYSTEM_TYPE_PACKAGED_COOLING_AND_HEATING",
-    quantity=2,
-)
+hvac_system = get_default_hvac_system_template()
+hvac_system.description = "Rooftop Unit 1"
+hvac_system.quantity = 2
+hvac_system.coolingEquipment = CoolingEquipmentTypeOptions.ROOFTOP_PACKAGE_UNIT
+hvac_system.condenser = CondenserTypeOptions.AIR_COOLED
+hvac_system.coolingEquipCapacity = 80.0  # kBtu/hr
+hvac_system.heatingEquipment = HeatingEquipmentTypeOptions.CENTRAL_FURNACE
+hvac_system.fuel = FuelTypeOptions.GAS
+hvac_system.heatingEquipCapacity = 100.0  # kBtu/hr
 hvac_eff = client.calculate_hvac_system_efficiency(hvac_system, energy_code)
 for desc, eff in hvac_eff.items():
     print(f"{desc}:")
@@ -53,28 +64,28 @@ for desc, eff in hvac_eff.items():
 
 # Example 3: Validate economizer requirements
 print("\n=== Economizer Validation ===")
-hvac_system.coolingCapacity = 80000  # Btu/h
 validation = client.validate_hvac_system_economizer(hvac_system, energy_code)
 print(f"Complies: {validation.complies}")
 print(f"Limit without economizer: {validation.coolingCapLimitNoEconomizer}")
 
 # Example 4: Calculate plant efficiency requirements
 print("\n=== Plant Efficiency ===")
-plant = HVACPlant(
-    description="Chiller 1",
-    plantType="PLANT_TYPE_CHILLER",
-    systemType="PLANT_SYSTEM_TYPE_WATER_COOLED",
-)
+plant = get_default_hvac_plant_template()  # gas hot water boiler, 1,000 kBtu/hr
+plant.description = "Boiler 1"
 plant_eff = client.calculate_plant_efficiency(plant, energy_code)
 for desc, eff in plant_eff.items():
     print(f"{desc}:")
+    if eff.plantMinHeatingEfficiency:
+        print(f"  Minimum heating efficiency: {eff.plantMinHeatingEfficiency} {eff.heatingEfficiencyUnits}")
     if eff.plantRequiredCoolingEfficiency:
         print(f"  Required cooling efficiency: {eff.plantRequiredCoolingEfficiency}")
 
 # Example 5: Calculate fan pressure drop credit
 print("\n=== Fan Pressure Drop Credit ===")
+# The credit scales with airflow, so it is 0 unless cfm is set.
 credit = FanSystemPressureDropCredits(
     type="PARTICULATE_FILTRATION_CREDIT_MERV_9_THRU_12",
+    cfm=1000.0,
 )
 credit_value = client.calculate_fan_pressure_drop_credit(credit, energy_code)
 print(f"Pressure drop credit: {credit_value}")
@@ -114,6 +125,7 @@ project.hvac = HVAC(
             pressureDropCredits=[
                 FanSystemPressureDropCredits(
                     type="PARTICULATE_FILTRATION_CREDIT_MERV_9_THRU_12",
+                    cfm=1000.0,
                 )
             ],
         )
