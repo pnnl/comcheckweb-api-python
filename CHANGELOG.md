@@ -31,6 +31,7 @@ All notable changes to this project are documented in this file.
 - `get_default_water_heater_template()` leaves `heatPumpPoolHeater` unset (`None`) instead of `0`, which `calculate_water_heater_efficiency` rejected with a 400
 - `HVACPlant.evaporatorLeavingTemperature` no longer has a minimum of 0, so projects with a negative engine-derived value (e.g. a low-temperature chiller plant at −19 °F) load
 - Projects with fields that the backend allows but the schema rejected now load: `null` roof `solarReflectance`, `solarReflectanceIndex` and `thermalEmittance` (now optional and nullable); energy credit `percentageLightingLoadManagement`, `heatingEnergyRecoveryRatio` and `coolingEnergyRecoveryRatio` above 1 and `storageRatio` outside 0.5–4 (limits removed); negative window, door and skylight `propProjectionFactor` (minimum removed). In a sample of 989 submitted projects, 933 load instead of 552
+- `BgWall.wallHeight` and `wallHeightBelowGrade` must be 0 or more. The schema spelled the constraint `min` instead of `minimum`, so negative heights, which give a wrong u-factor, were accepted
 - `area_for_renewable`, `renewable_capacity` and `set_renewable_exception` work on projects loaded with `get_project`: the renewable endpoints reject a numeric project `id`, so it's sent as a string
 - `calculate_fan_pressure_drop_credit` and `check_fan_system_compliance` leave `null` credit inputs (e.g. a stored `designCredit: null`) out of the request; the API failed with a 500 on them
 

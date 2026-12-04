@@ -968,6 +968,7 @@ Checked against 1,449 recent submitted projects and the backend's own types (`co
 | `EfficiencyPackage` | `percentageLightingLoadManagement`, `heatingEnergyRecoveryRatio`, `coolingEnergyRecoveryRatio` | Removed `minimum: 0` / `maximum: 1` | The backend accepts any number (`ComBuildingC`); submitted projects store percentages such as 75 or 100, so they couldn't load. |
 | `EfficiencyPackage` | `storageRatio` | Removed `minimum: 0.5` / `maximum: 4` | The code's credit range, not a data limit; submitted projects have 0.4 and 5. The backend accepts any number. |
 | `Window`, `Door`, `Skylight` | `propProjectionFactor` | Removed `minimum: 0` | The backend has no minimum; a submitted window has −2. |
+| `BgWall` | `wallHeight`, `wallHeightBelowGrade` | `"min": 0` → `"minimum": 0` | `min` isn't a JSON Schema keyword, so no minimum was enforced. The u-factor calculation needs a valid height. 3 of 1,923 submitted projects with below-grade walls have a negative `wallHeightBelowGrade` and no longer load. |
 
 With these, 933 of 989 sampled submitted projects load (was 552).
 
@@ -978,7 +979,7 @@ Open issues, left unchanged:
 | `FanSystemPressureDropCredits` | `designCredit` | The backend stores `null` for a credit saved without it but rejects `null` on input; it must be a number or left out, which matches this schema. Handled at runtime (Issue 9). |
 | `ComBuilding` | `id` | The backend types it as a numeric string (`BigIntFromString`), and the renewable endpoints reject a number, while `get_project` returns a number. The client sends it as a string to those endpoints. |
 | `Fan` | `fanEfficiencyExceptionType` | Submitted projects use both `NONE` (27%) and `FAN_EFFICIENCY_EXCEPTION_TYPE_UNSPECIFIED` (20%) for "no exception" (see guideline 2). Removing either would stop those projects from loading. |
-| `BgWall` | `wallHeight`, `wallHeightBelowGrade` | Non-nullable here; the backend allows `null`, and 3 submitted walls have it. |
+| `BgWall` | `wallHeight`, `wallHeightBelowGrade` | Required and non-nullable on purpose: the u-factor calculation needs the wall height. The backend type allows `null` (3 submitted walls have it); those projects can't be loaded or calculated until the height is filled in. |
 | `Window` | `constructionType` | 662 windows in the sample have `"2"`, which isn't a member of the enum here or in the backend; likely legacy data. |
 | `Fixture` | `exemptionType` | `EXEMPTION_GERMICIDAL_FUNCTION` and `EXEMPTION_EQUIPMENT_SALE` appear in submitted projects but in neither this schema nor the backend. |
 | `HVACSystem`, `FanSystem` | `fanSystem`, `fanSystemId`, `fanSystemObjNum`, `number` | Present (always `null`) in stored projects but not in the schema; likely legacy columns. |

@@ -1275,14 +1275,14 @@
                 "wallHeight": {
                     "description": "Total height of a below grade wall",
                     "type": "number",
-                    "min": 0.0,
+                    "minimum": 0.0,
                     "default": 0.0,
                     "unit": "ft"
                 },
                 "wallHeightBelowGrade": {
                     "description": "Wall height below grade",
                     "type": "number",
-                    "min": 0.0,
+                    "minimum": 0.0,
                     "default": 0.0,
                     "unit": "ft",
                     "$comment": "The wallHeightBelowGrade shall not be greater than the wallHeight"
