@@ -5,6 +5,7 @@ All notable changes to this project are documented in this file.
 ## [Unreleased]
 
 ### Changed (breaking)
+- `ServiceWaterHeatingSystem.heatPumpPoolHeater` and `FanSystem.hasPressureDropCredits` are typed `bool | None`; the `HeatPumpPoolHeater` and `HasPressureDropCredits` enums (`int_0` / `int_1`) are removed. Use `True` / `False`. The schema defined `heatPumpPoolHeater` as both a boolean and a 0/1 enum, so no non-null value was valid
 - `COMcheckClient.calculate_interior_space_allowed_wattage(project, area_description, energy_code=None)` now takes the whole project and the `areaDescription` of the interior space, instead of an `InteriorSpace` and an energy code. It sends the project to `POST /{energyCode}/activity-use/allowed-wattage?areaDescription=...`. The energy code defaults to `project.control.code`
 - `COMcheckClient.calculate_interior_spaces_allowed_wattage(project, energy_code=None)` now takes the whole project instead of a list of `InteriorSpace` objects and returns allowed wattage for every interior space in it. The energy code defaults to `project.control.code`
 - `COMCheckApiService.interior_space_allowed_wattage(project_data, energy_code, area_description)` and `COMCheckApiService.interior_spaces_allowed_wattage(project_data, energy_code)` send the whole project
@@ -28,6 +29,7 @@ All notable changes to this project are documented in this file.
 - `validate_hvac_system_economizer` no longer fails on the API's response: the endpoint returns the validation fields directly in `data`, not keyed by system description, so the client used to try to parse the first field value (e.g. `"0.0"`) as the result. Both shapes are accepted now, and `EconomizerValidation.coolingCapLimitNoEconomizer` is read from the API's `coolCapLimitNoEconomizer` field (the old name is still accepted)
 - `check_fan_system_compliance` and `update_fan_system_compliance` no longer fail with a server error (500) for a fan system without a `fanSystemKey`, such as one from `get_default_fan_system_template()` or `FanSystem(...)` that was not added with `add_fan_system_to_project`. The endpoint requires the key, so the client sends a generated one when it is missing, without changing the fan system
 - `get_default_water_heater_template()` leaves `heatPumpPoolHeater` unset (`None`) instead of `0`, which `calculate_water_heater_efficiency` rejected with a 400
+- `HVACPlant.evaporatorLeavingTemperature` no longer has a minimum of 0, so projects with a negative engine-derived value (e.g. a low-temperature chiller plant at −19 °F) load
 
 ### Added
 - `comcheck_api.utilities.identifier_guard`: `identifier_problems(project)` lists duplicate and empty identifiers, `require_no_new_identifier_problems(before, after)` and the `guard_project_ids` decorator used by the add and update operations (it runs them with a project-scoped ID registry, then checks their result)

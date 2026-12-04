@@ -615,8 +615,8 @@ class COMcheckClient:
             if getattr(compliance, field) is not None
         }
         # Revalidate the merged fan system — plain setattr skips Pydantic
-        # validation, so e.g. a boolean hasPressureDropCredits would not be
-        # converted to the HasPressureDropCredits enum.
+        # validation, so values from the API would not be converted to the
+        # field types (e.g. complyMethod to its enum).
         updated_fan_system = FanSystem.model_validate(
             {**fan_system.model_dump(mode="python"), **results}
         )

@@ -4220,7 +4220,6 @@
                         "number",
                         "null"
                     ],
-                    "minimum": 0.0,
                     "unit": "F"
                 },
                 "heatingPlant": {
@@ -4411,10 +4410,9 @@
                 },
                 "hasPressureDropCredits": {
                     "description": "Flag indicates if the fan system has pressure drop credits",
-                    "enum": [
-                        0,
-                        1,
-                        null
+                    "type": [
+                        "boolean",
+                        "null"
                     ]
                 },
                 "fanSystemKey": {
@@ -4624,11 +4622,6 @@
                     "type": [
                         "boolean",
                         "null"
-                    ],
-                    "enum": [
-                        0,
-                        1,
-                        null
                     ],
                     "default": null
                 },

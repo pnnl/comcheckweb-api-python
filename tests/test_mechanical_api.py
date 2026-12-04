@@ -29,7 +29,6 @@ from comcheck_api.types.core_types import (
     FanSystemPressureDropCredits,
     Fan,
     HVAC,
-    HasPressureDropCredits,
     MISSING,
 )
 
@@ -453,7 +452,7 @@ def test_update_fan_system_compliance(requests, project):
     assert fan_system.complies is True
     assert fan_system.complianceMessage == "Complies"
     assert fan_system.complyMethod == "FAN_SYSTEM_MOTOR_NAMEPLATE_HP"
-    assert fan_system.hasPressureDropCredits == HasPressureDropCredits.int_1
+    assert fan_system.hasPressureDropCredits is True
 
 
 def test_update_fan_system_compliance_not_found(requests, project):

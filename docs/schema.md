@@ -952,3 +952,24 @@ After review, the boolean → integer changes in PR #25 were reverted. The backe
 | `ServiceWaterHeatingSystem` | `poolSystem` | `integer enum [0, 1]`, default `0` | `boolean`, default `false` |
 
 The `IsHistoricBuilding`, `CirculationPump`, `HeatTraceTapeInstalled`, `CombinedSystem`, and `PoolSystem` `IntEnum` classes were removed from `core_types.py` as a result.
+
+---
+
+### 11. Corrections after comparing with submitted projects (December 2026)
+
+Checked against 1,449 recent submitted projects and the backend's own types (`comcheckweb-monorepo` `packages/domain-types`), which allow all three changes. The API's copy (`comcheckweb-cdk` `lib/lambda/API/schemas/com/comCheck.schema.json`) has the same changes and is deployed to `becp-dev-API-stack`.
+
+| Definition | Field | Change | Why |
+|---|---|---|---|
+| `ServiceWaterHeatingSystem` | `heatPumpPoolHeater` | `type: ["boolean", "null"]` + `enum: [0, 1, null]` → `["boolean", "null"]` | No non-null value satisfied both the type and the enum, so only `null` could be sent. Every submitted water heater has `null`. Same correction as the flags in section 10. Removes the `HeatPumpPoolHeater` enum class. |
+| `FanSystem` | `hasPressureDropCredits` | `enum: [0, 1, null]` → `["boolean", "null"]` | A yes/no flag missed by section 10; stored as 0/1 and returned as `false` by the fan system compliance endpoint. Removes the `HasPressureDropCredits` enum class — use `True`/`False`. |
+| `HVACPlant` | `evaporatorLeavingTemperature` | Removed `minimum: 0` | A submitted chiller plant has −19 °F, so `get_project` couldn't load the project (see guideline 6). |
+
+Open issues, left unchanged:
+
+| Definition | Field | Problem |
+|---|---|---|
+| `FanSystemPressureDropCredits` | `designCredit` | The backend stores `null` for a credit saved without it but rejects `null` on input; it must be a number or left out, which matches this schema. Handled at runtime (Issue 9). |
+| `ComBuilding` | `id` | The backend types it as a numeric string (`BigIntFromString`), and the renewable endpoints reject a number, while `get_project` returns a number. The client sends it as a string to those endpoints. |
+| `Fan` | `fanEfficiencyExceptionType` | Submitted projects use both `NONE` (27%) and `FAN_EFFICIENCY_EXCEPTION_TYPE_UNSPECIFIED` (20%) for "no exception" (see guideline 2). Removing either would stop those projects from loading. |
+| `HVACSystem`, `FanSystem` | `fanSystem`, `fanSystemId`, `fanSystemObjNum`, `number` | Present (always `null`) in stored projects but not in the schema; likely legacy columns. |

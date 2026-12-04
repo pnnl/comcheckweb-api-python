@@ -47,7 +47,7 @@ from comcheck_api import project_mechanical_operations as mech_ops
 
     `maxNameplateHp` on fans is calculated by the engine, not entered.
 - **Pressure drop credits only count when `hasPressureDropCredits` is set.**
-  Set `FanSystem.hasPressureDropCredits` to `HasPressureDropCredits.int_1`
+  Set `FanSystem.hasPressureDropCredits` to `True`
   on a `FAN_SYSTEM_MOTOR_BRAKE_HP` fan system; otherwise its credits are
   ignored.
 - **Engine-calculated fields are read-only.** Update operations reject
@@ -164,7 +164,6 @@ system emits a `UserWarning`.
 from comcheck_api.types import (
     FanSystemComplianceMethodOptions,
     FanSystemPressureDropCredits,
-    HasPressureDropCredits,
     PressureDropTypeOptions,
 )
 
@@ -173,7 +172,7 @@ project = mech_ops.update_fan_system_in_project(
     "Supply Fan 1",
     {
         "complyMethod": FanSystemComplianceMethodOptions.FAN_SYSTEM_MOTOR_BRAKE_HP,
-        "hasPressureDropCredits": HasPressureDropCredits.int_1,
+        "hasPressureDropCredits": True,
     },
 )
 
