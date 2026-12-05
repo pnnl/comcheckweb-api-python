@@ -24,6 +24,9 @@ from comcheck_api.defaults import (
 )
 from comcheck_api.types.core_types import ActivityTypeOptions, EnergyCodeOptions
 
+# Saved projects (from get_project) have a numeric id; any number will do.
+SAVED_PROJECT_ID = 12345
+
 
 def _make_service(handler) -> COMCheckApiService:
     """Build a service whose HTTP client is backed by *handler*."""
@@ -112,6 +115,18 @@ def test_multiple_spaces_wattage_sends_whole_project(requests, project):
     assert request.url.path.endswith("/CEZ_IECC2021/activity-uses/allowed-wattage")
     assert "areaDescription" not in request.url.params
     assert json.loads(request.content) == project.model_dump(mode="json")
+
+
+def test_wattage_endpoints_send_numeric_project_id_as_string(requests, project):
+    """The allowed-wattage endpoints reject a numeric project id (saved projects have one)."""
+    client = _make_client(_ok(requests, {"Open Office": 560}))
+    project.id = SAVED_PROJECT_ID
+
+    client.calculate_interior_space_allowed_wattage(project, "Open Office")
+    client.calculate_interior_spaces_allowed_wattage(project)
+
+    assert [json.loads(r.content)["id"] for r in requests] == [str(SAVED_PROJECT_ID)] * 2
+    assert project.id == SAVED_PROJECT_ID
 
 
 # ── U-values ────────────────────────────────────────────────────────────────

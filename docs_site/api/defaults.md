@@ -95,6 +95,27 @@ Pass the interior space to `add_interior_space_to_project`. Fixtures go in `inte
 
 See [Interior Lighting operations](operations/interior-lighting.md).
 
+### Fields that depend on each other
+
+| Component | When you set… | Also set or check |
+|---|---|---|
+| Interior space | `activityType` | `floorArea` (ft², at least 1). The space's lighting power density and internal load follow from the type: the website fills `powerDensity` and `internalLoad` from it, and the engine works out the allowance from the type and area (`client.calculate_interior_space_allowed_wattage`). Leave them unset. |
+| Interior space | `project.control.code` | `ceilingHeight` (ft) — only some codes use it; leave it at 0 otherwise. The space types offered also depend on the code. |
+| Fixture | `fixtureType` | Must be unique within the lighting space: fixtures are matched by it, so two fixtures left at the template's "Fixture" replace each other. Then set `fixtureWattage` (W per fixture) and `quantity`. |
+
+The template's `activityType` (bank activity) is the website's first choice in
+the list, not a suggestion — always set it.
+
+### Units
+
+| Component | Field | Unit |
+|---|---|---|
+| Interior space | `floorArea`, `allowanceFloorArea` | ft² |
+| Interior space | `ceilingHeight`, `rcrPerimeter`, `rcrFloorToWorkplaneHeight`, `rcrWorkplaneToLuminaireHeight` | ft |
+| Interior space | `powerDensity` | W/ft² (calculated) |
+| Fixture | `fixtureWattage` | W per fixture |
+| Lighting space | `preAltTotalWattage`, `postAltTotalWattage` | W |
+
 ::: comcheck_api.defaults.get_default_interior_space_template
     options:
       heading_level: 3
@@ -108,6 +129,32 @@ See [Interior Lighting operations](operations/interior-lighting.md).
 Pass to `add_exterior_area_to_project`. Use `get_default_fixture_template` (above) for its fixtures.
 
 See [Exterior Lighting operations](operations/exterior-lighting.md).
+
+### Fields that depend on each other
+
+| Component | When you set… | Also set or check |
+|---|---|---|
+| Project | — | `lighting.exteriorLightingZoneType` with `set_exterior_lighting_zone_type_in_project` (a warning is raised while it's unspecified). The allowances depend on the zone. |
+| Exterior area | `exteriorType` | `useQuantity`, in that type's unit — e.g. ft² for a parking area, ft of door width for a main entry, machines for an ATM. Don't fill in `isTradable` or `quantityUnits`: the COMcheck backend works them out from `exteriorType`, so the template leaves them out. `powerDensity` (the allowance per unit) is calculated from the type, code and zone — leave it at 0. |
+| Fixture | `fixtureType` | Unique within the area; then `fixtureWattage` (W per fixture) and `quantity`. |
+
+!!! note
+    An exterior-use API call that returns `isTradable` and `quantityUnits`
+    for each exterior type is planned but not released yet. You don't need it
+    to build a project: the backend works both out from `exteriorType`.
+
+!!! note
+    There is no API call for exterior allowed wattage yet; one is planned.
+    For now, the exterior lighting allowance and compliance are shown only in
+    COMcheck Web and in the report (`client.generate_report`).
+
+### Units
+
+| Component | Field | Unit |
+|---|---|---|
+| Exterior area | `useQuantity` | The type's unit (ft², ft of door width, …) |
+| Exterior area | `powerDensity` | W per unit (calculated) |
+| Fixture | `fixtureWattage` | W per fixture |
 
 ::: comcheck_api.defaults.get_default_exterior_area_template
     options:

@@ -15,6 +15,9 @@ from comcheck_api.defaults import get_default_project_template
 from comcheck_api.exceptions import COMCheckHTTPError
 from comcheck_api.types.core_types import EnergyCodeOptions, RenewableExceptionOptions
 
+# Saved projects (from get_project) have a numeric id; any number will do.
+SAVED_PROJECT_ID = 12345
+
 AREA_DATA = {"largestThreeFloorArea": 30000.0, "roofAreaForRenewable": 8000.0}
 CAPACITY_DATA = {
     "requiredRenewableCapacity": 120.5,
@@ -185,10 +188,10 @@ def test_set_renewable_exception_validates_before_calling_api(requests, project)
 def test_renewable_endpoints_send_numeric_project_id_as_string(requests, project):
     """The renewable endpoints reject a numeric project id (saved projects have one)."""
     client = _make_client(_ok(requests, CAPACITY_DATA))
-    project.id = 14049
+    project.id = SAVED_PROJECT_ID
 
     client.area_for_renewable(project)
     client.renewable_capacity(project)
 
-    assert [json.loads(r.content)["id"] for r in requests] == ["14049", "14049"]
-    assert project.id == 14049
+    assert [json.loads(r.content)["id"] for r in requests] == [str(SAVED_PROJECT_ID)] * 2
+    assert project.id == SAVED_PROJECT_ID

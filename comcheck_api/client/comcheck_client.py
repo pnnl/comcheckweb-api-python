@@ -76,11 +76,12 @@ def _without_null_credit_inputs(credit: Dict[str, Any]) -> Dict[str, Any]:
     return {key: value for key, value in credit.items() if value is not None}
 
 
-def _renewable_payload(project: ComBuilding) -> Dict[str, Any]:
-    """Serialize ``project`` for the renewable endpoints.
+def _project_payload_with_string_id(project: ComBuilding) -> Dict[str, Any]:
+    """Serialize ``project`` for the endpoints that need a string ``id``.
 
-    These endpoints only accept the project ``id`` as a string and reject a
-    numeric one (``Expecting BigIntFromString at id``), which is what
+    The renewable and interior allowed-wattage endpoints only accept the
+    project ``id`` as a string and reject a numeric one (``Expecting
+    BigIntFromString at id``), which is what
     :meth:`COMcheckClient.get_project` returns for saved projects.
     """
     project_data = project.model_dump(mode="json")
@@ -388,7 +389,7 @@ class COMcheckClient:
             A dict with the calculated wattage, e.g.
             ``{"spaceAllowedWattage": 560}``.
         """
-        project_data = project.model_dump(mode="json")
+        project_data = _project_payload_with_string_id(project)
         response = self._service.interior_space_allowed_wattage(
             project_data,
             energy_code or str(project.control.code),
@@ -413,7 +414,7 @@ class COMcheckClient:
             A dict keyed by each interior space's ``areaDescription``, e.g.
             ``{"Test Space": 610}``.
         """
-        project_data = project.model_dump(mode="json")
+        project_data = _project_payload_with_string_id(project)
         response = self._service.interior_spaces_allowed_wattage(
             project_data, energy_code or str(project.control.code)
         )
@@ -891,7 +892,7 @@ class COMcheckClient:
         Returns:
             The same ``project`` instance, with renewable area metrics updated.
         """
-        project_data = _renewable_payload(project)
+        project_data = _project_payload_with_string_id(project)
         areas = self._service.area_for_renewable(project_data).get("data") or {}
 
         renewable = project.renewable
@@ -925,7 +926,7 @@ class COMcheckClient:
         Returns:
             The same ``project`` instance, with renewable capacity updated.
         """
-        project_data = _renewable_payload(project)
+        project_data = _project_payload_with_string_id(project)
         capacity = self._service.renewable_capacity(project_data).get("data") or {}
 
         renewable = project.renewable

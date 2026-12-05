@@ -198,6 +198,12 @@ def get_default_interior_space_template() -> InteriorSpace:
     :func:`~comcheck_api.project_operations.project_interior_lighting_operations.add_interior_space_to_project`,
     which sets the key to the parent building area automatically.
 
+    These are the starting values of COMcheck Web's Add Spaces dialog, not a
+    finished space: set ``activityType`` (the template's bank activity is the
+    website's first choice, not a guess) and ``floorArea`` (ft2, 0 here), and
+    ``ceilingHeight`` (ft) when the energy code uses it (see "Fields that
+    depend on each other" under Interior Lighting in the Project Defaults docs).
+
     Returns:
         A new :class:`~comcheck_api.types.common_types.InteriorSpace` instance.
     """
@@ -207,7 +213,9 @@ def get_default_interior_space_template() -> InteriorSpace:
 def get_default_fixture_template() -> Fixture:
     """Return a deep copy of the default :class:`~comcheck_api.types.core_types.Fixture` template.
 
-    Defaults to an LED fixture at 32 W, quantity 1, with no lighting controls.
+    Starts as COMcheck Web's new fixture: ``fixtureType`` "Fixture", LED,
+    0 W, quantity 1, no lighting controls. Set ``fixtureType`` (unique within
+    the lighting space), ``fixtureWattage`` (W per fixture) and ``quantity``.
 
     Returns:
         A new ``Fixture`` instance.
@@ -223,8 +231,12 @@ def get_default_exterior_area_template() -> ExteriorArea:
     :class:`~comcheck_api.types.common_types.ExteriorArea`.  This corresponds
     to what the COMcheck web app calls an *Exterior Lighting Area*.
 
-    Defaults to a parking-area exterior lighting area with 1 000 sq ft quantity
-    and an empty :class:`~comcheck_api.types.core_types.ExteriorLightingSpace`.
+    Starts as a parking area with a ``useQuantity`` of 0 and an empty
+    :class:`~comcheck_api.types.core_types.ExteriorLightingSpace`. Set
+    ``exteriorType``, then ``useQuantity`` in that type's unit. Leave out
+    ``isTradable`` and ``quantityUnits``: the backend works them out from the
+    type (see "Fields that depend on each other" under Exterior Lighting in
+    the Project Defaults docs).
 
     Returns:
         A new :class:`~comcheck_api.types.common_types.ExteriorArea` instance.

@@ -65,19 +65,19 @@ if not project:
 print(f"Zone type set: {project.lighting.exteriorLightingZoneType}")
 
 # ── Step 2: Add an ExteriorArea with a fixture already populated ─────────────
+# A 25-space lot (about 8,000 sq ft) lit by two 100 W LED pole lights: 200 W.
 fixture = get_default_fixture_template()
-fixture.description = "Parking LED"
-# fixtureType is the required identifier (a description string). lightingType
-# is optional and marked for deprecation, so it is left unset here.
+fixture.description = "LED area light, pole mounted"
+# fixtureType is the fixture's identifier within the area and must be unique
+# there (the template's "Fixture" would clash with the next one).
 fixture.fixtureType = "Parking LED"
-fixture.fixtureWattage = 150.0
-fixture.quantity = 8
+fixture.fixtureWattage = 100.0  # W per fixture
+fixture.quantity = 2
 
 exterior_area = get_default_exterior_area_template()
 exterior_area.areaDescription = "Main Parking Area"
 exterior_area.exteriorType = ExteriorUseTypeOptions.EXTERIOR_PARKING_AREA
-exterior_area.useQuantity = 5000.0
-exterior_area.quantityUnits = "sq ft"
+exterior_area.useQuantity = 8000.0  # sq ft
 exterior_area.exteriorLightingSpace = exterior_area.exteriorLightingSpace.model_copy(
     deep=True, update={"fixture": [fixture]}
 )
@@ -89,6 +89,30 @@ if not project:
     raise ValueError("Project not found after update")
 print(f"ExteriorArea added: {exterior_area.areaDescription!r}")
 
+# ── Step 2b: Add an entrance, whose units differ from the template's ────────
+# A main entry is measured in feet of door width, not square feet.
+# isTradable and quantityUnits aren't set: the backend works them out from
+# exteriorType.
+entry_fixture = get_default_fixture_template()
+entry_fixture.description = "LED downlight in entry canopy"
+entry_fixture.fixtureType = "Entry downlight"
+entry_fixture.fixtureWattage = 15.0
+entry_fixture.quantity = 2
+
+entrance = get_default_exterior_area_template()
+entrance.areaDescription = "Main Entrance"
+entrance.exteriorType = ExteriorUseTypeOptions.EXTERIOR_MAIN_ENTRY
+entrance.useQuantity = 6.0  # a 6 ft double door
+entrance.exteriorLightingSpace = entrance.exteriorLightingSpace.model_copy(
+    deep=True, update={"fixture": [entry_fixture]}
+)
+project = el_ops.add_exterior_area_to_project(project, entrance)
+
+project = client.update_project(PROJECT_ID, project)
+if not project:
+    raise ValueError("Project not found after update")
+print(f"ExteriorArea added: {entrance.areaDescription!r}")
+
 # ── Step 3: List all exterior areas ───────────────────────────────────────────
 keys = el_ops.get_exterior_area_keys_from_project(project)
 print(f"Exterior areas: {keys}")
@@ -97,13 +121,13 @@ print(f"Exterior areas: {keys}")
 project = el_ops.update_exterior_area_in_project(
     project,
     "Main Parking Area",
-    {"useQuantity": 6000.0},
+    {"useQuantity": 9000.0},
 )
 
 project = client.update_project(PROJECT_ID, project)
 if not project:
     raise ValueError("Project not found after update")
-print("ExteriorArea updated: useQuantity → 6000.0")
+print("ExteriorArea updated: useQuantity → 9000.0")
 
 # ── Step 5: Add a second fixture via the batch fixture operation ─────────────
 # update_fixtures_in_exterior_area matches fixtures by fixtureType — upserts
@@ -112,9 +136,9 @@ print("ExteriorArea updated: useQuantity → 6000.0")
 # the read-modify-write of exteriorLightingSpace.fixture[] internally, so
 # there's no need to fetch and merge the existing fixture list by hand.
 new_fixture = get_default_fixture_template()
-new_fixture.description = "Entrance LED"
-new_fixture.fixtureType = "Entrance LED"
-new_fixture.fixtureWattage = 80.0
+new_fixture.description = "LED wall pack on building"
+new_fixture.fixtureType = "Wall pack LED"
+new_fixture.fixtureWattage = 30.0
 new_fixture.quantity = 2
 
 project = el_ops.update_fixtures_in_exterior_area(
@@ -129,22 +153,24 @@ if not project:
 print("Second fixture added to Main Parking Area")
 
 # ── Step 6: Update the first fixture and remove the second, in one batch ─────
+# Three poles for the larger 9,000 sq ft lot.
 updated_fixture = get_default_fixture_template()
+updated_fixture.description = "LED area light, pole mounted"
 updated_fixture.fixtureType = "Parking LED"  # matches the fixture added in Step 2
-updated_fixture.fixtureWattage = 120.0
-updated_fixture.quantity = 10
+updated_fixture.fixtureWattage = 90.0
+updated_fixture.quantity = 3
 
 project = el_ops.update_fixtures_in_exterior_area(
     project,
     "Main Parking Area",
     upserts=[updated_fixture],
-    remove_fixture_types=["Entrance LED"],
+    remove_fixture_types=["Wall pack LED"],
 )
 
 project = client.update_project(PROJECT_ID, project)
 if not project:
     raise ValueError("Project not found after update")
-print("Parking LED updated to 120.0 W, Entrance LED removed")
+print("Parking LED updated to 3 x 90.0 W, Wall pack LED removed")
 
 # ── Step 7: Remove the ExteriorArea ──────────────────────────────────────────
 project = el_ops.remove_exterior_area_from_project(project, "Main Parking Area")
