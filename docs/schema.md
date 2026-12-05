@@ -145,7 +145,7 @@ print(type(area.activityType))  # <class 'str'>  ← not an enum member
 
 **Symptom:** `get_project` / `update_project` fail with `ValidationError: designCredit — Input should be a valid number (input_value=None)`.
 
-**Root cause:** The server returns `null` for inputs that were never set, including fields the schema types as non-nullable — e.g. `FanSystemPressureDropCredits.designCredit` on a credit saved without one. The backend's database mapper writes a missing `designCredit` as `null`, but its own `ComBuilding` type (`domain-types` `PressureDropCreditC`) only accepts a number or no value, so every whole-project request containing that `null` is rejected. Making `designCredit` nullable in the schema doesn't help: the client then sends the `null` back.
+**Root cause:** The server returns `null` for inputs that were never set, including fields the schema types as non-nullable — e.g. `FanSystemPressureDropCredits.designCredit` on a credit saved without one. The backend's database mapper writes a missing `designCredit` as `null`, but its own `ComBuilding` type only accepts a number or no value, so every whole-project request containing that `null` is rejected. Making `designCredit` nullable in the schema doesn't help: the client then sends the `null` back.
 
 **Fix:** `CustomBaseModel._null_optional_fields_as_unset` drops a `null` value for any optional field (default `MISSING`) whose type doesn't allow `None`, so the field stays `MISSING` and is left out when the project is sent back. Required fields and fields whose type allows `None` are unaffected. Separately, `add_pressure_drop_credit_to_fan_system` fills `designCredit` for credit types with a fixed value, as COMcheck Web does.
 
@@ -957,7 +957,7 @@ The `IsHistoricBuilding`, `CirculationPump`, `HeatTraceTapeInstalled`, `Combined
 
 ### 11. Corrections after comparing with submitted projects (December 2026)
 
-Checked against 1,449 recent submitted projects and the backend's own types (`comcheckweb-monorepo` `packages/domain-types`), which allow all three changes. The API's copy (`comcheckweb-cdk` `lib/lambda/API/schemas/com/comCheck.schema.json`) has the same changes and is deployed to `becp-dev-API-stack`.
+Checked against 1,449 recent submitted projects and the backend's own types, which allow all three changes. The COMcheck API's copy of the schema has the same changes and is deployed to the development API.
 
 | Definition | Field | Change | Why |
 |---|---|---|---|
