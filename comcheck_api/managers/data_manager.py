@@ -15,6 +15,7 @@ from typing import (
 from collections import namedtuple
 
 from pydantic import BaseModel
+from pydantic.experimental.missing_sentinel import MISSING
 from comcheck_api.utilities.id_registry import (
     register_existing_id,
     generate_id_with_prefix,
@@ -213,7 +214,10 @@ class DataManager(Generic[T]):
             raise Exception("Item already exists in managed list")
 
         current = getattr(item, self._identifier, None)
-        has_identifier = current is not None and current != ""
+        # An unset (MISSING) identifier is no identifier: e.g. a new thermal
+        # bridge has no id until the backend assigns one, so several new ones
+        # on the same wall must not count as duplicates of each other.
+        has_identifier = current is not None and current is not MISSING and current != ""
         is_duplicate = has_identifier and current in self._existing_identifiers()
 
         if strict and is_duplicate:

@@ -145,3 +145,55 @@ def test_nested_assembly_operations(
         config=nested_assembly_config,
         building_area_key=building_area_key,
     )
+
+
+def _project_with_ag_wall():
+    from comcheck_api.defaults import (
+        get_default_building_area_template,
+        get_default_project_template,
+    )
+    from comcheck_api.project_operations import project_building_area_operations
+
+    project = get_default_project_template()
+    area = get_default_building_area_template()
+    project = project_building_area_operations.add_building_area_to_project(project, area)
+    project = project_envelope_operations.add_ag_wall_to_project(
+        project, area.key, get_default_ag_wall_template()
+    )
+    return project, area.key
+
+
+def test_add_several_thermal_bridges_to_one_wall():
+    """New thermal bridges have no id yet, so they aren't duplicates of each other."""
+    project, area_key = _project_with_ag_wall()
+
+    for length in (100.0, 40.0, 25.0):
+        project = project_envelope_operations.add_thermal_bridge_to_project(
+            project,
+            area_key,
+            project.envelope.agWall[0],
+            thermal_bridge_type=ThermalBridgeTypeOptions.THERMAL_BRIDGE_FLOOR_TO_WALL_INTERSECTION,
+            thermal_bridge_category=ThermalBridgeCategoryOptions.THERMAL_BRIDGE_LINEAR,
+            psi_factor=0.177,
+            thermal_bridge_length=length,
+        )
+
+    bridges = project.envelope.agWall[0].thermalBridge
+    assert [bridge.thermalBridgeLength for bridge in bridges] == [100.0, 40.0, 25.0]
+    assert all("id" not in bridge.model_dump() for bridge in bridges)
+
+
+def test_add_thermal_bridge_next_to_saved_one():
+    """A bridge saved earlier keeps its backend id; a new one is added beside it."""
+    project, area_key = _project_with_ag_wall()
+    project = project_envelope_operations.add_thermal_bridge_to_project(
+        project, area_key, project.envelope.agWall[0], thermal_bridge_length=100.0
+    )
+    project.envelope.agWall[0].thermalBridge[0].id = 7633859  # as returned by the backend
+
+    project = project_envelope_operations.add_thermal_bridge_to_project(
+        project, area_key, project.envelope.agWall[0], thermal_bridge_length=40.0
+    )
+
+    assert [bridge.id for bridge in project.envelope.agWall[0].thermalBridge][0] == 7633859
+    assert len(project.envelope.agWall[0].thermalBridge) == 2

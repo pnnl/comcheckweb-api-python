@@ -20,6 +20,7 @@ All notable changes to this project are documented in this file.
 - `validate_project` also reports every envelope component and energy credit whose `bldgUseKey` matches no `lighting.wholeBldgUse[].key` (error type `building_area_reference`). A project-wide energy credit (`bldgUseKey` of `None`) is fine. Schema errors are reported as before, and the reference check only runs once the schema check passes
 
 ### Fixed
+- `add_thermal_bridge_to_project` can add more than one thermal bridge to a wall again: since the duplicate-ID check, a second new bridge failed with `ThermalBridge with id '<MISSING>' already exists`, because an unset id counted as an identifier. Unset identifiers are now ignored by the check, and the thermal bridge template no longer carries an id generated once at import (every copy had the same one); the backend assigns ids on save
 - The roof template's `propUValue` is 0.026, what the engine calculates for its R-37 continuous insulation (was 0.26), and the above-grade wall template's `effectiveUFactor` is 0.048 (was 0.054)
 - The roof template no longer claims a cool-roof exemption: `highAlbedoRoofReqType` is `HA_ROOF_REQ_UNSPECIFIED` (was `HA_ROOF_EXEMPTION_VEGETATED`). No template now selects an exemption or allowance
 - The skylight template's SHGC (0.35, was 0.6) and U-factor (0.50, was 0.55) are within current code limits

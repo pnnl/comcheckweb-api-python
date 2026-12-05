@@ -13,7 +13,6 @@ from comcheck_api.types.core_types import (
     ThermalBridge,
     Window,
 )
-from comcheck_api.utilities.common import get_random_number
 
 DEFAULT_WINDOW: Window = Window.model_validate(
     {
@@ -190,10 +189,10 @@ DEFAULT_AG_WALL: AgWall = AgWall.model_validate(
     }
 )
 
+# No id: the backend assigns one when the project is saved.
 DEFAULT_THERMAL_BRIDGE: ThermalBridge = ThermalBridge.model_validate(
     {
         "chiFactor": 0,
-        "id": get_random_number(),
         "numberOfPoints": 0,
         "psiFactor": 0.177,  # Btu/(h·ft·°F)
         "thermalBridgeCategory": "THERMAL_BRIDGE_LINEAR",

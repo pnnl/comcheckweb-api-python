@@ -181,7 +181,8 @@ def get_default_thermal_bridge_template() -> ThermalBridge:
     """Return a deep copy of the default :class:`~comcheck_api.types.core_types.ThermalBridge` template.
 
     Defaults to a prescriptive linear floor-to-wall intersection thermal
-    bridge with a psi factor of 0.177 and 100 ft length.
+    bridge with a psi factor of 0.177 Btu/(h·ft·°F) and 100 ft length. It
+    has no ``id``: the backend assigns one when the project is saved.
 
     Returns:
         A new ``ThermalBridge`` instance.
