@@ -15,7 +15,7 @@ from comcheck_api.project_operations import (
     project_building_area_operations,
     project_envelope_operations,
 )
-from comcheck_api.types.core_types import EnergyCodeOptions
+from comcheck_api.types.core_types import EnergyCodeOptions, WallTypeOptions
 
 # Initialize client
 load_dotenv(override=True)
@@ -34,17 +34,41 @@ project = project_building_area_operations.add_building_area_to_project(
 )
 building_area_key = str(project.lighting.wholeBldgUse[0].key)
 
+# The templates are complete example assemblies. Change the insulation to
+# this building's, and leave the U-factors for update_uvalues to recalculate.
+ag_wall = get_default_ag_wall_template()
+ag_wall.description = "Ext wall, steel stud"
+ag_wall.wallType = WallTypeOptions.METAL_FRAME_16_AG_WALL
+ag_wall.grossArea = 2400.0  # sq ft
+ag_wall.cavityRValue = 13.0
+ag_wall.continuousRValue = 7.5
+
+bg_wall = get_default_bg_wall_template()
+bg_wall.description = "Basement wall"
+bg_wall.grossArea = 1200.0  # sq ft
+bg_wall.wallHeight = 10.0  # ft
+bg_wall.wallHeightBelowGrade = 8.0  # ft
+
+roof = get_default_roof_template()
+roof.description = "Roof"
+roof.grossArea = 10000.0  # sq ft
+roof.continuousRValue = 30.0
+
+floor = get_default_floor_template()
+floor.description = "Slab on grade"
+floor.grossArea = 400.0  # slab perimeter in ft (100 ft x 100 ft slab)
+
 project = project_envelope_operations.add_ag_wall_to_project(
-    project, building_area_key, get_default_ag_wall_template()
+    project, building_area_key, ag_wall
 )
 project = project_envelope_operations.add_bg_wall_to_project(
-    project, building_area_key, get_default_bg_wall_template()
+    project, building_area_key, bg_wall
 )
 project = project_envelope_operations.add_roof_to_project(
-    project, building_area_key, get_default_roof_template()
+    project, building_area_key, roof
 )
 project = project_envelope_operations.add_floor_to_project(
-    project, building_area_key, get_default_floor_template()
+    project, building_area_key, floor
 )
 
 

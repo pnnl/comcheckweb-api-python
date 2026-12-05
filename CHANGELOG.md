@@ -20,6 +20,9 @@ All notable changes to this project are documented in this file.
 - `validate_project` also reports every envelope component and energy credit whose `bldgUseKey` matches no `lighting.wholeBldgUse[].key` (error type `building_area_reference`). A project-wide energy credit (`bldgUseKey` of `None`) is fine. Schema errors are reported as before, and the reference check only runs once the schema check passes
 
 ### Fixed
+- The roof template's `propUValue` is 0.026, what the engine calculates for its R-37 continuous insulation (was 0.26), and the above-grade wall template's `effectiveUFactor` is 0.048 (was 0.054)
+- The roof template no longer claims a cool-roof exemption: `highAlbedoRoofReqType` is `HA_ROOF_REQ_UNSPECIFIED` (was `HA_ROOF_EXEMPTION_VEGETATED`). No template now selects an exemption or allowance
+- The skylight template's SHGC (0.35, was 0.6) and U-factor (0.50, was 0.55) are within current code limits
 - `calculate_interior_space_allowed_wattage` and `calculate_interior_spaces_allowed_wattage` work on saved projects: the endpoints rejected the numeric project `id` from `get_project` (HTTP 400, "Expecting BigIntFromString at 0.id"), so the id is now sent as a string, as the renewable calls already do
 - `lookup_type()` no longer exposes pydantic's `MISSING` sentinel: a field whose default is `MISSING` now reports `default` as `None` (so the result can be passed to `json.dumps`, and `model_dump_json()` always includes `default`), and its `type` no longer lists `<MISSING>` (e.g. `Union[AltExemptTypeOptions, None]`). Only introspection changes: models still leave `MISSING` fields out of the project JSON
 - `add_window_to_project`, `add_door_to_project` and `add_skylight_to_project` no longer change the project passed in: they used to append the new item to the caller's wall or roof object, which is usually part of that project
@@ -89,6 +92,7 @@ All notable changes to this project are documented in this file.
 
 ### Changed
 - The renewable system template starts as COMcheck Web's new system, `RENEWABLE_SYSTEM_TYPE_UNSPECIFIED` named "Renewable System" (was solar, "Solar PV"); set `renewableSystemType`
+- The Project Defaults docs describe the envelope templates as complete example assemblies and list the envelope fields that depend on each other and their units (a slab's `grossArea` is its perimeter in ft); the envelope examples set realistic values and recalculate U-factors with `update_uvalues`
 - The interior space, fixture and exterior area templates now hold COMcheck Web's starting values: a space starts at 0 sq ft and 0 ft ceiling height (was 1000 sq ft, 9 ft) with the website's first space type, a fixture is "Fixture", LED, 0 W, quantity 1 (was 32 W "Fixture 1"), and an exterior area has a `useQuantity` of 0 (was 1000) and no `isTradable` or `quantityUnits` (were `True` and `"sq ft"`), since the backend works them out from `exteriorType`. The Project Defaults docs list the lighting fields that depend on each other and their units
 - `ComBuilding.efficiencyPackages` is now typed `list[EfficiencyPackage]` (was `list[Any]`); the schema used `item` instead of `items`, so entries were never validated
 - `remove_building_area_from_project` also removes the building area's energy credits

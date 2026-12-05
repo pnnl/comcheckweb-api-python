@@ -57,6 +57,35 @@ Pass to the matching `add_*_to_project` function in `project_envelope_operations
 
 See [Envelope operations](operations/envelope.md).
 
+Unlike the other templates, the envelope templates are **complete example
+assemblies**, not the website's starting values: COMcheck Web starts a new
+assembly with no type, area or insulation. Each template is consistent (its
+U-factor is what the engine calculates for its type and R-values) and claims
+no exemption or allowance, but it describes one particular assembly, so
+replace the values with the project's.
+
+### Fields that depend on each other
+
+| Component | When you set… | Also set or check |
+|---|---|---|
+| Wall, roof, floor | The type (`wallType`, `roofType`, `floorType`) or the R-values | `propUValue` (and `effectiveUFactor` for above-grade walls) are calculated from them — call `client.update_uvalues(project)` after changing them instead of entering a U-factor. |
+| Floor | `floorType` | For slab-on-grade floors, `grossArea` is the **slab perimeter in ft** and `propUValue` is an F-factor; `depthOfInsulation` is a code (1–4 = ft of perimeter insulation, 93–99 = fully insulated). |
+| Below-grade wall | `wallType` | `wallHeight` and `wallHeightBelowGrade` (ft, both required), and for concrete or masonry walls `concreteDensity` (lb/ft³: 85, 95, 115, 135 or 144) and `concreteThickness` (in., 3–12). |
+| Roof | `highAlbedoRoofReqType` | The template leaves it unspecified. Choosing a cool-roof requirement needs `solarReflectance`, `solarReflectanceIndex` or `thermalEmittance`; choosing an exemption claims it — only do so if the roof qualifies. |
+| Window, door, skylight | `frameType`, `glazingType`, `doorType` | `propUValue`, `propShgc` and `propVt` are the product's rated values — enter them from the product data (NFRC). |
+
+### Units
+
+| Component | Field | Unit |
+|---|---|---|
+| All assemblies | `grossArea` | ft² (slab perimeter in ft for slab-on-grade floors; walls include their windows and doors) |
+| Wall, roof, floor | `cavityRValue`, `continuousRValue` | h·ft²·°F/Btu |
+| All assemblies | `propUValue`, `effectiveUFactor` | Btu/(h·ft²·°F) (F-factor in Btu/(h·ft·°F) for slabs) |
+| Window, skylight | `propShgc`, `propVt` | Fraction (0–1) |
+| Window | `propProjectionFactor` | Overhang depth ÷ window height |
+| Below-grade wall | `wallHeight`, `wallHeightBelowGrade` | ft |
+| Thermal bridge | `psiFactor` / `chiFactor`, `thermalBridgeLength` | Btu/(h·ft·°F) / Btu/(h·°F), ft |
+
 ::: comcheck_api.defaults.get_default_roof_template
     options:
       heading_level: 3

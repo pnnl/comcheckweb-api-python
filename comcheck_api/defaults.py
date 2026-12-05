@@ -94,7 +94,9 @@ def get_default_roof_template() -> Roof:
     """Return a deep copy of the default :class:`~comcheck_api.types.core_types.Roof` template.
 
     Defaults to an above-deck roof with 6 000 sq ft gross area and
-    R-37 continuous insulation.
+    R-37 continuous insulation (U-0.026). ``highAlbedoRoofReqType`` is
+    unspecified, so no cool-roof exemption is claimed; set it, and the solar
+    reflectance and thermal emittance it needs, for the actual roof.
 
     Returns:
         A new ``Roof`` instance.
@@ -117,8 +119,9 @@ def get_default_ag_wall_template() -> AgWall:
 def get_default_floor_template() -> Floor:
     """Return a deep copy of the default :class:`~comcheck_api.types.core_types.Floor` template.
 
-    Defaults to a heated slab-on-grade floor with 320 sq ft gross area
-    and R-15 continuous insulation.
+    Defaults to a heated slab-on-grade floor with a 320 ft slab perimeter
+    (for slabs ``grossArea`` is the perimeter in ft, not an area) and R-15
+    insulation 4 ft deep.
 
     Returns:
         A new ``Floor`` instance.
@@ -142,7 +145,7 @@ def get_default_skylight_template() -> Skylight:
     """Return a deep copy of the default :class:`~comcheck_api.types.core_types.Skylight` template.
 
     Defaults to a no-curb, double-pane low-E skylight with 100 sq ft
-    gross area.
+    gross area, U-0.50 and SHGC 0.35.
 
     Returns:
         A new ``Skylight`` instance.
