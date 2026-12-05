@@ -237,9 +237,11 @@ See [Credits](api/operations/credits.md).
 ```python
 from comcheck_api import project_renewable_operations
 from comcheck_api.defaults import get_default_renewable_system_template
+from comcheck_api.types.core_types import RenewableSystemTypeOptions
 
 pv = get_default_renewable_system_template()
 pv.description = "Rooftop PV"
+pv.renewableSystemType = RenewableSystemTypeOptions.RENEWABLE_SYSTEM_TYPE_SOLAR
 pv.renewableSystemCapacity = 25000.0  # watts
 project = project_renewable_operations.add_renewable_system_to_project(
     project, new_renewable_system=pv

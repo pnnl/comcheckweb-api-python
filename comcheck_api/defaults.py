@@ -258,7 +258,9 @@ def get_default_fixture_schedule_template() -> NoReturn:
 def get_default_renewable_system_template() -> RenewableSystem:
     """Return a deep copy of the default renewable system template.
 
-    Defaults to a Solar PV system with 0.0 capacity in Watts.
+    Starts as COMcheck Web's new system: an unspecified type with a capacity
+    of 0.0 W. Set ``renewableSystemType`` and ``renewableSystemCapacity`` in
+    ``renewableSystemCapacityUnit`` (W unless you change the unit).
 
     Returns:
         A new :class:`~comcheck_api.types.core_types.RenewableSystem` instance.
@@ -269,7 +271,9 @@ def get_default_renewable_system_template() -> RenewableSystem:
 def get_default_offsite_renewable_procurement_template() -> OffsiteRenewableProcurement:
     """Return a deep copy of the default offsite renewable procurement template.
 
-    Defaults to an unspecified procurement type with 0.0 kWh annual energy.
+    Starts as COMcheck Web's new procurement: an unspecified type with 0.0
+    kWh per year. Set ``offsiteRenewableProcurementType`` and
+    ``offsiteRenewableEnergy`` (kWh per year).
 
     Returns:
         A new :class:`~comcheck_api.types.core_types.OffsiteRenewableProcurement` instance.

@@ -28,8 +28,10 @@ api_key = os.getenv("COM_API_KEY") or "your-api-key-here"
 client.set_api_key(api_key)
 
 # Build a project with a roof, a floor, and an on-site solar system.
+# Use a code with an on-site renewable requirement (IECC 2024 or 90.1-2022):
+# for older codes the API reports a proposed capacity of 0.
 project = get_default_project_template()
-project.control.code = EnergyCodeOptions.CEZ_IECC2021
+project.control.code = EnergyCodeOptions.CEZ_IECC2024
 
 project = project_building_area_operations.add_building_area_to_project(
     project, get_default_building_area_template()

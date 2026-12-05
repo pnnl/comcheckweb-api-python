@@ -88,6 +88,7 @@ All notable changes to this project are documented in this file.
 - Schema: Vermont 2024 credit types (`VT2024EnergyCreditTypeOptions`), all eight `EnergyCreditMultiplierException` values, and the `EfficiencyPackage` inputs read by the IECC 2024 / Vermont 2024 credits (`onSiteRenewableCapacity`, `airInfiltrationMeasurementType`, `demandResponseSignal`, `demandResponseRequired`, `ventilationShiftIncluded`, `sumOfGuestRoomFloorAreaWithKitchens`, `sumOfTotalGuestRoomFloorArea`, `tsprProposed`, `tsprTarget`, `tsprReference`, `tsprMpf`)
 
 ### Changed
+- The renewable system template starts as COMcheck Web's new system, `RENEWABLE_SYSTEM_TYPE_UNSPECIFIED` named "Renewable System" (was solar, "Solar PV"); set `renewableSystemType`
 - The interior space, fixture and exterior area templates now hold COMcheck Web's starting values: a space starts at 0 sq ft and 0 ft ceiling height (was 1000 sq ft, 9 ft) with the website's first space type, a fixture is "Fixture", LED, 0 W, quantity 1 (was 32 W "Fixture 1"), and an exterior area has a `useQuantity` of 0 (was 1000) and no `isTradable` or `quantityUnits` (were `True` and `"sq ft"`), since the backend works them out from `exteriorType`. The Project Defaults docs list the lighting fields that depend on each other and their units
 - `ComBuilding.efficiencyPackages` is now typed `list[EfficiencyPackage]` (was `list[Any]`); the schema used `item` instead of `items`, so entries were never validated
 - `remove_building_area_from_project` also removes the building area's energy credits
