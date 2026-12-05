@@ -32,60 +32,50 @@ from comcheck_api.types.core_types import (
     SWHSystemSubTypeOptions,
 )
 
-# Field structure follows the UI's Add dialog (add-water-heater/initial-state.ts).
-# Equipment types and sizes are the most common values in projects submitted
-# on COMcheck Web (sample of 1,449 recent submissions, December 2026).
-# Proposed efficiencies stay 0: users must enter the rated values of the
-# equipment they install.
-# Electric storage is the most common water heater (44%).
+# packages/front-end-ui/src/global/add-water-heater/initial-state.ts
+# packages/front-end-ui/src/global/add-water-heater/type-creator-util.ts
 DEFAULT_WATER_HEATER: ServiceWaterHeatingSystem = ServiceWaterHeatingSystem(
     description="",
     systemType="Water Heater",
     swhSystemType=SWHSystemTypeOptions.STORAGE_WATER_HEATER,
-    fuelType=SWHFuelTypeOptions.ELECTRIC,
+    fuelType=SWHFuelTypeOptions.UNKNOWN_FUEL,
     quantity=1,
-    storageCapacity=30.0,  # gal
-    propSwhEquipEfficiency=0.0,
+    storageCapacity=0.0,  # gallons
+    propSwhEquipEfficiency=0.0,  # standby loss for electric, % Et otherwise
     circulationPump=False,
     heatTraceTapeInstalled=False,
     poolSystem=False,
     # Only applies when poolSystem is true; submitted projects leave it null.
     heatPumpPoolHeater=None,
     combinedSystem=False,
-    inputRating=6.0,  # kW for electric (kBtu/h for gas or oil)
+    inputRating=75.0,  # kBtu/h for gas or oil, kW for electric
     swhSystemDrawPatternType=SWHSystemDrawPatternTypeOptions.UNKNOWN_DRAW_PATTERN,
     swhSystemSubType=SWHSystemSubTypeOptions.WATER_HEATER_STANDARD,
     efficiencyRequirementException=EquipmentEfficiencyRequirementExceptionOptions.EFF_EXCEPTION_UNSPECIFIED,
     altExemptType=None,
 )
 
-# Field structure follows the UI's Add dialog (add-hvac/initial-form-state.ts).
-# Equipment types and sizes are the most common values in projects submitted
-# on COMcheck Web (sample of 1,449 recent submissions, December 2026).
-# Proposed efficiencies stay 0: users must enter the rated values of the
-# equipment they install.
-# No HVAC system type dominates; this is a packaged rooftop unit with a gas
-# furnace, air-cooled condenser and air economizer (the most common
-# single-package combination), sized at its median capacities.
+# packages/front-end-ui/src/global/add-hvac/initial-form-state.ts
+# packages/front-end-ui/src/global/add-hvac/utils.ts
 DEFAULT_HVAC_SYSTEM: HVACSystem = HVACSystem(
     description="",
     systemType="HVAC",
-    condenser=CondenserTypeOptions.AIR_COOLED,
+    condenser=CondenserTypeOptions.UNKNOWN_CONDENSER,
     constVolMixingBox=False,
-    coolingEquipCapacity=90.0,  # kBtu/hr
-    coolingEquipment=CoolingEquipmentTypeOptions.ROOFTOP_PACKAGE_UNIT,
+    coolingEquipCapacity=0.0,  # kBtu/h (tons for some system types)
+    coolingEquipment=CoolingEquipmentTypeOptions.NO_COOLING_EQUIPMENT,
     descriptionCoolEquip="Cooling Equip",
     descriptionHeatEquip="Heating Equip",
     distribution=DistributionTypeOptions.SINGLE_DUCT,
-    economizer=EconomizerTypeOptions.AIR_ECONOMIZER,
+    economizer=EconomizerTypeOptions.NO_ECONOMIZER,
     economizerException=EconomizerExceptionOptions.NO_ECONOMIZER_EXCEPTION,
     electricReheat=False,
     fanControl=FanControlOptions.UNKNOWN_FAN_CONTROL,
     fanPoweredVav=False,
     fanSystemKey=None,
-    fuel=FuelTypeOptions.GAS,
-    heatingEquipCapacity=150.0,  # kBtu/hr
-    heatingEquipment=HeatingEquipmentTypeOptions.CENTRAL_FURNACE,
+    fuel=FuelTypeOptions.UNKNOWN_FUEL,
+    heatingEquipCapacity=0.0,  # kBtu/h
+    heatingEquipment=HeatingEquipmentTypeOptions.NO_HEATING_EQUIPMENT,
     heatPump=HeatPumpTypeOptions.NO_HEATPUMP_TYPE,
     hydronicReheat=False,
     isHeatingSysWeatherized=False,
@@ -104,22 +94,19 @@ DEFAULT_HVAC_SYSTEM: HVACSystem = HVACSystem(
     totalFanHp=0.0,
     varAirBox=False,
     varAirVolMixingBox=False,
-    zone=ZoneLayoutOptions.SINGLE_ZONE,
+    zone=ZoneLayoutOptions.UNKNOWN_ZONE,
     altExemptType=None,
     spaceHeatingSystemException=None,
 )
 
-# Field structure follows the UI's Add dialog (add-plant/initial-values.ts,
-# toBoiler). A gas-fired hot water boiler with forced draft is the most common
-# heating plant in submitted projects; 1,000 kBtu/hr is its median capacity.
-# The proposed efficiency stays 0: users must enter the boiler's rating.
+# packages/front-end-ui/src/global/add-plant/initial-values.ts
+# packages/front-end-ui/src/global/add-plant/type-creator-util.ts (toBoiler)
 DEFAULT_HVAC_PLANT: HVACPlant = HVACPlant(
     description="",
     systemType="HEATING_PLANT",
     plantType=PlantTypeOptions.HEATING_PLANT,
     heatingPlant=HeatingPlantTypeOptions.HOTWATER_PLANT,
-    heatingPlantCapacity=1000.0,  # kBtu/hr
-    boilerFuel=FuelTypeOptions.GAS,
+    heatingPlantCapacity=100.0,  # kBtu/h
     boilerDraftType=BoilerDraftTypeOptions.FORCED_DRAFT,
     quantity=1,
     propHeatingPlantEfficiency=0.0,
@@ -130,9 +117,8 @@ DEFAULT_HVAC_PLANT: HVACPlant = HVACPlant(
     altExemptType=None,
 )
 
-# Field structure follows the UI's Add dialog (add-fan-system/initial-values.ts).
-# Nameplate HP is the most common compliance method (72%), and 95% of
-# submitted fan systems don't serve an allowance area with flow control.
+# packages/front-end-ui/src/global/add-fan-system/initial-values.ts
+# packages/front-end-ui/src/global/add-fan-system/utils.ts
 DEFAULT_FAN_SYSTEM: FanSystem = FanSystem(
     description="",
     description2="",
@@ -140,23 +126,26 @@ DEFAULT_FAN_SYSTEM: FanSystem = FanSystem(
     hasPressureDropCredits=False,
     pressureDropCredits=[],
     fan=[],
-    servesAllowanceAreaWithFlowControl=False,
+    servesAllowanceAreaWithFlowControl=None,
 )
 
-# Field structure follows the UI's Add dialog (fanUnderEdit). A constant-volume
-# supply fan is the most common fan in submitted projects; 3,000 cfm and 3 HP
-# are typical for it. Efficiencies stay 0.
+# packages/front-end-ui/src/global/add-fan-system/initial-values.ts (fanUnderEdit)
 DEFAULT_FAN: Fan = Fan(
     description="",
-    fanType=FanTypeOptions.FAN_TYPE_SUPPLY,
-    fanVolumeType=FanVolumeTypeOptions.FAN_VOLUME_TYPE_CONSTANT,
-    volume=3000.0,  # cfm
-    designBrakeHp=0.0,
-    brakeHp=0.0,
-    nameplateHp=3.0,
-    fanEfficiency=0.0,
-    totalFanEfficiency=0.0,
-    fanDesignEfficiency=0.0,
+    fanType=FanTypeOptions.FAN_TYPE_UNSPECIFIED,
+    fanVolumeType=FanVolumeTypeOptions.FAN_VOLUME_TYPE_UNSPECIFIED,
+    volume=0.0,  # cfm
+    # Inputs: nameplateHp (the motor's rated HP) and, for the brake HP method,
+    # designBrakeHp (the fan's bhp at design conditions).
+    # Calculated, don't enter: brakeHp (maximum allowable bhp) and
+    # maxNameplateHp (largest motor allowed). brakeHp stays 0 here because the
+    # backend rejects a saved null for it; maxNameplateHp may be left out.
+    designBrakeHp=0.0,  # HP
+    brakeHp=0.0,  # HP, calculated
+    nameplateHp=0.0,  # HP
+    fanEfficiency=0.0,  # FEI (FEG in older codes)
+    totalFanEfficiency=0.0,  # %
+    fanDesignEfficiency=0.0,  # %
     fanEfficiencyExceptionType=FanEfficiencyExceptionTypeOptions.FAN_EFFICIENCY_EXCEPTION_TYPE_UNSPECIFIED,
 )
 

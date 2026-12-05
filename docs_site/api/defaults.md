@@ -4,6 +4,27 @@ Functions that return deep copies of pre-configured default templates for
 projects and building components. Each call returns a new copy, so customize
 it freely and pass it to the matching `add_*` operation.
 
+## What the templates are for
+
+A template holds the **starting values of COMcheck Web's Add dialog** for that
+component, so a component built from one is what a user would start from on
+the website, and COMcheck Web and the API handle it the same way. It is not a
+finished component: most type fields start as "unknown" or "unspecified" and
+most numbers as 0, and you are expected to replace them with the project's
+values.
+
+Work in this order:
+
+1. Set `description` (or the component's identifier).
+2. Set the **type fields** — equipment type, fuel, plant type, compliance
+   method.
+3. Set the **fields that depend on them** (see the tables below). On the
+   website, choosing a type resets or offers the matching fields; **here
+   nothing changes automatically**, so a value you leave at its default keeps
+   that default even when it no longer fits the type you chose.
+4. Set the sizes, capacities and efficiencies of the actual equipment.
+   Proposed efficiencies must be the installed equipment's ratings.
+
 ```python
 from comcheck_api.defaults import get_default_roof_template
 
@@ -98,6 +119,54 @@ Pass to `add_hvac_system_to_project`, `add_fan_system_to_project`, `add_fan_to_f
 
 See [Mechanical operations](operations/mechanical.md).
 
+### Fields that depend on each other
+
+Set the type field, then check every field in its row. Units in particular
+change with the type, so a default number can silently mean something else.
+
+| Component | When you set… | Also set or check |
+|---|---|---|
+| HVAC system | `coolingEquipment` | `condenser`, `coolingEquipCapacity` (kBtu/h by default, tons for some system types), `propCoolingEquipEfficiency`. For a heat pump, also `heatPump`. The website sets zoning fields (`zone`, …) for packaged terminal units. |
+| HVAC system | `heatingEquipment` | `fuel`, `heatingEquipCapacity` (kBtu/h), `propHeatingEquipEfficiency`. For a heat pump, also `heatPump`. |
+| HVAC system | `economizer` | `economizerException` when there is no economizer. Whether one is required depends on capacity and climate — check with `client.validate_hvac_system_economizer`. |
+| Fan system | `complyMethod` | Nameplate HP method: each fan's `nameplateHp` (HP, the motor's rated HP from its nameplate). Brake HP method: also each fan's `designBrakeHp` (bhp at design conditions). `brakeHp` (maximum allowable bhp) and `maxNameplateHp` (largest motor allowed) are calculated — leave them at the template's values; only this method takes pressure drop credits (`hasPressureDropCredits`). |
+| Fan | `fanType`, `fanVolumeType` | `volume` (cfm), `nameplateHp` (HP), and `fanEfficiency` (the fan's FEI — the template's 0 fails the fan efficiency check, e.g. "Fan energy index must be 1.00 or higher"). |
+| Pressure drop credit | `type` | `cfm` (cfm; the credit is 0 without it). `designCredit` is filled in for types with a fixed value; for the others it's 0.0 and you must enter the device's pressure drop (a `UserWarning` says so). |
+| Plant | `plantType` | Set `systemType` to the same value. Heating plant: `heatingPlant`, `boilerFuel`, `boilerDraftType`, `heatingPlantCapacity` (kBtu/h), `propHeatingPlantEfficiency`. Cooling plant: `coolingPlant`, `chiller`, `condenser`, `heatRejection`, `coolingPlantCapacity` (**tons**, not kBtu/h), `propCoolingPlantEfficiency`. The template is a heating plant; its heating fields stay set if you switch the type. |
+| Water heater | `fuelType` | `inputRating` — **kBtu/h for gas or oil, kW for electric**; the template's 75 would mean 75 kW for an electric heater. `propSwhEquipEfficiency` — standby loss for electric, % Et otherwise. |
+| Water heater | `swhSystemType` | `storageCapacity` (gallons; small for instantaneous heaters), `swhSystemSubType`. |
+| Water heater | `poolSystem` | `heatPumpPoolHeater` (only used for pool systems). |
+
+`client.calculate_hvac_system_efficiency`, `calculate_plant_efficiency` and
+`calculate_water_heater_efficiency` return the required efficiency **and its
+units** for the type you set, which tells you what `prop…Efficiency` should be
+measured in.
+
+### Units
+
+| Component | Field | Unit |
+|---|---|---|
+| HVAC system | `coolingEquipCapacity` | kBtu/h (tons for some system types) |
+| HVAC system | `heatingEquipCapacity` | kBtu/h |
+| HVAC system | `propCoolingEquipEfficiency`, `propCoolingEquipEfficiencyPartial`, `propHeatingEquipEfficiency` | Depends on the equipment (e.g. SEER, IEER, % Et, % AFUE, COP) — see the `…EfficiencyUnits` returned by `calculate_hvac_system_efficiency` |
+| HVAC system | `supplyFanHp`, `returnFanHp`, `totalFanHp`, `supplyStaticPressure` | Deprecated — leave at 0 |
+| Fan | `volume` | cfm |
+| Fan | `nameplateHp` (motor nameplate HP), `designBrakeHp` (bhp at design conditions), `brakeHp` (maximum allowable bhp, calculated), `maxNameplateHp` (max motor nameplate HP, calculated) | HP |
+| Fan | `fanEfficiency` | FEI in current codes (FEG in older ones such as IECC 2015) — a ratio, not % |
+| Fan | `totalFanEfficiency`, `fanDesignEfficiency` | % |
+| Pressure drop credit | `cfm` | cfm |
+| Pressure drop credit | `designCredit` | in. w.c. (the device's pressure drop) |
+| Pressure drop credit | `verticalDuctLength` | ft |
+| Pressure drop credit | `recoveryEffectiveness` | Fraction (0–1) |
+| Plant | `heatingPlantCapacity` | kBtu/h |
+| Plant | `coolingPlantCapacity` | tons |
+| Plant | `propHeatingPlantEfficiency`, `propCoolingPlantEfficiency`, `propCoolingPlantEfficiencyPartial` | Depends on the plant — see `calculate_plant_efficiency` |
+| Plant | `leavingChilledWaterTemperature`, `enteringCondenserWaterTemperature`, `evaporatorLeavingTemperature`, `condenserLeavingTemperature` | °F (calculated by the engine) |
+| Plant | `condenserFlowRate` | gpm/ton (calculated by the engine) |
+| Water heater | `inputRating` | kBtu/h for gas or oil, kW for electric |
+| Water heater | `storageCapacity` | gallons |
+| Water heater | `propSwhEquipEfficiency` | Standby loss for electric, % Et otherwise |
+
 ::: comcheck_api.defaults.get_default_hvac_system_template
     options:
       heading_level: 3
@@ -129,6 +198,16 @@ See [Credits operations](operations/credits.md).
 Pass to `add_renewable_system_to_project` and `add_offsite_renewable_procurement_to_project`.
 
 See [Renewable Energy operations](operations/renewable-energy.md).
+
+| Field | Unit |
+|---|---|
+| `renewableSystemCapacity` | Set by `renewableSystemCapacityUnit`: W (the template) or Btu/h |
+| `offsiteRenewableEnergy` | kWh per year |
+| `Renewable.largestThreeFloorArea`, `roofAreaForRenewable` | ft² |
+| `Renewable.requiredCapacity`, `proposedCapacity` | W (calculated) |
+| `Renewable.requiredOffsiteRenewableEnergy`, `proposedOffsiteRenewableEnergy` | kWh (calculated) |
+
+The capacity and off-site energy start at 0 — enter the project's values.
 
 ::: comcheck_api.defaults.get_default_renewable_system_template
     options:

@@ -526,7 +526,7 @@ project = mech_ops.assign_fan_system_to_hvac_system(
 )
 
 # 5. Add a plant
-plant = get_default_hvac_plant_template()  # gas hot water boiler, 1,000 kBtu/hr
+plant = get_default_hvac_plant_template()  # hot water boiler, 100 kBtu/hr
 plant.description = "Boiler 1"
 project = mech_ops.add_hvac_plant_to_project(project, plant)
 
