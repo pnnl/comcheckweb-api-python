@@ -32,8 +32,6 @@ from comcheck_api.types.core_types import (
     SWHSystemSubTypeOptions,
 )
 
-# packages/front-end-ui/src/global/add-water-heater/initial-state.ts
-# packages/front-end-ui/src/global/add-water-heater/type-creator-util.ts
 DEFAULT_WATER_HEATER: ServiceWaterHeatingSystem = ServiceWaterHeatingSystem(
     description="",
     systemType="Water Heater",
@@ -55,8 +53,6 @@ DEFAULT_WATER_HEATER: ServiceWaterHeatingSystem = ServiceWaterHeatingSystem(
     altExemptType=None,
 )
 
-# packages/front-end-ui/src/global/add-hvac/initial-form-state.ts
-# packages/front-end-ui/src/global/add-hvac/utils.ts
 DEFAULT_HVAC_SYSTEM: HVACSystem = HVACSystem(
     description="",
     systemType="HVAC",
@@ -99,8 +95,6 @@ DEFAULT_HVAC_SYSTEM: HVACSystem = HVACSystem(
     spaceHeatingSystemException=None,
 )
 
-# packages/front-end-ui/src/global/add-plant/initial-values.ts
-# packages/front-end-ui/src/global/add-plant/type-creator-util.ts (toBoiler)
 DEFAULT_HVAC_PLANT: HVACPlant = HVACPlant(
     description="",
     systemType="HEATING_PLANT",
@@ -117,8 +111,6 @@ DEFAULT_HVAC_PLANT: HVACPlant = HVACPlant(
     altExemptType=None,
 )
 
-# packages/front-end-ui/src/global/add-fan-system/initial-values.ts
-# packages/front-end-ui/src/global/add-fan-system/utils.ts
 DEFAULT_FAN_SYSTEM: FanSystem = FanSystem(
     description="",
     description2="",
@@ -129,7 +121,6 @@ DEFAULT_FAN_SYSTEM: FanSystem = FanSystem(
     servesAllowanceAreaWithFlowControl=None,
 )
 
-# packages/front-end-ui/src/global/add-fan-system/initial-values.ts (fanUnderEdit)
 DEFAULT_FAN: Fan = Fan(
     description="",
     fanType=FanTypeOptions.FAN_TYPE_UNSPECIFIED,
@@ -150,8 +141,8 @@ DEFAULT_FAN: Fan = Fan(
 )
 
 
-# designCredit that COMcheck Web sets for each pressure drop credit type
-# (front-end-ui add-fan-system/credit-logic-util.ts). For these types the value
+# designCredit that COMcheck Web sets for each pressure drop credit type.
+# For these types the value
 # is fixed: the engine applies it and the UI doesn't let users change it.
 # add_pressure_drop_credit_to_fan_system fills it in, as the UI does.
 FIXED_PRESSURE_DROP_DESIGN_CREDITS: dict[PressureDropTypeOptions, float] = {
