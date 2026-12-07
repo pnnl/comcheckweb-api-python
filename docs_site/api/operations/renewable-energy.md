@@ -30,10 +30,15 @@ from comcheck_api import project_renewable_operations as rn_ops
 
 ## Energy codes
 
-Renewable requirements only apply under some energy codes (and state codes
-based on them). These operations don't check `control.code`. The COMcheck Web
-API decides whether the project's code uses renewable data, and renewable
-inputs on a project whose code doesn't use them do no harm.
+!!! warning "Renewables are only supported by some energy codes"
+    Renewable inputs are only supported by IECC 2024 (including Appendix C/F),
+    ASHRAE 90.1-2022, and any code based on them. Earlier codes don't support
+    renewables, and their renewable-capacity results aren't meaningful.
+
+These operations don't check `control.code`. The package also doesn't clear
+renewable inputs when you change the energy code. If you switch a project to a
+code that doesn't support renewables, remove its renewable systems, off-site
+procurement, and exception yourself.
 
 ## Operations
 
