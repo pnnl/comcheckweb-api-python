@@ -268,8 +268,8 @@ def _rooftop_unit(description: str, cooling_capacity: float = 80.0) -> HVACSyste
 FAN_SYSTEM_NAME = "Main Supply Fan System"
 
 
-def _project_with_fan_system():
-    """IECC 2024 project with one nameplate-HP fan system, fan and credit."""
+def _project_with_fan_system(comply_method="FAN_SYSTEM_MOTOR_NAMEPLATE_HP"):
+    """IECC 2024 project with one fan system, fan and credit."""
     project = get_default_project_template()
     project.control.code = EnergyCodeOptions.CEZ_IECC2024
     project.hvac = HVAC(
@@ -278,7 +278,7 @@ def _project_with_fan_system():
         fanSystem=[
             FanSystem(
                 description=FAN_SYSTEM_NAME,
-                complyMethod="FAN_SYSTEM_MOTOR_NAMEPLATE_HP",
+                complyMethod=comply_method,
                 fan=[Fan(description="Supply Fan 1", designBrakeHp=5.0)],
                 pressureDropCredits=[
                     FanSystemPressureDropCredits(
@@ -483,16 +483,54 @@ def test_update_fan_pressure_drop_credits(client: COMcheckClient):
 
 
 def test_update_fan_maximum_allowable_hp(client: COMcheckClient):
-    """Test that each fan's maximum nameplate HP is written back onto the project."""
-    project = _project_with_fan_system()
+    """Test that each fan's brake HP and maximum nameplate HP are written back."""
+    project = _project_with_fan_system("FAN_SYSTEM_MOTOR_BRAKE_HP")
 
     result = _live(client.update_fan_maximum_allowable_hp, project, FAN_SYSTEM_NAME)
 
     assert result is project
     (fan,) = project.hvac.fanSystem[0].fan
+    # With no brakeHp entered, the engine uses the design brake HP.
+    assert fan.brakeHp == 5.0
     assert isinstance(fan.maxNameplateHp, float)
-    assert fan.maxNameplateHp > 0
+    assert fan.maxNameplateHp >= fan.brakeHp
     assert fan.designBrakeHp == 5.0
+
+
+def test_brake_hp_fan_system_complies_after_update(client: COMcheckClient):
+    """A brake HP fan system fails until update_fan_maximum_allowable_hp runs."""
+    fan = Fan(
+        description="Supply Fan 1",
+        fanType="FAN_TYPE_SUPPLY",
+        fanVolumeType="FAN_VOLUME_TYPE_CONSTANT",
+        volume=4000.0,  # cfm
+        nameplateHp=5.0,
+        fanEfficiency=1.1,  # FEI
+        designBrakeHp=3.5,
+    )
+    project = get_default_project_template()
+    project.control.code = EnergyCodeOptions.CEZ_IECC2024
+    project.hvac = HVAC(
+        hvacSystem=[],
+        hvacPlant=[],
+        fanSystem=[
+            FanSystem(
+                description=FAN_SYSTEM_NAME,
+                complyMethod="FAN_SYSTEM_MOTOR_BRAKE_HP",
+                fan=[fan],
+                pressureDropCredits=[],
+            )
+        ],
+    )
+
+    before = _live(client.check_fan_system_compliance, project.hvac.fanSystem[0], MECHANICAL_CODE)
+    assert before.complies is False
+
+    _live(client.update_fan_maximum_allowable_hp, project, FAN_SYSTEM_NAME)
+    after = _live(client.check_fan_system_compliance, project.hvac.fanSystem[0], MECHANICAL_CODE)
+
+    assert project.hvac.fanSystem[0].fan[0].brakeHp == 3.5
+    assert after.complies is True
 
 
 # ---------------------------------------------------------------------------

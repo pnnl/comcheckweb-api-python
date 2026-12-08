@@ -45,15 +45,14 @@ energy_code = str(project.control.code)
 
 
 def supply_fan(description: str) -> Fan:
-    """A constant-volume supply fan: 4,000 cfm, 5 HP nameplate, 3.5 HP brake, FEI 1.1."""
+    """A constant-volume supply fan: 4,000 cfm, 5 HP nameplate, 3.5 HP design brake, FEI 1.1."""
     fan = get_default_fan_template()
     fan.description = description
     fan.fanType = FanTypeOptions.FAN_TYPE_SUPPLY
     fan.fanVolumeType = FanVolumeTypeOptions.FAN_VOLUME_TYPE_CONSTANT
     fan.volume = 4000.0  # cfm
     fan.nameplateHp = 5.0  # HP
-    fan.brakeHp = 3.5  # HP
-    fan.designBrakeHp = 3.5  # HP
+    fan.designBrakeHp = 3.5  # HP, for the brake HP method
     fan.fanEfficiency = 1.1  # FEI (the fan's rating)
     return fan
 
@@ -134,12 +133,12 @@ print(f"Method: {compliance.complyMethod}")
 print(f"Proposed: {compliance.proposed}, Max allowed: {compliance.maxAllowed}")
 print(f"Message: {compliance.complianceMessage}")
 
-# Example 7: Calculate fan maximum allowable HP
-print("\n=== Fan Maximum Allowable HP ===")
+# Example 7: Calculate a fan's maximum motor nameplate HP
+print("\n=== Fan Maximum Nameplate HP ===")
 # Only designBrakeHp and brakeHp are sent; brakeHp defaults to 0 when unset.
 fan = supply_fan("Supply Fan 1")
 max_hp = client.calculate_fan_maximum_allowable_hp(fan, energy_code)
-print(f"Maximum allowable nameplate HP: {max_hp}")
+print(f"Maximum motor nameplate HP: {max_hp}")
 
 # Example 8: Project write-back for fan system compliance
 print("\n=== Update Fan System Compliance in Project ===")
@@ -149,7 +148,7 @@ project.hvac = HVAC(
     fanSystem=[
         FanSystem(
             description="Main Supply Fan System",
-            complyMethod="FAN_SYSTEM_MOTOR_NAMEPLATE_HP",
+            complyMethod="FAN_SYSTEM_MOTOR_BRAKE_HP",
             fan=[supply_fan("Supply Fan 1")],
             pressureDropCredits=[
                 FanSystemPressureDropCredits(
@@ -161,19 +160,21 @@ project.hvac = HVAC(
     ],
 )
 
-# Update compliance fields
-project = client.update_fan_system_compliance(project, "Main Supply Fan System")
+# Brake HP method: set each fan's brakeHp and maxNameplateHp first, since
+# compliance fails until brakeHp is set.
+project = client.update_fan_maximum_allowable_hp(project, "Main Supply Fan System")
 fs = project.hvac.fanSystem[0]
-print(f"Updated fan system - Complies: {fs.complies}, Method: {fs.complyMethod}")
+fan = fs.fan[0]
+print(f"Updated fan brake HP: {fan.brakeHp}, max nameplate HP: {fan.maxNameplateHp}")
 
 # Update pressure drop credit values
 project = client.update_fan_pressure_drop_credits(project, "Main Supply Fan System")
 credit = fs.pressureDropCredits[0]
 print(f"Updated pressure drop credit: {credit.pressureDropCredit}")
 
-# Update maximum allowable HP on each fan
-project = client.update_fan_maximum_allowable_hp(project, "Main Supply Fan System")
-fan = fs.fan[0]
-print(f"Updated fan max nameplate HP: {fan.maxNameplateHp}")
+# Update compliance fields
+project = client.update_fan_system_compliance(project, "Main Supply Fan System")
+fs = project.hvac.fanSystem[0]
+print(f"Updated fan system - Complies: {fs.complies}, Method: {fs.complyMethod}")
 
 client.close()

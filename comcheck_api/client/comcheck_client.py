@@ -644,7 +644,9 @@ class COMcheckClient:
 
         The endpoint only accepts ``designBrakeHp`` and ``brakeHp`` and fails
         with a server error when ``brakeHp`` is absent, so only those two
-        fields are sent and a missing ``brakeHp`` is sent as ``0``.
+        fields are sent and a missing ``brakeHp`` is sent as ``0``. The
+        response's ``brakeHp`` is the larger of the two inputs, and
+        ``maxNameplateHp`` is the largest motor allowed for it.
         """
         design_brake_hp = getattr(fan, "designBrakeHp", None)
         if design_brake_hp is None or design_brake_hp is MISSING:
@@ -657,17 +659,20 @@ class COMcheckClient:
         fan_data = {"designBrakeHp": design_brake_hp, "brakeHp": brake_hp}
         result = self._service.fan_maximum_allowable_hp(fan_data, energy_code)
         data = result.get("data") or {}
-        if data.get("maxNameplateHp") is None:
-            raise COMCheckAPIError("No maxNameplateHp returned from the API")
+        for field in ("maxNameplateHp", "brakeHp"):
+            if data.get(field) is None:
+                raise COMCheckAPIError(f"No {field} returned from the API")
         return data
 
     def calculate_fan_maximum_allowable_hp(
         self, fan: Fan, energy_code: str
     ) -> float:
-        """Calculate maximum allowable horsepower for a fan.
+        """Calculate the maximum motor nameplate horsepower for a fan.
 
         Only ``designBrakeHp`` and ``brakeHp`` are sent; ``brakeHp`` defaults
-        to ``0`` when unset.
+        to ``0`` when unset. The motor size is based on the larger of the two.
+        To also get the brake HP the engine uses, call
+        :meth:`update_fan_maximum_allowable_hp`.
 
         Args:
             fan: The fan to calculate for. ``designBrakeHp`` must be set.
@@ -678,7 +683,8 @@ class COMcheckClient:
 
         Raises:
             ValueError: If ``designBrakeHp`` is not set.
-            COMCheckAPIError: If the response has no ``maxNameplateHp``.
+            COMCheckAPIError: If the response has no ``maxNameplateHp`` or
+                ``brakeHp``.
         """
         data = self._fan_maximum_allowable_hp_data(fan, energy_code)
         return float(data["maxNameplateHp"])
@@ -778,34 +784,44 @@ class COMcheckClient:
     def update_fan_maximum_allowable_hp(
         self, project: ComBuilding, fan_system_description: str
     ) -> ComBuilding:
-        """Calculate maximum allowable HP for each fan and update the project in place.
+        """Calculate brake HP and maximum nameplate HP for each fan and update the project in place.
 
-        Maximum nameplate HP only applies to fan systems that use the
-        ``FAN_SYSTEM_MOTOR_NAMEPLATE_HP`` compliance method. For any other
-        method a ``UserWarning`` is emitted and the project is returned
-        unchanged, without calling the API.
+        These values only apply to fan systems that use the
+        ``FAN_SYSTEM_MOTOR_BRAKE_HP`` compliance method, which fails until
+        ``brakeHp`` is set. For any other method a ``UserWarning`` is emitted
+        and the project is returned unchanged, without calling the API.
 
-        For each fan in the fan system with ``designBrakeHp`` set, calls the
-        maximum-allowable-hp endpoint and writes the returned
-        ``maxNameplateHp`` back onto the fan. ``brakeHp`` is an input and is
-        never overwritten. Fans without ``designBrakeHp`` are skipped.
+        For each fan in the fan system with a ``designBrakeHp`` above 0, sends
+        ``designBrakeHp`` and ``brakeHp`` to the maximum-allowable-hp endpoint
+        and writes both returned values back onto the fan:
+
+        - ``brakeHp``: the larger of the fan's ``brakeHp`` and
+          ``designBrakeHp``. Set ``brakeHp`` yourself only to use a value above
+          the design brake HP; otherwise it becomes ``designBrakeHp``.
+        - ``maxNameplateHp``: the largest motor nameplate HP allowed for that
+          brake HP.
+
+        Fans without ``designBrakeHp``, or with ``designBrakeHp`` 0, are skipped.
 
         Args:
             project: The project whose fan system should be updated.
             fan_system_description: The description of the fan system to update.
 
         Returns:
-            The same ``project`` instance, with fan maximum HP values updated.
+            The same ``project`` instance, with fan brake HP and maximum HP
+            values updated.
 
         Raises:
             ValueError: If hvac is missing or the fan system is not found.
+            COMCheckAPIError: If the response has no ``maxNameplateHp`` or
+                ``brakeHp``.
         """
         fan_system = self._find_fan_system(project, fan_system_description)
-        if fan_system.complyMethod != FanSystemComplianceMethodOptions.FAN_SYSTEM_MOTOR_NAMEPLATE_HP:
+        if fan_system.complyMethod != FanSystemComplianceMethodOptions.FAN_SYSTEM_MOTOR_BRAKE_HP:
             warnings.warn(
                 f"Fan system '{fan_system_description}' uses compliance method "
-                f"{fan_system.complyMethod}; maximum allowable HP only applies to "
-                "FAN_SYSTEM_MOTOR_NAMEPLATE_HP fan systems, so no fans were updated.",
+                f"{fan_system.complyMethod}; brake HP and maximum nameplate HP only "
+                "apply to FAN_SYSTEM_MOTOR_BRAKE_HP fan systems, so no fans were updated.",
                 UserWarning,
                 stacklevel=2,
             )
@@ -816,9 +832,10 @@ class COMcheckClient:
         if fans is MISSING or not fans:
             fans = []
         for fan in fans:
-            if fan.designBrakeHp is None or fan.designBrakeHp is MISSING:
+            if fan.designBrakeHp is MISSING or not fan.designBrakeHp:
                 continue
             data = self._fan_maximum_allowable_hp_data(fan, energy_code)
+            fan.brakeHp = float(data["brakeHp"])
             fan.maxNameplateHp = float(data["maxNameplateHp"])
 
         return project

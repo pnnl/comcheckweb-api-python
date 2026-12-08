@@ -520,7 +520,8 @@ project = mech_ops.add_fan_system_to_project(project, fan_system)
 # 3. Add a fan to the fan system
 fan = get_default_fan_template()
 fan.description = "Fan 1"
-fan.designBrakeHp = 5.0  # needed for the maximum allowable HP calculation
+fan.nameplateHp = 7.5
+fan.designBrakeHp = 5.0  # brake HP method: needed for update_fan_maximum_allowable_hp
 project = mech_ops.add_fan_to_fan_system(project, "Supply Fan 1", fan)
 
 # 4. Assign the fan system to the HVAC system (by description, not UUID)
@@ -604,15 +605,18 @@ max_hp = client.calculate_fan_maximum_allowable_hp(fan, energy_code)    # float;
 # Fan calculations — write-backs onto project.hvac.fanSystem (by description)
 project = client.update_fan_system_compliance(project, "Supply Fan 1")      # complies, complianceMessage, ...
 project = client.update_fan_pressure_drop_credits(project, "Supply Fan 1")  # credit.pressureDropCredit
-project = client.update_fan_maximum_allowable_hp(project, "Supply Fan 1")   # fan.maxNameplateHp
+project = client.update_fan_maximum_allowable_hp(project, "Supply Fan 1")   # fan.brakeHp, fan.maxNameplateHp
 ```
 
 - Build the input models from the default templates and set enum fields with
   the enum classes; the field types are strict, so made-up strings like
   `"NATURAL_GAS"` fail validation before any request is sent.
 - `update_fan_maximum_allowable_hp` only applies to fan systems whose
-  `complyMethod` is `FAN_SYSTEM_MOTOR_NAMEPLATE_HP`; for any other method it
-  warns and changes nothing. Fans without `designBrakeHp` are skipped.
+  `complyMethod` is `FAN_SYSTEM_MOTOR_BRAKE_HP`; for any other method it
+  warns and changes nothing. It sets each fan's `brakeHp` (the larger of
+  `brakeHp` and `designBrakeHp`) and `maxNameplateHp`. Fans without a
+  `designBrakeHp` above 0 are skipped. Call it before checking a brake HP fan
+  system's compliance: compliance fails until `brakeHp` is set.
 - `update_fan_pressure_drop_credits` skips credits whose `type` is unset or
   `PRESSURE_DROP_CREDIT_TYPE_UNSPECIFIED`.
 

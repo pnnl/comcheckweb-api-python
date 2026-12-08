@@ -243,7 +243,7 @@ change with the type, so a default number can silently mean something else.
 | HVAC system | `coolingEquipment` | `condenser`, `coolingEquipCapacity` (kBtu/h by default, tons for some system types), `propCoolingEquipEfficiency`. For a heat pump, also `heatPump`. For packaged terminal units, also set the zoning fields (`zone`, …). |
 | HVAC system | `heatingEquipment` | `fuel`, `heatingEquipCapacity` (kBtu/h), `propHeatingEquipEfficiency`. For a heat pump, also `heatPump`. |
 | HVAC system | `economizer` | `economizerException` when there is no economizer. Whether one is required depends on capacity and climate — check with `client.validate_hvac_system_economizer`. |
-| Fan system | `complyMethod` | Nameplate HP method: each fan's `nameplateHp` (HP, the motor's rated HP from its nameplate). Brake HP method: also each fan's `designBrakeHp` (bhp at design conditions). `brakeHp` (maximum allowable bhp) and `maxNameplateHp` (largest motor allowed) are calculated — leave them at the template's values; only this method takes pressure drop credits (`hasPressureDropCredits`). |
+| Fan system | `complyMethod` | Nameplate HP method: each fan's `nameplateHp` (HP, the motor's rated HP from its nameplate). Brake HP method: also each fan's `designBrakeHp` (bhp at design conditions). `brakeHp` (maximum bhp, at least `designBrakeHp`) and `maxNameplateHp` (largest motor allowed) are set by `client.update_fan_maximum_allowable_hp` — leave them at the template's values; only this method takes pressure drop credits (`hasPressureDropCredits`). |
 | Fan | `fanType`, `fanVolumeType` | `volume` (cfm), `nameplateHp` (HP), and `fanEfficiency` (the fan's FEI — the template's 0 fails the fan efficiency check, e.g. "Fan energy index must be 1.00 or higher"). |
 | Pressure drop credit | `type` | `cfm` (cfm; the credit is 0 without it). `designCredit` is filled in for types with a fixed value; for the others it's 0.0 and you must enter the device's pressure drop (a `UserWarning` says so). |
 | Plant | `plantType` | Set `systemType` to the same value. Heating plant: `heatingPlant`, `boilerFuel`, `boilerDraftType`, `heatingPlantCapacity` (kBtu/h), `propHeatingPlantEfficiency`. Cooling plant: `coolingPlant`, `chiller`, `condenser`, `heatRejection`, `coolingPlantCapacity` (**tons**, not kBtu/h), `propCoolingPlantEfficiency`. The template is a heating plant; its heating fields stay set if you switch the type. |
@@ -265,7 +265,7 @@ measured in.
 | HVAC system | `propCoolingEquipEfficiency`, `propCoolingEquipEfficiencyPartial`, `propHeatingEquipEfficiency` | Depends on the equipment (e.g. SEER, IEER, % Et, % AFUE, COP) — see the `…EfficiencyUnits` returned by `calculate_hvac_system_efficiency` |
 | HVAC system | `supplyFanHp`, `returnFanHp`, `totalFanHp`, `supplyStaticPressure` | Deprecated — leave at 0 |
 | Fan | `volume` | cfm |
-| Fan | `nameplateHp` (motor nameplate HP), `designBrakeHp` (bhp at design conditions), `brakeHp` (maximum allowable bhp, calculated), `maxNameplateHp` (max motor nameplate HP, calculated) | HP |
+| Fan | `nameplateHp` (motor nameplate HP), `designBrakeHp` (bhp at design conditions), `brakeHp` (maximum bhp, brake HP method, set by `client.update_fan_maximum_allowable_hp`), `maxNameplateHp` (max motor nameplate HP, calculated) | HP |
 | Fan | `fanEfficiency` | FEI in current codes (FEG in older ones such as IECC 2015) — a ratio, not % |
 | Fan | `totalFanEfficiency`, `fanDesignEfficiency` | % |
 | Pressure drop credit | `cfm` | cfm |

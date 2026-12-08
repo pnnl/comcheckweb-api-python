@@ -469,12 +469,23 @@ def test_update_fan_design_brake_hp_clears_after_rename(project: ComBuilding):
     assert fan.maxNameplateHp is MISSING
 
 
+def test_update_fan_brake_hp_clears_max_nameplate_hp(project: ComBuilding):
+    """maxNameplateHp is sized from brakeHp, so changing brakeHp clears it too."""
+    proj = _with_sized_fan(project)
+
+    result = mech_ops.update_fan_in_fan_system(proj, "FS", "Fan 1", {"brakeHp": 6.0})
+
+    fan = result.hvac.fanSystem[0].fan[0]
+    assert fan.brakeHp == 6.0
+    assert fan.maxNameplateHp is MISSING
+
+
 @pytest.mark.parametrize(
     "updates",
     [
         {"nameplateHp": 7.5},
-        {"brakeHp": 6.0},
         {"designBrakeHp": 5.0},  # unchanged value
+        {"brakeHp": 5.0},  # unchanged value
     ],
 )
 def test_update_fan_keeps_max_nameplate_hp(project: ComBuilding, updates):

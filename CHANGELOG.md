@@ -18,6 +18,9 @@ All notable changes to this project are documented in this file.
 - `update_building_area_in_project` raises `ValueError` when the update changes the area's `key` while envelope components or energy credits still use it
 - The envelope `update_*_in_project` operations raise `ValueError` when `updates` sets `bldgUseKey` to a key that matches no building area
 - `validate_project` also reports every envelope component and energy credit whose `bldgUseKey` matches no `lighting.wholeBldgUse[].key` (error type `building_area_reference`). A project-wide energy credit (`bldgUseKey` of `None`) is fine. Schema errors are reported as before, and the reference check only runs once the schema check passes
+- `COMcheckClient.update_fan_maximum_allowable_hp` now applies to `FAN_SYSTEM_MOTOR_BRAKE_HP` fan systems instead of `FAN_SYSTEM_MOTOR_NAMEPLATE_HP` ones, and writes both `brakeHp` and `maxNameplateHp` onto each fan. `brakeHp` becomes the larger of the fan's `brakeHp` and `designBrakeHp`, as in COMcheck Web. These values are only used by the brake HP method, which fails compliance until `brakeHp` is set; for a nameplate HP fan system the method now warns and changes nothing. Fans with `designBrakeHp` 0 are skipped
+- `calculate_fan_maximum_allowable_hp` and `update_fan_maximum_allowable_hp` raise `COMCheckAPIError` when the response has no `brakeHp`. The maximum-allowable-hp endpoint now returns it with `maxNameplateHp`
+- `update_fan_in_fan_system` also clears `maxNameplateHp` when `brakeHp` changes, since the motor size is calculated from it
 
 ### Fixed
 - `COMcheckClient.update_uvalues` no longer overwrites the U-factor of `OTHER_AG_WALL`, `OTHER_BG_WALL`, `OTHER_ROOF` and `OTHER_FLOOR` assemblies with 0. For these types the U-factor is entered by the user, and the endpoint returns 0 for them, which would make the assembly pass compliance

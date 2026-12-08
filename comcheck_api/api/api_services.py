@@ -686,8 +686,9 @@ class COMCheckApiService:
             energy_code: The energy code for the endpoint path
 
         Returns:
-            API response data as dictionary. ``data`` holds
-            ``maxNameplateHp``.
+            API response data as dictionary. ``data`` holds ``brakeHp`` (the
+            larger of the two inputs) and ``maxNameplateHp`` (the largest
+            motor allowed for it).
 
         Raises:
             COMCheckHTTPError: If the API returns an error status

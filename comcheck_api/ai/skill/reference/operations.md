@@ -270,10 +270,10 @@ system with the given `description`, in place.
 | `calculate_water_heater_efficiency(water_heaters, energy_code, water_heater_name=None)` | `dict[str, WaterHeaterEfficiency]` | One `ServiceWaterHeatingSystem` or a list. Keyed by description. |
 | `calculate_fan_pressure_drop_credit(credit, energy_code)` | `float` | `credit.type` must be set (not `PRESSURE_DROP_CREDIT_TYPE_UNSPECIFIED`). Set the inputs the credit needs, e.g. `cfm`; without them the credit is 0. |
 | `check_fan_system_compliance(fan_system, energy_code)` | `FanSystemComplianceResult` | `complies`, `complianceMessage`, `complyMethod`, `proposed`, `maxAllowed`. |
-| `calculate_fan_maximum_allowable_hp(fan, energy_code)` | `float` | Maximum nameplate HP. Needs `fan.designBrakeHp`; `brakeHp` defaults to 0. |
+| `calculate_fan_maximum_allowable_hp(fan, energy_code)` | `float` | Maximum nameplate HP. Needs `fan.designBrakeHp`; `brakeHp` defaults to 0. Doesn't change the fan. |
 | `update_fan_system_compliance(project, fan_system_description)` | `ComBuilding` | Writes `complies`, `complianceMessage`, `complyMethod`, `hasPressureDropCredits` onto the fan system. |
 | `update_fan_pressure_drop_credits(project, fan_system_description)` | `ComBuilding` | Writes `pressureDropCredit` onto each credit with a set `type`. |
-| `update_fan_maximum_allowable_hp(project, fan_system_description)` | `ComBuilding` | Writes `maxNameplateHp` onto each fan with `designBrakeHp`. Only for `FAN_SYSTEM_MOTOR_NAMEPLATE_HP` fan systems; otherwise warns and changes nothing. |
+| `update_fan_maximum_allowable_hp(project, fan_system_description)` | `ComBuilding` | Writes `brakeHp` (the larger of `brakeHp` and `designBrakeHp`) and `maxNameplateHp` onto each fan with a `designBrakeHp` above 0. Only for `FAN_SYSTEM_MOTOR_BRAKE_HP` fan systems; otherwise warns and changes nothing. Run it before checking compliance. |
 
 ## Renewable energy operations
 

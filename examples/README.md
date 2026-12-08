@@ -107,7 +107,7 @@ Demonstrates mechanical system efficiency and compliance calculations.
 - `calculate_fan_maximum_allowable_hp()` - Calculating maximum allowable horsepower for a fan
 - `update_fan_system_compliance()` - Updating fan system compliance fields in a project
 - `update_fan_pressure_drop_credits()` - Updating pressure drop credit values in a project
-- `update_fan_maximum_allowable_hp()` - Updating fan maximum nameplate HP values in a project
+- `update_fan_maximum_allowable_hp()` - Updating fan brake HP and maximum nameplate HP values in a project (brake HP method)
 
 **Usage:**
 ```bash
