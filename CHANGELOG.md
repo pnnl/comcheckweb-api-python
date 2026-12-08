@@ -2,9 +2,10 @@
 
 All notable changes to this project are documented in this file.
 
-## [Unreleased]
+## [3.0.0] - 2026-12-15
 
 ### Changed (breaking)
+- The COMcheck Web API requires comcheck-api 3.0.0 or later. Requests from older versions that send `x-client-version` (2.0.0 and later) are rejected with HTTP 400 (`_tag` `OUTDATED_CLIENT`, raised as `COMCheckHTTPError`) asking you to upgrade: `pip install --upgrade comcheck-api`
 - `ServiceWaterHeatingSystem.heatPumpPoolHeater` and `FanSystem.hasPressureDropCredits` are typed `bool | None`; the `HeatPumpPoolHeater` and `HasPressureDropCredits` enums (`int_0` / `int_1`) are removed. Use `True` / `False`. The schema defined `heatPumpPoolHeater` as both a boolean and a 0/1 enum, so no non-null value was valid
 - `COMcheckClient.calculate_interior_space_allowed_wattage(project, area_description, energy_code=None)` now takes the whole project and the `areaDescription` of the interior space, instead of an `InteriorSpace` and an energy code. It sends the project to `POST /{energyCode}/activity-use/allowed-wattage?areaDescription=...`. The energy code defaults to `project.control.code`
 - `COMcheckClient.calculate_interior_spaces_allowed_wattage(project, energy_code=None)` now takes the whole project instead of a list of `InteriorSpace` objects and returns allowed wattage for every interior space in it. The energy code defaults to `project.control.code`
