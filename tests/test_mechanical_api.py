@@ -202,7 +202,7 @@ def test_calculate_hvac_system_efficiency_duplicate_descriptions():
 
 # Economizer validation tests
 def test_hvac_system_economizers_validation_service(requests):
-    data = {"HVAC 1": {"complies": True, "coolingCapLimitNoEconomizer": 54000.0}}
+    data = {"HVAC 1": {"complies": True, "coolCapLimitNoEconomizer": 54000.0}}
     service = _make_service(_ok(requests, data))
     hvac = {"description": "HVAC 1"}
 
@@ -228,7 +228,7 @@ def test_validate_hvac_system_economizer(requests):
 
     assert isinstance(result, EconomizerValidation)
     assert result.complies is False
-    assert result.coolingCapLimitNoEconomizer == "0.0"
+    assert result.coolCapLimitNoEconomizer == "0.0"
     assert result.coolCapNoReqLimit == "54.0"
     assert result.coolCapNoEconomizer == "80.0"
 
@@ -237,7 +237,7 @@ def test_validate_hvac_system_economizer_keyed_by_description(requests):
     """The older response shape, keyed by system description, still parses."""
     data = {
         "HVAC 2": {"complies": False},
-        "HVAC 1": {"complies": True, "coolingCapLimitNoEconomizer": 54000.0},
+        "HVAC 1": {"complies": True, "coolCapLimitNoEconomizer": 54000.0},
     }
     client = _make_client(_ok(requests, data))
 
@@ -246,7 +246,7 @@ def test_validate_hvac_system_economizer_keyed_by_description(requests):
     )
 
     assert result.complies is True
-    assert result.coolingCapLimitNoEconomizer == 54000.0
+    assert result.coolCapLimitNoEconomizer == 54000.0
 
 
 def test_validate_hvac_system_economizer_empty_description():
@@ -657,4 +657,4 @@ def test_validate_hvac_system_economizer_string_capacity(requests):
         HVACSystem(description="HVAC 1"), "CEZ_IECC2024"
     )
 
-    assert result.coolingCapLimitNoEconomizer == "54,000 Btu/h"
+    assert result.coolCapLimitNoEconomizer == "54,000 Btu/h"

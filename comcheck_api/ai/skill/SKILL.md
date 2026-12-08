@@ -583,7 +583,7 @@ eff = client.calculate_hvac_system_efficiency(hvac_system, energy_code)
 
 # Economizer check for one system — an EconomizerValidation (not keyed)
 check = client.validate_hvac_system_economizer(hvac_system, energy_code)
-# check.complies, check.coolingCapLimitNoEconomizer, check.coolCapNoReqLimit
+# check.complies, check.coolCapLimitNoEconomizer, check.coolCapNoReqLimit
 
 # Plant and water heater efficiency — keyed by description, like HVAC.
 # Every lookup needs a non-empty description; the templates leave it blank.

@@ -743,7 +743,8 @@ class COMcheckClient:
         updated_fan_system = FanSystem.model_validate(
             {**fan_system.model_dump(mode="python"), **results}
         )
-        fan_systems = project.hvac.fanSystem
+        # _find_fan_system found fan_system in this list, so it is not None.
+        fan_systems = project.hvac.fanSystem or []
         fan_systems[fan_systems.index(fan_system)] = updated_fan_system
 
         return project
@@ -1110,7 +1111,9 @@ class COMcheckClient:
 
         if project_id:
             logger.info("Updating project: %s", project_id)
-            project = self.update_project(str(project_id), project)
+            # update_project only returns None when the API returns no project
+            # data, which doesn't happen after a successful save.
+            project = self.update_project(str(project_id), project)  # type: ignore[assignment]
 
         project_data = project.model_dump(mode="json")
         run_result = self._service.start_run_simulation(project_data)

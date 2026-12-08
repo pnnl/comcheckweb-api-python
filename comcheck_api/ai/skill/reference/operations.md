@@ -265,7 +265,7 @@ system with the given `description`, in place.
 | Client method | Returns | Notes |
 |---|---|---|
 | `calculate_hvac_system_efficiency(hvac_systems, energy_code, hvac_name=None)` | `dict[str, HVACSystemEfficiency]` | One `HVACSystem` or a list (unique descriptions). Keyed by description. |
-| `validate_hvac_system_economizer(hvac_system, energy_code)` | `EconomizerValidation` | `complies`, `coolingCapLimitNoEconomizer`, `coolCapNoReqLimit`, `coolCapNoEconomizer`. Raises `ValueError` for an empty description. |
+| `validate_hvac_system_economizer(hvac_system, energy_code)` | `EconomizerValidation` | `complies`, `coolCapLimitNoEconomizer`, `coolCapNoReqLimit`, `coolCapNoEconomizer`. Raises `ValueError` for an empty description. |
 | `calculate_plant_efficiency(plants, energy_code, plant_name=None)` | `dict[str, PlantEfficiency]` | One `HVACPlant` or a list. Keyed by description. |
 | `calculate_water_heater_efficiency(water_heaters, energy_code, water_heater_name=None)` | `dict[str, WaterHeaterEfficiency]` | One `ServiceWaterHeatingSystem` or a list. Keyed by description. |
 | `calculate_fan_pressure_drop_credit(credit, energy_code)` | `float` | `credit.type` must be set (not `PRESSURE_DROP_CREDIT_TYPE_UNSPECIFIED`). Set the inputs the credit needs, e.g. `cfm`; without them the credit is 0. |

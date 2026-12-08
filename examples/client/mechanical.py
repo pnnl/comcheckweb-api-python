@@ -93,7 +93,7 @@ for desc, eff in hvac_eff.items():
 print("\n=== Economizer Validation ===")
 validation = client.validate_hvac_system_economizer(hvac_system, energy_code)
 print(f"Complies: {validation.complies}")
-print(f"Limit without economizer: {validation.coolingCapLimitNoEconomizer}")
+print(f"Limit without economizer: {validation.coolCapLimitNoEconomizer}")
 
 # Example 4: Calculate plant efficiency requirements
 print("\n=== Plant Efficiency ===")
