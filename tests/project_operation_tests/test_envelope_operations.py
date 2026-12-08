@@ -197,3 +197,53 @@ def test_add_thermal_bridge_next_to_saved_one():
 
     assert [bridge.id for bridge in project.envelope.agWall[0].thermalBridge][0] == 7633859
     assert len(project.envelope.agWall[0].thermalBridge) == 2
+
+
+def test_add_door_with_stale_wall_keeps_windows():
+    """The wall passed in is only used to find the project's wall."""
+    project, area_key = _project_with_ag_wall()
+    wall = project.envelope.agWall[0]  # fetched before either add
+
+    project = project_envelope_operations.add_window_to_project(
+        project, area_key, get_default_window_template(), wall=wall
+    )
+    project = project_envelope_operations.add_door_to_project(
+        project, area_key, get_default_door_template(), wall=wall
+    )
+
+    updated_wall = project.envelope.agWall[0]
+    assert len(updated_wall.window) == 1
+    assert len(updated_wall.door) == 1
+    assert wall.window == [] and wall.door == []  # caller's object is untouched
+
+
+def test_add_skylight_with_stale_roof_keeps_skylights():
+    project, area_key = _project_with_ag_wall()
+    project = project_envelope_operations.add_roof_to_project(
+        project, area_key, get_default_roof_template()
+    )
+    roof = project.envelope.roof[0]
+    first = get_default_skylight_template()
+    second = get_default_skylight_template()
+    second.assemblyType = "Skylight:Second"
+
+    project = project_envelope_operations.add_skylight_to_project(
+        project, area_key, first, roof=roof
+    )
+    project = project_envelope_operations.add_skylight_to_project(
+        project, area_key, second, roof=roof
+    )
+
+    assert len(project.envelope.roof[0].skylight) == 2
+
+
+def test_add_window_to_wall_not_in_project_raises():
+    project, area_key = _project_with_ag_wall()
+    other_wall = get_default_ag_wall_template()
+    other_wall.assemblyType = "AgWall:Not In Project"
+    other_wall.bldgUseKey = area_key
+
+    with pytest.raises(ValueError, match="not found"):
+        project_envelope_operations.add_window_to_project(
+            project, area_key, get_default_window_template(), wall=other_wall
+        )

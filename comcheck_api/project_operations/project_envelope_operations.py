@@ -394,13 +394,10 @@ def add_skylight_to_project(
                 f"Roof's bldgUseKey '{roof_use_key}' does not match buildingAreaKey '{building_area_key}'."
             )
 
-        # Copy: the caller's roof is usually part of the input project.
-        roof = roof.model_copy(deep=True)
-        roof.append_subcomponent(new_skylight, "skylight")
-        updated_project.envelope.update_subcomponent_list(
-            subcomponent_updates=roof,
-            subcomponent_id=getattr(roof, "assemblyType"),
-            subcomponent_name=roof.json_key(),
+        # Add to the project's own roof, so a stale ``roof`` object doesn't
+        # overwrite skylights added since it was fetched.
+        _find_parent_in_project(updated_project, roof).append_subcomponent(
+            new_skylight, "skylight"
         )
 
         return updated_project
@@ -535,13 +532,10 @@ def add_window_to_project(
                 f"Wall's bldgUseKey '{wall_use_key}' does not match buildingAreaKey '{building_area_key}'."
             )
 
-        # Copy: the caller's wall is usually part of the input project.
-        wall = wall.model_copy(deep=True)
-        wall.append_subcomponent(new_window, "window")
-        updated_project.envelope.update_subcomponent_list(
-            subcomponent_updates=wall,
-            subcomponent_id=getattr(wall, "assemblyType"),
-            subcomponent_name=wall.json_key(),
+        # Add to the project's own wall, so a stale ``wall`` object doesn't
+        # overwrite doors or windows added since it was fetched.
+        _find_parent_in_project(updated_project, wall).append_subcomponent(
+            new_window, "window"
         )
         return updated_project
     else:
@@ -669,13 +663,10 @@ def add_door_to_project(
             raise ValueError(
                 f"Wall's bldgUseKey '{wall_use_key}' does not match buildingAreaKey '{building_area_key}'."
             )
-        # Copy: the caller's wall is usually part of the input project.
-        wall = wall.model_copy(deep=True)
-        wall.append_subcomponent(new_door, "door")
-        updated_project.envelope.update_subcomponent_list(
-            subcomponent_updates=wall,
-            subcomponent_id=getattr(wall, "assemblyType"),
-            subcomponent_name=wall.json_key(),
+        # Add to the project's own wall, so a stale ``wall`` object doesn't
+        # overwrite windows or doors added since it was fetched.
+        _find_parent_in_project(updated_project, wall).append_subcomponent(
+            new_door, "door"
         )
         return updated_project
     else:
@@ -866,6 +857,31 @@ def add_thermal_bridge_to_project(
 
 
 # *********** Helper Functions ***********
+
+
+def _find_parent_in_project(
+    project: ComBuilding, parent: AgWall | BgWall | Roof
+) -> AgWall | BgWall | Roof:
+    """Return the project's own wall or roof with the same ``assemblyType`` as ``parent``.
+
+    Args:
+        project: The project to search (changed in place by the caller).
+        parent: The wall or roof the caller passed in.
+
+    Returns:
+        The matching object in ``project.envelope``.
+
+    Raises:
+        ValueError: If the project has no wall or roof with that ``assemblyType``.
+    """
+    list_name = parent.json_key()
+    assembly_type = getattr(parent, "assemblyType", None)
+    for item in getattr(project.envelope, list_name, None) or []:
+        if getattr(item, "assemblyType", None) == assembly_type:
+            return item
+    raise ValueError(
+        f"{list_name} with assemblyType '{assembly_type}' not found in the project."
+    )
 
 
 def _require_building_area_of_updates(
