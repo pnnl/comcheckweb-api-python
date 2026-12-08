@@ -36,9 +36,9 @@ def add_building_area_to_project(
 
     # Ensure interiorLightingSpace is initialized
     if new_building_area.interiorLightingSpace is None:
-        new_building_area.interiorLightingSpace = (
-            DEFAULT_BUILDING_AREA.interiorLightingSpace.model_copy(deep=True)
-        )
+        default_space = DEFAULT_BUILDING_AREA.interiorLightingSpace
+        assert default_space is not None  # the template always has one
+        new_building_area.interiorLightingSpace = default_space.model_copy(deep=True)
 
     updated_project.lighting.append_subcomponent(new_building_area)
 

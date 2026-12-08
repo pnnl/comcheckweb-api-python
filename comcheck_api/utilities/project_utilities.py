@@ -137,7 +137,7 @@ def merge_fixtures(
     duplicate_types = {t for t in upserted_types if upserted_types.count(t) > 1}
     if duplicate_types:
         raise ValueError(
-            f"Duplicate fixtureType(s) in upserts: {sorted(duplicate_types)}."
+            f"Duplicate fixtureType(s) in upserts: {sorted(duplicate_types, key=str)}."
         )
 
     current_types = {fixture.fixtureType for fixture in current_fixtures}

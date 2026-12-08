@@ -2,13 +2,14 @@ import logging
 import re
 import typing
 from copy import deepcopy
-from typing import Any, Optional, TypeVar
+from typing import Any, Optional, Self, TypeVar
 
 from pydantic.main import _model_construction
 from pydantic import BaseModel, model_serializer, model_validator
 from comcheck_api.managers.data_manager import DataManager, get_manager_class
 from comcheck_api.types.null_section_defaults import fill_null_sections
 
+_PYDANTIC_MISSING: Any
 try:
     from pydantic.experimental.missing_sentinel import MISSING as _PYDANTIC_MISSING
 except ImportError:
@@ -16,7 +17,6 @@ except ImportError:
 
 logger = logging.getLogger(__name__)
 
-T = TypeVar("T")
 S = TypeVar("S")
 
 # Model class -> optional fields whose type does not allow None.
@@ -150,7 +150,7 @@ class CustomBaseModel(BaseModel):
         self,
         subcomponent: S | dict,
         subcomponent_name: Optional[str] = None,
-    ) -> T:
+    ) -> Self:
         """
         Append a subcomponent to the corresponding subcomponent list.
 
@@ -181,9 +181,9 @@ class CustomBaseModel(BaseModel):
         self,
         *,
         subcomponent_updates: Optional[S | dict] = None,
-        subcomponent_id: str = None,
-        subcomponent_name: str = None,
-    ) -> T:
+        subcomponent_id: Optional[str] = None,
+        subcomponent_name: Optional[str] = None,
+    ) -> Self:
         """
         Append a subcomponent to the corresponding subcomponent list.
 
@@ -219,7 +219,7 @@ class CustomBaseModel(BaseModel):
         subcomponent: Optional[S | dict] = None,
         subcomponent_id: Optional[str] = None,
         subcomponent_name: Optional[str] = None,
-    ) -> T:
+    ) -> Self:
         """
         Remove a subcomponent from a list-valued attribute by instance or ID.
 
@@ -383,7 +383,7 @@ class CustomBaseModel(BaseModel):
         Returns:
             The value at the given path, or ``default`` if not found.
         """
-        current = self
+        current: Any = self
 
         # Split on dots that are not inside brackets
         parts = re.split(r"\.(?![^\[]*\])", path)
