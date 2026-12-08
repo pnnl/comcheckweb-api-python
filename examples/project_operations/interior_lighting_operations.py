@@ -74,7 +74,7 @@ fixture.quantity = 28
 
 interior_space = get_default_interior_space_template()
 interior_space.areaDescription = "Open Office"
-# The template's activityType is only the website's first choice — set it.
+# The template's activityType is only a placeholder — set it.
 # The space types offered depend on the project's energy code.
 interior_space.activityType = ActivityTypeOptions.ACTIVITY_COMMON_OFFICE_OPEN
 interior_space.floorArea = 2000.0  # sq ft

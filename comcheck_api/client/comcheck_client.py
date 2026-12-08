@@ -60,6 +60,71 @@ UVALUE_ASSEMBLY_LISTS = (
 )
 
 
+# The type field each assembly needs before its U-factor can be calculated.
+UVALUE_TYPE_FIELDS = (
+    ("agWall", "wallType"),
+    ("bgWall", "wallType"),
+    ("roof", "roofType"),
+    ("floor", "floorType"),
+)
+
+
+# "Other" assembly types: the user enters the U-factor, and the u-value
+# endpoint returns 0 for them.
+USER_ENTERED_UVALUE_TYPES = frozenset(
+    {"OTHER_AG_WALL", "OTHER_BG_WALL", "OTHER_ROOF", "OTHER_FLOOR"}
+)
+
+
+def _is_unset(value: Any) -> bool:
+    """Return whether ``value`` is ``None``, ``MISSING`` or an enum's ``None`` member."""
+    return value is None or value is MISSING or getattr(value, "value", "") is None
+
+
+# Floor types whose U-factor is a slab F-factor that needs insulationPosition.
+SLAB_ON_GRADE_FLOOR_TYPES = frozenset({"HEATED_SLAB_ON_GRADE", "UNHEATED_SLAB_ON_GRADE"})
+
+
+def _enum_value(value: Any) -> Any:
+    return getattr(value, "value", value)
+
+
+def _require_uvalue_inputs(project: ComBuilding) -> None:
+    """Raise if an assembly lacks an input its calculated U-factor needs.
+
+    The u-value endpoint doesn't reject these assemblies. It returns no
+    U-factor for an assembly without a type, and a U-factor of 0 for a
+    below-grade wall with a ``wallHeight`` of 0 or a slab-on-grade floor
+    without an ``insulationPosition``. A U-factor of 0 would pass compliance.
+
+    Raises:
+        ValueError: Naming the first assembly and the missing input.
+    """
+    for list_name, type_field in UVALUE_TYPE_FIELDS:
+        for assembly in getattr(project.envelope, list_name) or []:
+            if _is_unset(getattr(assembly, type_field, None)):
+                raise ValueError(
+                    f"{list_name} '{assembly.assemblyType}' has no {type_field}; "
+                    "set it before calculating U-factors."
+                )
+    for wall in project.envelope.bgWall or []:
+        if not wall.wallHeight:
+            raise ValueError(
+                f"bgWall '{wall.assemblyType}' has a wallHeight of 0; set it "
+                "before calculating U-factors (the engine returns a U-factor "
+                "of 0 without it)."
+            )
+    for floor in project.envelope.floor or []:
+        if _enum_value(getattr(floor, "floorType", None)) in SLAB_ON_GRADE_FLOOR_TYPES and (
+            _is_unset(getattr(floor, "insulationPosition", None))
+        ):
+            raise ValueError(
+                f"floor '{floor.assemblyType}' has no insulationPosition; set it "
+                "(NO_INSULATION for an uninsulated slab) before calculating "
+                "U-factors (the engine returns an F-factor of 0 without it)."
+            )
+
+
 def _optional_float(value: Any) -> Optional[float]:
     """Convert an API numeric value to ``float``, passing ``None`` through."""
     return None if value is None else float(value)
@@ -328,12 +393,30 @@ class COMcheckClient:
         location is required because the required u-values depend on the
         climate zone.
 
+        Each ``agWall`` and ``bgWall`` needs a ``wallType``, each ``roof`` a
+        ``roofType`` and each ``floor`` a ``floorType``. Each ``bgWall`` also
+        needs a ``wallHeight`` above 0, and each slab-on-grade floor an
+        ``insulationPosition``: without them the engine calculates a U-factor
+        of 0, which would pass compliance.
+
+        Assemblies with an "other" type (``OTHER_AG_WALL``, ``OTHER_BG_WALL``,
+        ``OTHER_ROOF``, ``OTHER_FLOOR``) keep their ``propUValue`` and
+        ``effectiveUFactor``: their U-factor is entered by the user, and the
+        endpoint returns 0 for them.
+
         Args:
             project: The project whose envelope u-values should be refreshed.
 
         Returns:
             The same ``project`` instance, with u-values updated.
+
+        Raises:
+            ValueError: If an ``agWall``, ``bgWall``, ``roof`` or ``floor`` has
+                no type, a ``bgWall`` has a ``wallHeight`` of 0, or a
+                slab-on-grade floor has no ``insulationPosition``. Nothing is
+                sent to the API.
         """
+        _require_uvalue_inputs(project)
         energy_code = str(project.control.code)
         envelope = project.envelope.model_dump(mode="json")
         request_data = {"location": project.location.model_dump(mode="json")}
@@ -342,12 +425,17 @@ class COMcheckClient:
             request_data, energy_code
         )["data"]
 
+        type_fields = dict(UVALUE_TYPE_FIELDS)
+
         def _apply(components, key: str, effective: bool = False) -> None:
             results = {
                 uvalue["assemblyType"]: uvalue
                 for uvalue in updated_assembly_uvalues.get(key, [])
             }
             for component in components:
+                assembly_type = getattr(component, type_fields[key], None)
+                if _enum_value(assembly_type) in USER_ENTERED_UVALUE_TYPES:
+                    continue
                 uvalue = results.get(component.assemblyType)
                 if uvalue is None:
                     continue
@@ -995,6 +1083,8 @@ class COMcheckClient:
 
         Raises:
             COMCheckSimulationError: If the API returns no session data.
+            ValueError: If an assembly lacks an input its U-factor needs
+                (from :meth:`update_uvalues`).
         """
         logger = logging.getLogger(__name__)
 

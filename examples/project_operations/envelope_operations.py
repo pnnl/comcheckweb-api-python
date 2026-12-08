@@ -44,8 +44,9 @@ if not project.lighting or not project.lighting.wholeBldgUse:
 building_area_key = str(project.lighting.wholeBldgUse[0].key)
 
 # The assemblies below are a one-story office: a 10,000 sq ft roof and a north
-# wall 120 ft long and 20 ft high with 20% glazing. The templates are complete
-# example assemblies; set every value for the actual building.
+# wall 120 ft long and 20 ft high with 20% glazing. The templates start blank:
+# set the type, area, insulation and (for windows and doors) the rated
+# performance values for the actual building.
 
 # Example 1: Add a roof
 new_roof = get_default_roof_template()

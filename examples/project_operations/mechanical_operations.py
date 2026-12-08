@@ -72,8 +72,7 @@ if not project:
     raise ValueError("Project not found")
 
 
-# The templates hold COMcheck Web's Add-dialog starting values (types unknown,
-# numbers 0). Set the type fields first, then the fields that depend on them,
+# The templates hold starting values (types unknown, numbers 0). Set the type fields first, then the fields that depend on them,
 # then the equipment's sizes and ratings. Efficiencies below are example
 # ratings: use the values of the equipment you install.
 

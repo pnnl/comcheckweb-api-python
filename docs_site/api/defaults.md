@@ -6,30 +6,30 @@ it freely and pass it to the matching `add_*` operation.
 
 ## What the templates are for
 
-A template holds the **starting values of COMcheck Web's Add dialog** for that
-component, so a component built from one is what a user would start from on
-the website, and COMcheck Web and the API handle it the same way. It is not a
-finished component: most type fields start as "unknown" or "unspecified" and
-most numbers as 0, and you are expected to replace them with the project's
-values.
+A template holds **starting values** for a component. It is not a finished
+component: most type fields start as "unknown" or "unspecified" and most
+numbers as 0 or `None`, and you are expected to replace them with the
+project's values.
 
 Work in this order:
 
 1. Set `description` (or the component's identifier).
 2. Set the **type fields** — equipment type, fuel, plant type, compliance
    method.
-3. Set the **fields that depend on them** (see the tables below). On the
-   website, choosing a type resets or offers the matching fields; **here
-   nothing changes automatically**, so a value you leave at its default keeps
-   that default even when it no longer fits the type you chose.
+3. Set the **fields that depend on them** (see the tables below). **Nothing
+   changes automatically** when you set a type, so a value you leave at its
+   default keeps that default even when it no longer fits the type you chose.
 4. Set the sizes, capacities and efficiencies of the actual equipment.
    Proposed efficiencies must be the installed equipment's ratings.
 
 ```python
 from comcheck_api.defaults import get_default_roof_template
+from comcheck_api.types import RoofTypeOptions
 
 roof = get_default_roof_template()
+roof.roofType = RoofTypeOptions.ABOVE_DECK_ROOF
 roof.grossArea = 8000.0
+roof.continuousRValue = 30.0
 project = project_envelope_operations.add_roof_to_project(
     project, building_area_key=area_key, new_roof=roof
 )
@@ -53,26 +53,64 @@ See [Building Area operations](operations/building-area.md).
 
 ## Envelope
 
-Pass to the matching `add_*_to_project` function in `project_envelope_operations`. `add_thermal_bridge_to_project` is the exception: it takes the thermal bridge values as arguments (`psi_factor`, `thermal_bridge_length`, ...) rather than a `ThermalBridge`, so use the template as a reference for those values.
+Pass to the matching `add_*_to_project` function in `project_envelope_operations`. `add_thermal_bridge_to_project` is the exception: it takes the thermal bridge values as arguments (`psi_factor`, `thermal_bridge_length`, ...) rather than a `ThermalBridge`. The thermal bridge template lists those fields, all unset.
 
 See [Envelope operations](operations/envelope.md).
 
-Unlike the other templates, the envelope templates are **complete example
-assemblies**, not the website's starting values: COMcheck Web starts a new
-assembly with no type, area or insulation. Each template is consistent (its
-U-factor is what the engine calculates for its type and R-values) and claims
-no exemption or allowance, but it describes one particular assembly, so
-replace the values with the project's.
+The envelope templates start **blank**, apart from an assembly type:
+
+- Almost every field is `None`, including the area and R-values, with an
+  unspecified orientation.
+- The roof, wall, floor and door templates start with a common assembly
+  type:
+
+  | Template | Type |
+  |---|---|
+  | Roof | `ABOVE_DECK_ROOF` |
+  | Above-grade wall | `WOOD_FRAME_16_AG_WALL` |
+  | Below-grade wall | `CONCRETE_BG_WALL`, with `concreteDensity` 95 (medium weight) and `concreteThickness` 6 |
+  | Floor | `UNHEATED_SLAB_ON_GRADE`, with `insulationPosition` `NO_INSULATION` |
+  | Door | `INSUL_METAL_DOOR`, with `perfDataType` `PERF_TYPE_OTHER` |
+
+  Change it to the project's type. With no insulation entered, the
+  calculated U-factors are those of uninsulated assemblies. The window and
+  skylight templates have no frame or glazing type: their U-factor, SHGC and
+  VT are the product's ratings, which you enter.
+- No building area: `bldgUseKey` is `""`, and the `add_*_to_project`
+  operations set it to the building area you pass.
+- The basement wall's `grossArea`, `wallHeight` and `wallHeightBelowGrade`
+  are 0 rather than `None`, because the model requires numbers for them. The
+  window and skylight templates use 0 for areas and R-values.
+- No U-factor, SHGC or VT: `propUValue`, `effectiveUFactor`, `propShgc`,
+  `propVt`, `preAltPropUval` and `preAltPropShgc` are `None`, as are the
+  thermal bridge's `psiFactor` and `chiFactor`. A 0 would describe a perfect
+  assembly and pass compliance, so these stay unset until you enter or
+  calculate them.
+- No exemption or allowance claimed.
+
+Set the project's values before checking compliance.
+`client.update_uvalues(project)` raises a `ValueError`, without calling the
+API, when the engine would return no U-factor or a U-factor of 0:
+
+- an above-grade wall, below-grade wall, roof or floor with no type;
+- a below-grade wall with a `wallHeight` of 0 (the template's value, so set
+  it);
+- a slab-on-grade floor with no `insulationPosition` (use `NO_INSULATION` for
+  an uninsulated slab).
+
+It doesn't calculate U-factors for the "other" types (`OTHER_AG_WALL`,
+`OTHER_BG_WALL`, `OTHER_ROOF`, `OTHER_FLOOR`): enter `propUValue` for those
+yourself.
 
 ### Fields that depend on each other
 
 | Component | When you set… | Also set or check |
 |---|---|---|
 | Wall, roof, floor | The type (`wallType`, `roofType`, `floorType`) or the R-values | `propUValue` (and `effectiveUFactor` for above-grade walls) are calculated from them — call `client.update_uvalues(project)` after changing them instead of entering a U-factor. |
-| Floor | `floorType` | For slab-on-grade floors, `grossArea` is the **slab perimeter in ft** and `propUValue` is an F-factor; `depthOfInsulation` is a code (1–4 = ft of perimeter insulation, 93–99 = fully insulated). |
-| Below-grade wall | `wallType` | `wallHeight` and `wallHeightBelowGrade` (ft, both required), and for concrete or masonry walls `concreteDensity` (lb/ft³: 85, 95, 115, 135 or 144) and `concreteThickness` (in., 3–12). |
-| Roof | `highAlbedoRoofReqType` | The template leaves it unspecified. Choosing a cool-roof requirement needs `solarReflectance`, `solarReflectanceIndex` or `thermalEmittance`; choosing an exemption claims it — only do so if the roof qualifies. |
-| Window, door, skylight | `frameType`, `glazingType`, `doorType` | `propUValue`, `propShgc` and `propVt` are the product's rated values — enter them from the product data (NFRC). |
+| Floor | `floorType` | For slab-on-grade floors, `grossArea` is the **slab perimeter in ft**, `propUValue` is an F-factor, and `insulationPosition` is required (`NO_INSULATION` for an uninsulated slab; without it the engine calculates an F-factor of 0); `depthOfInsulation` is a code (1–4 = ft of perimeter insulation, 93–99 = fully insulated). |
+| Below-grade wall | `wallType` | `wallHeight` and `wallHeightBelowGrade` (ft, both required), and for concrete or masonry walls `concreteDensity` (lb/ft³: 85, 95, 115, 135 or 144) and `concreteThickness` (in., 3–12). The template starts at 95 and 6. `wallHeight` starts at 0, and with a height of 0 the engine calculates a U-factor of 0, so `update_uvalues` raises until you set it. |
+| Roof | `highAlbedoRoofReqType` | The template leaves it `None`. Choosing a cool-roof requirement needs `solarReflectance`, `solarReflectanceIndex` or `thermalEmittance`; choosing an exemption claims it — only do so if the roof qualifies. |
+| Window, door, skylight | `frameType`, `glazingType`, `doorType` | `propUValue`, `propShgc` and `propVt` are the product's rated values — enter them from the product data (NFRC). They start as `None`. |
 
 ### Units
 
@@ -128,12 +166,12 @@ See [Interior Lighting operations](operations/interior-lighting.md).
 
 | Component | When you set… | Also set or check |
 |---|---|---|
-| Interior space | `activityType` | `floorArea` (ft², at least 1). The space's lighting power density and internal load follow from the type: the website fills `powerDensity` and `internalLoad` from it, and the engine works out the allowance from the type and area (`client.calculate_interior_space_allowed_wattage`). Leave them unset. |
+| Interior space | `activityType` | `floorArea` (ft², at least 1). The space's lighting power density and internal load follow from the type: `powerDensity` and `internalLoad` are calculated from it, and the engine works out the allowance from the type and area (`client.calculate_interior_space_allowed_wattage`). Leave them unset. |
 | Interior space | `project.control.code` | `ceilingHeight` (ft) — only some codes use it; leave it at 0 otherwise. The space types offered also depend on the code. |
 | Fixture | `fixtureType` | Must be unique within the lighting space: fixtures are matched by it, so two fixtures left at the template's "Fixture" replace each other. Then set `fixtureWattage` (W per fixture) and `quantity`. |
 
-The template's `activityType` (bank activity) is the website's first choice in
-the list, not a suggestion — always set it.
+The template's `activityType` (bank activity) is a placeholder, not a
+suggestion — always set it.
 
 ### Units
 
@@ -202,7 +240,7 @@ change with the type, so a default number can silently mean something else.
 
 | Component | When you set… | Also set or check |
 |---|---|---|
-| HVAC system | `coolingEquipment` | `condenser`, `coolingEquipCapacity` (kBtu/h by default, tons for some system types), `propCoolingEquipEfficiency`. For a heat pump, also `heatPump`. The website sets zoning fields (`zone`, …) for packaged terminal units. |
+| HVAC system | `coolingEquipment` | `condenser`, `coolingEquipCapacity` (kBtu/h by default, tons for some system types), `propCoolingEquipEfficiency`. For a heat pump, also `heatPump`. For packaged terminal units, also set the zoning fields (`zone`, …). |
 | HVAC system | `heatingEquipment` | `fuel`, `heatingEquipCapacity` (kBtu/h), `propHeatingEquipEfficiency`. For a heat pump, also `heatPump`. |
 | HVAC system | `economizer` | `economizerException` when there is no economizer. Whether one is required depends on capacity and climate — check with `client.validate_hvac_system_economizer`. |
 | Fan system | `complyMethod` | Nameplate HP method: each fan's `nameplateHp` (HP, the motor's rated HP from its nameplate). Brake HP method: also each fan's `designBrakeHp` (bhp at design conditions). `brakeHp` (maximum allowable bhp) and `maxNameplateHp` (largest motor allowed) are calculated — leave them at the template's values; only this method takes pressure drop credits (`hasPressureDropCredits`). |

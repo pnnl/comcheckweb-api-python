@@ -107,15 +107,24 @@ from comcheck_api.defaults import (
     get_default_roof_template,
     get_default_ag_wall_template,
 )
+from comcheck_api.types import OrientationOptions, RoofTypeOptions, WallTypeOptions
 
-# Add a roof
+# Add a roof. The envelope templates start blank: set the type, area and
+# insulation.
 roof = get_default_roof_template()
+roof.roofType = RoofTypeOptions.ABOVE_DECK_ROOF
+roof.grossArea = 10000.0  # ft2
+roof.continuousRValue = 30.0
 project = project_envelope_operations.add_roof_to_project(
     project, building_area_key=area_key, new_roof=roof
 )
 
 # Add an above-grade wall
 wall = get_default_ag_wall_template()
+wall.wallType = WallTypeOptions.METAL_FRAME_16_AG_WALL
+wall.orientation = OrientationOptions.NORTH
+wall.grossArea = 2400.0  # ft2
+wall.cavityRValue = 13.0
 project = project_envelope_operations.add_ag_wall_to_project(
     project, building_area_key=area_key, new_ag_wall=wall
 )

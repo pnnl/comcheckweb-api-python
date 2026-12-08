@@ -31,15 +31,11 @@ from comcheck_api import (
 )
 from comcheck_api.client import COMcheckClient
 from comcheck_api.defaults import (
-    get_default_ag_wall_template,
-    get_default_bg_wall_template,
     get_default_building_area_template,
-    get_default_floor_template,
     get_default_hvac_plant_template,
     get_default_hvac_system_template,
     get_default_interior_space_template,
     get_default_project_template,
-    get_default_roof_template,
     get_default_water_heater_template,
 )
 from comcheck_api.exceptions import COMCheckHTTPError
@@ -69,6 +65,12 @@ from comcheck_api.types.core_types import (
     RenewableExceptionOptions,
     SWHFuelTypeOptions,
     SWHSystemTypeOptions,
+)
+from tests.envelope_assemblies import (
+    example_ag_wall,
+    example_bg_wall,
+    example_floor,
+    example_roof,
 )
 
 # Load environment variables
@@ -222,10 +224,10 @@ def _project_with_assemblies():
         project, get_default_building_area_template()
     )
     key = str(project.lighting.wholeBldgUse[0].key)
-    project = env_ops.add_ag_wall_to_project(project, key, get_default_ag_wall_template())
-    project = env_ops.add_bg_wall_to_project(project, key, get_default_bg_wall_template())
-    project = env_ops.add_roof_to_project(project, key, get_default_roof_template())
-    project = env_ops.add_floor_to_project(project, key, get_default_floor_template())
+    project = env_ops.add_ag_wall_to_project(project, key, example_ag_wall())
+    project = env_ops.add_bg_wall_to_project(project, key, example_bg_wall())
+    project = env_ops.add_roof_to_project(project, key, example_roof())
+    project = env_ops.add_floor_to_project(project, key, example_floor())
     return project
 
 

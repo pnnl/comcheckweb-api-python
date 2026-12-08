@@ -591,7 +591,7 @@ def add_pressure_drop_credit_to_fan_system(
     ``FAN_SYSTEM_MOTOR_BRAKE_HP``; the UI only offers pressure drop credits for
     the brake horsepower method.
 
-    When ``designCredit`` is not set, it is filled in as COMcheck Web does:
+    When ``designCredit`` is not set, it is filled in with
     the fixed value for types that have one (e.g. 0.5 for MERV 9-12
     filtration, 0.9 for MERV 13-15), and 0.0 for types where the user enters
     the device's pressure drop (e.g. MERV 16+ filters, biosafety cabinets),

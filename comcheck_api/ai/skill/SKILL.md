@@ -231,7 +231,7 @@ from comcheck_api.defaults import (
     get_default_building_area_template,
     get_default_ag_wall_template,
 )
-from comcheck_api.types import OrientationOptions
+from comcheck_api.types import OrientationOptions, WallTypeOptions
 
 # 1. Add the building area (no areas exist by default).
 area = get_default_building_area_template()
@@ -241,11 +241,14 @@ project = ba_ops.add_building_area_to_project(project, area)
 # 2. Look up its key.
 area_key = ba_ops.get_building_area_keys_from_project(project)[0]["key"]
 
-# 3. Attach the wall to that area.
+# 3. Attach the wall to that area. Envelope templates start blank (the wall
+#    starts as WOOD_FRAME_16_AG_WALL, with no area, insulation or U-factor).
 wall = get_default_ag_wall_template()
 wall.description = "South wall"
+wall.wallType = WallTypeOptions.METAL_FRAME_16_AG_WALL
 wall.orientation = OrientationOptions.SOUTH   # use the enum, not "SOUTH"
 wall.grossArea = 4800.0                        # field is grossArea, not area
+wall.cavityRValue = 13.0
 project = env_ops.add_ag_wall_to_project(project, area_key, wall)
 ```
 

@@ -100,19 +100,27 @@ from comcheck_api.defaults import (
 )
 ```
 
-Each returns a fully-populated Pydantic model with sensible defaults
-(Boulder, CO; metal-frame walls; double-pane low-E glazing; etc.).
-Customize fields after construction, then attach to a building area:
+Each returns a new Pydantic model. The envelope templates start **blank**,
+apart from an assembly type (`ABOVE_DECK_ROOF`, `WOOD_FRAME_16_AG_WALL`,
+`CONCRETE_BG_WALL`, `UNHEATED_SLAB_ON_GRADE` with `NO_INSULATION`,
+`INSUL_METAL_DOOR`; windows and skylights have no type): `bldgUseKey` of `""`
+(the `add_*` operations set it), no area or insulation, and U-factor, SHGC
+and VT of `None` (a 0 would describe a perfect assembly). Set the type, area
+and insulation, then attach to a building area. `client.update_uvalues`
+raises `ValueError` for a wall, roof or floor with no type, a `bgWall` with a
+`wallHeight` of 0 (the template's value) and a slab with no
+`insulationPosition`, and leaves the entered `propUValue` of `OTHER_*` types
+alone:
 
 ```python
-from comcheck_api.types import OrientationOptions
+from comcheck_api.types import RoofTypeOptions
 
 area_key = ba_ops.get_building_area_keys_from_project(project)[0]["key"]
 
 roof = get_default_roof_template()
+roof.roofType = RoofTypeOptions.ABOVE_DECK_ROOF   # the template's type; set the project's
 roof.grossArea = 6000.0          # field is grossArea, not area
-roof.cavityRValue = 38.0
-roof.orientation = OrientationOptions.UNSPECIFIED_ORIENTATION
+roof.continuousRValue = 38.0
 project = env_ops.add_roof_to_project(project, area_key, roof)
 ```
 

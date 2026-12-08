@@ -43,7 +43,7 @@ DEFAULT_WATER_HEATER: ServiceWaterHeatingSystem = ServiceWaterHeatingSystem(
     circulationPump=False,
     heatTraceTapeInstalled=False,
     poolSystem=False,
-    # Only applies when poolSystem is true; submitted projects leave it null.
+    # Only applies when poolSystem is true; leave it unset otherwise.
     heatPumpPoolHeater=None,
     combinedSystem=False,
     inputRating=75.0,  # kBtu/h for gas or oil, kW for electric
@@ -141,10 +141,8 @@ DEFAULT_FAN: Fan = Fan(
 )
 
 
-# designCredit that COMcheck Web sets for each pressure drop credit type.
-# For these types the value
-# is fixed: the engine applies it and the UI doesn't let users change it.
-# add_pressure_drop_credit_to_fan_system fills it in, as the UI does.
+# designCredit for the pressure drop credit types whose value is fixed: the
+# engine applies it, and add_pressure_drop_credit_to_fan_system fills it in.
 FIXED_PRESSURE_DROP_DESIGN_CREDITS: dict[PressureDropTypeOptions, float] = {
     PressureDropTypeOptions.FULLY_DUCTED_RETURN_ANDOR_EXHAUST_AIR_SYSTEMS: 0.5,
     PressureDropTypeOptions.FULLY_DUCTED_RETURN_ANDOR_EXHAUST_AIR_SYSTEMS_IN_LABORATORIES_OR_VIVARIUM_SYSTEMS: 2.15,
@@ -159,7 +157,7 @@ FIXED_PRESSURE_DROP_DESIGN_CREDITS: dict[PressureDropTypeOptions, float] = {
 }
 
 # Pressure drop credit types whose designCredit the user enters (the device's
-# pressure drop). The UI starts them at 0.0; the credit is 0 until it's set.
+# pressure drop). They start at 0.0; the credit is 0 until it's set.
 VARIABLE_PRESSURE_DROP_CREDIT_TYPES: frozenset[PressureDropTypeOptions] = frozenset({
     PressureDropTypeOptions.EXHAUST_FILTERS_SCRUBBERS_OR_OTHER_EXHAUST_TREATMENT,
     PressureDropTypeOptions.PARTICULATE_FILTRATION_CREDIT_MERV_16_AND_GREATER_AND_ELECTRONICALLY_ENHANCED_FILTERS,

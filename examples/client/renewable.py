@@ -17,8 +17,10 @@ from comcheck_api.project_operations import (
 )
 from comcheck_api.types.core_types import (
     EnergyCodeOptions,
+    FloorTypeOptions,
     RenewableSystemCapacityUnitOptions,
     RenewableSystemTypeOptions,
+    RoofTypeOptions,
 )
 
 # Initialize client
@@ -38,11 +40,20 @@ project = project_building_area_operations.add_building_area_to_project(
 )
 building_area_key = str(project.lighting.wholeBldgUse[0].key)
 
+# The envelope templates start blank; the roof area is what
+# area_for_renewable uses for roofAreaForRenewable.
+roof = get_default_roof_template()
+roof.roofType = RoofTypeOptions.ABOVE_DECK_ROOF
+roof.grossArea = 10000.0  # sq ft
+roof.continuousRValue = 30.0
 project = project_envelope_operations.add_roof_to_project(
-    project, building_area_key, get_default_roof_template()
+    project, building_area_key, roof
 )
+floor = get_default_floor_template()
+floor.floorType = FloorTypeOptions.UNHEATED_SLAB_ON_GRADE
+floor.grossArea = 400.0  # slab perimeter in ft
 project = project_envelope_operations.add_floor_to_project(
-    project, building_area_key, get_default_floor_template()
+    project, building_area_key, floor
 )
 project = rn_ops.update_renewable_in_project(project, {"numberOfFloors": 3})
 

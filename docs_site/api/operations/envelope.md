@@ -59,25 +59,52 @@ from comcheck_api import project_envelope_operations as env_ops
 
 ## Adding roofs, walls, and floors
 
+The templates start blank: no area, no insulation and no U-factor. Each has
+an assembly type (for example `WOOD_FRAME_16_AG_WALL` and `ABOVE_DECK_ROOF`);
+change it to the project's. Set the type, area and
+R-values, then let `client.update_uvalues(project)` calculate the U-factors.
+It raises a `ValueError` for a wall, roof or floor with no type, a
+below-grade wall with a `wallHeight` of 0, and a slab-on-grade floor with no
+`insulationPosition`. See
+[Project Defaults](../defaults.md#envelope) for the starting values.
+
 ```python
 from comcheck_api.defaults import (
     get_default_roof_template,
     get_default_ag_wall_template,
     get_default_floor_template,
 )
+from comcheck_api.types import (
+    FloorTypeOptions,
+    OrientationOptions,
+    RoofTypeOptions,
+    WallTypeOptions,
+)
 
 area_key = project.lighting.wholeBldgUse[0].key
 
 roof = get_default_roof_template()
 roof.assemblyType = "Roof:Main Roof"
+roof.roofType = RoofTypeOptions.ABOVE_DECK_ROOF
+roof.grossArea = 10000.0  # ft2
+roof.continuousRValue = 30.0
 project = env_ops.add_roof_to_project(project, area_key, roof)
 
 wall = get_default_ag_wall_template()
 wall.assemblyType = "AgWall:North Wall"
+wall.wallType = WallTypeOptions.METAL_FRAME_16_AG_WALL
+wall.orientation = OrientationOptions.NORTH
+wall.grossArea = 2400.0  # ft2, including windows and doors
+wall.cavityRValue = 13.0
+wall.continuousRValue = 7.5
 project = env_ops.add_ag_wall_to_project(project, area_key, wall)
 
 floor = get_default_floor_template()
+floor.floorType = FloorTypeOptions.UNHEATED_SLAB_ON_GRADE
+floor.grossArea = 400.0  # slab perimeter in ft
 project = env_ops.add_floor_to_project(project, area_key, floor)
+
+project = client.update_uvalues(project)
 ```
 
 `add_bg_wall_to_project` works the same way with
@@ -93,6 +120,7 @@ from comcheck_api.defaults import (
     get_default_door_template,
     get_default_skylight_template,
 )
+from comcheck_api.types import FenestrationFrameTypeOptions, OrientationOptions
 
 north_wall = next(
     w for w in project.envelope.agWall if w.assemblyType == "AgWall:North Wall"
@@ -103,6 +131,12 @@ main_roof = next(
 
 window = get_default_window_template()
 window.assemblyType = "Window:North Window"
+window.frameType = FenestrationFrameTypeOptions.METAL_W_THERMAL_BREAK
+window.orientation = OrientationOptions.NORTH
+window.grossArea = 480.0  # ft2
+window.propUValue = 0.36  # the product's rated values
+window.propShgc = 0.36
+window.propVt = 0.5
 project = env_ops.add_window_to_project(project, area_key, window, wall=north_wall)
 
 door = get_default_door_template()

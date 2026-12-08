@@ -39,8 +39,7 @@ project = get_default_project_template()
 project.control.code = EnergyCodeOptions.CEZ_IECC2024
 energy_code = str(project.control.code)
 
-# The templates hold COMcheck Web's Add-dialog starting values (types unknown,
-# numbers 0). Each example sets the type fields first, then the fields that
+# The templates hold starting values (types unknown, numbers 0). Each example sets the type fields first, then the fields that
 # depend on them, then sizes. The required efficiencies the API returns come
 # with their units.
 

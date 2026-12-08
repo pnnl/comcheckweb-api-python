@@ -11,9 +11,9 @@ from comcheck_api.types.core_types import (
 DEFAULT_INTERIOR_SPACE_AREA: ActivityUse = ActivityUse(
     key="__unset__",  # key is a placeholder — callers must set it to the parent WholeBldgUse.key
     areaDescription="Space 1",  # identifier for the ActivityUse within its parent WholeBldgUse
-    # The website's first space type; choose the space's actual type.
+    # A placeholder; choose the space's actual type.
     activityType=ActivityTypeOptions.ACTIVITY_BANK_ACTIVITY,
-    floorArea=0.0,  # ft2, must be set (the website requires at least 1)
+    floorArea=0.0,  # ft2, must be set (at least 1)
     ceilingHeight=0.0,  # ft, only used by codes that ask for it; 0 otherwise
     # powerDensity and internalLoad come from activityType and are left unset.
     interiorLightingSpace=InteriorLightingSpace(
