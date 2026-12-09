@@ -494,9 +494,11 @@ def update_fan_in_fan_system(
 ) -> ComBuilding:
     """Update an existing fan in a fan system.
 
-    Changing ``designBrakeHp`` or ``brakeHp`` clears ``maxNameplateHp`` so a
-    stale value isn't kept, unless the updates set ``maxNameplateHp`` too;
-    recalculate it with :meth:`~comcheck_api.client.COMcheckClient.update_fan_maximum_allowable_hp`.
+    ``brakeHp`` and ``maxNameplateHp`` are calculated by
+    :meth:`~comcheck_api.client.COMcheckClient.update_fan_maximum_allowable_hp`
+    (brake HP fan systems only), so they don't need to be entered. Changing
+    ``designBrakeHp`` resets ``brakeHp`` to 0, and changing either clears
+    ``maxNameplateHp`` unless the updates set it. Recalculate both afterwards.
     Engine-calculated fan fields can be updated: compliance recalculates them.
 
     Args:
@@ -525,17 +527,17 @@ def update_fan_in_fan_system(
     )
 
     hp_fields = ("designBrakeHp", "brakeHp")
-    if (
-        current_fan is not None
-        and any(field in updates for field in hp_fields)
-        and "maxNameplateHp" not in updates
-    ):
+    if current_fan is not None and any(field in updates for field in hp_fields):
         before = current_fan.model_dump(mode="json")
         updated_fan = _find_by_description(
             fan_system.fan, updates.get("description", fan_description)
         )
         after = updated_fan.model_dump(mode="json")
-        if any(after.get(field) != before.get(field) for field in hp_fields):
+        changed = {field for field in hp_fields if after.get(field) != before.get(field)}
+        if "designBrakeHp" in changed:
+            # brakeHp was calculated from the old designBrakeHp.
+            updated_fan.brakeHp = 0.0
+        if changed and "maxNameplateHp" not in updates:
             updated_fan.maxNameplateHp = MISSING
 
     return updated_project

@@ -480,6 +480,48 @@ def test_update_fan_brake_hp_clears_max_nameplate_hp(project: ComBuilding):
     assert fan.maxNameplateHp is MISSING
 
 
+def test_update_fan_design_brake_hp_resets_brake_hp(project: ComBuilding):
+    """brakeHp was calculated from the old designBrakeHp, so it goes back to 0.
+
+    Otherwise lowering designBrakeHp would keep the old, larger brakeHp.
+    """
+    proj = _with_sized_fan(project)
+    proj.hvac.fanSystem[0].fan[0].designBrakeHp = 10.0
+    proj.hvac.fanSystem[0].fan[0].brakeHp = 10.0  # as written back by the client
+
+    result = mech_ops.update_fan_in_fan_system(proj, "FS", "Fan 1", {"designBrakeHp": 5.0})
+
+    fan = result.hvac.fanSystem[0].fan[0]
+    assert fan.designBrakeHp == 5.0
+    assert fan.brakeHp == 0.0
+    assert fan.maxNameplateHp is MISSING
+    assert proj.hvac.fanSystem[0].fan[0].brakeHp == 10.0
+
+
+def test_update_full_fan_with_new_design_brake_hp_resets_brake_hp(project: ComBuilding):
+    """A full Fan carries the old brakeHp; it's reset since designBrakeHp changed."""
+    proj = _with_sized_fan(project)
+    fan = proj.hvac.fanSystem[0].fan[0].model_copy(deep=True)
+    fan.designBrakeHp = 10.0
+
+    result = mech_ops.update_fan_in_fan_system(proj, "FS", "Fan 1", fan)
+
+    assert result.hvac.fanSystem[0].fan[0].brakeHp == 0.0
+
+
+def test_update_fan_design_brake_hp_resets_given_brake_hp(project: ComBuilding):
+    """brakeHp is calculated, so a value given with a new designBrakeHp is reset too."""
+    proj = _with_sized_fan(project)
+
+    result = mech_ops.update_fan_in_fan_system(
+        proj, "FS", "Fan 1", {"designBrakeHp": 10.0, "brakeHp": 12.0}
+    )
+
+    fan = result.hvac.fanSystem[0].fan[0]
+    assert fan.brakeHp == 0.0
+    assert fan.maxNameplateHp is MISSING
+
+
 @pytest.mark.parametrize(
     "updates",
     [

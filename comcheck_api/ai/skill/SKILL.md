@@ -613,8 +613,9 @@ project = client.update_fan_maximum_allowable_hp(project, "Supply Fan 1")   # fa
   `"NATURAL_GAS"` fail validation before any request is sent.
 - `update_fan_maximum_allowable_hp` only applies to fan systems whose
   `complyMethod` is `FAN_SYSTEM_MOTOR_BRAKE_HP`; for any other method it
-  warns and changes nothing. It sets each fan's `brakeHp` (the larger of
-  `brakeHp` and `designBrakeHp`) and `maxNameplateHp`. Fans without a
+  warns and changes nothing. It calculates each fan's `brakeHp` (maximum
+  BHP) and `maxNameplateHp` from `designBrakeHp` (BHP at system design
+  conditions); neither needs to be entered. Fans without a
   `designBrakeHp` above 0 are skipped. Call it before checking a brake HP fan
   system's compliance: compliance fails until `brakeHp` is set.
 - `update_fan_pressure_drop_credits` skips credits whose `type` is unset or

@@ -128,13 +128,13 @@ DEFAULT_FAN: Fan = Fan(
     volume=0.0,  # cfm
     # Inputs: nameplateHp (the motor's rated HP) and, for the brake HP method,
     # designBrakeHp (the fan's bhp at design conditions).
-    # For the brake HP method, client.update_fan_maximum_allowable_hp sets
-    # brakeHp (maximum bhp, at least designBrakeHp) and maxNameplateHp
-    # (largest motor allowed). Leave brakeHp at 0 to use designBrakeHp; it
-    # stays 0 rather than None because the backend rejects a saved null for
-    # it. maxNameplateHp may be left out.
+    # For the brake HP method, client.update_fan_maximum_allowable_hp
+    # calculates brakeHp (maximum bhp) and maxNameplateHp (largest motor
+    # allowed); neither needs to be entered. Leave brakeHp at 0; it stays 0
+    # rather than None because the backend rejects a saved null for it.
+    # maxNameplateHp may be left out.
     designBrakeHp=0.0,  # HP
-    brakeHp=0.0,  # HP, set by client.update_fan_maximum_allowable_hp
+    brakeHp=0.0,  # HP, calculated by client.update_fan_maximum_allowable_hp
     nameplateHp=0.0,  # HP
     fanEfficiency=0.0,  # FEI (FEG in older codes)
     totalFanEfficiency=0.0,  # %

@@ -433,7 +433,8 @@ def test_calculate_fan_maximum_allowable_hp(requests):
     assert json.loads(request.content) == {"designBrakeHp": 5.0, "brakeHp": 0.0}
 
 
-def test_calculate_fan_maximum_allowable_hp_sends_brake_hp(requests):
+def test_calculate_fan_maximum_allowable_hp_ignores_stored_brake_hp(requests):
+    """brakeHp is calculated, not an input, so a stored value is sent as 0."""
     client = _make_client(_ok(requests, {"maxNameplateHp": 7.5, "brakeHp": 5.0}))
 
     client.calculate_fan_maximum_allowable_hp(
@@ -441,7 +442,7 @@ def test_calculate_fan_maximum_allowable_hp_sends_brake_hp(requests):
     )
 
     (request,) = requests
-    assert json.loads(request.content) == {"designBrakeHp": 5.0, "brakeHp": 4.0}
+    assert json.loads(request.content) == {"designBrakeHp": 5.0, "brakeHp": 0.0}
 
 
 def test_calculate_fan_maximum_allowable_hp_requires_design_brake_hp(requests):
@@ -556,20 +557,20 @@ def test_update_fan_maximum_allowable_hp(requests, project):
     assert dumped["brakeHp"] == 5.0
 
 
-def test_update_fan_maximum_allowable_hp_sends_brake_hp(requests, project):
-    """The fan's brakeHp is sent, and replaced by the value the API returns."""
-    client = _make_client(_ok(requests, {"maxNameplateHp": 10.0, "brakeHp": 6.0}))
+def test_update_fan_maximum_allowable_hp_ignores_stored_brake_hp(requests, project):
+    """A stored brakeHp isn't sent; it's replaced by the value the API returns."""
+    client = _make_client(_ok(requests, {"maxNameplateHp": 7.5, "brakeHp": 5.0}))
     project = _fan_project(
-        project, [Fan(description="Fan 1", designBrakeHp=5.0, brakeHp=6.0)]
+        project, [Fan(description="Fan 1", designBrakeHp=5.0, brakeHp=10.0)]
     )
 
     client.update_fan_maximum_allowable_hp(project, "Test Fan System")
 
     fan = project.hvac.fanSystem[0].fan[0]
-    assert fan.maxNameplateHp == 10.0
-    assert fan.brakeHp == 6.0
+    assert fan.maxNameplateHp == 7.5
+    assert fan.brakeHp == 5.0
     (request,) = requests
-    assert json.loads(request.content) == {"designBrakeHp": 5.0, "brakeHp": 6.0}
+    assert json.loads(request.content) == {"designBrakeHp": 5.0, "brakeHp": 0.0}
 
 
 def test_update_fan_maximum_allowable_hp_skips_nameplate_method(requests, project):

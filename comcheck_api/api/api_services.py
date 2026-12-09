@@ -687,8 +687,8 @@ class COMCheckApiService:
 
         Returns:
             API response data as dictionary. ``data`` holds ``brakeHp`` (the
-            larger of the two inputs) and ``maxNameplateHp`` (the largest
-            motor allowed for it).
+            maximum BHP) and ``maxNameplateHp`` (the largest motor allowed
+            for it).
 
         Raises:
             COMCheckHTTPError: If the API returns an error status

@@ -642,21 +642,20 @@ class COMcheckClient:
     def _fan_maximum_allowable_hp_data(self, fan: Fan, energy_code: str) -> Dict[str, Any]:
         """Call the maximum-allowable-hp endpoint and return its ``data``.
 
-        The endpoint only accepts ``designBrakeHp`` and ``brakeHp`` and fails
-        with a server error when ``brakeHp`` is absent, so only those two
-        fields are sent and a missing ``brakeHp`` is sent as ``0``. The
-        response's ``brakeHp`` is the larger of the two inputs, and
-        ``maxNameplateHp`` is the largest motor allowed for it.
+        The endpoint takes ``designBrakeHp`` (BHP at system design
+        conditions) and fails with a server error when ``brakeHp`` is absent.
+        ``brakeHp`` is calculated, not an input, so it's always sent as ``0``
+        and a stored value doesn't change the result. The response holds
+        ``brakeHp`` (the maximum BHP) and ``maxNameplateHp`` (the largest
+        motor allowed for it).
         """
         design_brake_hp = getattr(fan, "designBrakeHp", None)
         if design_brake_hp is None or design_brake_hp is MISSING:
             raise ValueError(
                 f"Fan '{fan.description}' needs designBrakeHp to calculate maximum allowable HP"
             )
-        brake_hp = getattr(fan, "brakeHp", None)
-        if brake_hp is None or brake_hp is MISSING:
-            brake_hp = 0.0
-        fan_data = {"designBrakeHp": design_brake_hp, "brakeHp": brake_hp}
+        # brakeHp is calculated, not an input, so the stored value isn't sent.
+        fan_data = {"designBrakeHp": design_brake_hp, "brakeHp": 0.0}
         result = self._service.fan_maximum_allowable_hp(fan_data, energy_code)
         data = result.get("data") or {}
         for field in ("maxNameplateHp", "brakeHp"):
@@ -669,9 +668,8 @@ class COMcheckClient:
     ) -> float:
         """Calculate the maximum motor nameplate horsepower for a fan.
 
-        Only ``designBrakeHp`` and ``brakeHp`` are sent; ``brakeHp`` defaults
-        to ``0`` when unset. The motor size is based on the larger of the two.
-        To also get the brake HP the engine uses, call
+        Only ``designBrakeHp`` is used (``brakeHp`` is sent as ``0``). To also
+        get the calculated ``brakeHp``, call
         :meth:`update_fan_maximum_allowable_hp`.
 
         Args:
@@ -793,12 +791,10 @@ class COMcheckClient:
         and the project is returned unchanged, without calling the API.
 
         For each fan in the fan system with a ``designBrakeHp`` above 0, sends
-        ``designBrakeHp`` and ``brakeHp`` to the maximum-allowable-hp endpoint
-        and writes both returned values back onto the fan:
+        ``designBrakeHp`` to the maximum-allowable-hp endpoint and writes both returned values back onto the fan:
 
-        - ``brakeHp``: the larger of the fan's ``brakeHp`` and
-          ``designBrakeHp``. Set ``brakeHp`` yourself only to use a value above
-          the design brake HP; otherwise it becomes ``designBrakeHp``.
+        - ``brakeHp``: the maximum BHP, calculated from ``designBrakeHp``. It
+          doesn't need to be entered, and a stored value isn't sent.
         - ``maxNameplateHp``: the largest motor nameplate HP allowed for that
           brake HP.
 

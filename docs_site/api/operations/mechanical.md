@@ -39,15 +39,17 @@ from comcheck_api import project_mechanical_operations as mech_ops
       Compliance uses the nameplate HP; `brakeHp` and `maxNameplateHp` aren't
       used.
     - `FAN_SYSTEM_MOTOR_BRAKE_HP` — enter `nameplateHp` and `designBrakeHp`
-      on each fan, then call `client.update_fan_maximum_allowable_hp` to set
-      `brakeHp` (the fan's maximum brake HP, shown as "max. BHP" in the
-      report) and `maxNameplateHp` (see
+      on each fan, then call `client.update_fan_maximum_allowable_hp` to
+      calculate `brakeHp` (the fan's maximum brake HP, shown as "max. BHP" in
+      the report) and `maxNameplateHp` (see
       [Brake HP and maximum nameplate HP](#brake-hp-and-maximum-nameplate-hp)).
       Compliance uses the design brake HP and checks the motor nameplate HP
-      against `brakeHp`, so it fails until `brakeHp` is set. Only this method
-      supports pressure drop credits.
+      against `brakeHp`, so it fails until `brakeHp` is calculated. Only this
+      method supports pressure drop credits.
 
-    `maxNameplateHp` on fans is calculated by the engine, not entered.
+    `brakeHp` and `maxNameplateHp` are calculated, so you don't need to enter
+    them. They're only used, and only shown in COMcheck, for the brake HP
+    method.
 - **Pressure drop credits only count when `hasPressureDropCredits` is set.**
   Set `FanSystem.hasPressureDropCredits` to `True`
   on a `FAN_SYSTEM_MOTOR_BRAKE_HP` fan system; otherwise its credits are
@@ -60,9 +62,9 @@ from comcheck_api import project_mechanical_operations as mech_ops
   `maxNameplateHp` on fans is the exception: `update_fan_in_fan_system`
   accepts it, since compliance recalculates it anyway.
 - **Changing an input clears the value calculated from it.** Changing a fan's
-  `designBrakeHp` or `brakeHp` clears its `maxNameplateHp`, and changing a pressure drop
-  credit's inputs clears its `pressureDropCredit`. Re-run the matching
-  write-back method afterwards.
+  `designBrakeHp` resets its `brakeHp` to 0 and clears its `maxNameplateHp`,
+  and changing a pressure drop credit's inputs clears its
+  `pressureDropCredit`. Re-run the matching write-back method afterwards.
 
 !!! warning "Mechanical requirements"
     Mechanical requirements (`requirementAnswer` on HVAC systems, fan systems,
@@ -142,14 +144,22 @@ fan.description = "Fan 1"
 project = mech_ops.add_fan_to_fan_system(project, "Supply Fan 1", fan)
 ```
 
-Changing `designBrakeHp` or `brakeHp` clears `maxNameplateHp`, so the old
-value isn't kept (unless the same update also sets `maxNameplateHp`).
-Recalculate it with `client.update_fan_maximum_allowable_hp` (see
+For a brake HP fan system, changing `designBrakeHp` resets `brakeHp` to 0
+and clears `maxNameplateHp`, so the old values aren't kept. Recalculate them
+with `client.update_fan_maximum_allowable_hp` (see
 [Brake HP and maximum nameplate HP](#brake-hp-and-maximum-nameplate-hp)):
 
 ```python
+from comcheck_api.types import FanSystemComplianceMethodOptions
+
+# The template uses the nameplate HP method; brake HP needs the other one.
+project = mech_ops.update_fan_system_in_project(
+    project,
+    "Supply Fan 1",
+    {"complyMethod": FanSystemComplianceMethodOptions.FAN_SYSTEM_MOTOR_BRAKE_HP},
+)
 project = mech_ops.update_fan_in_fan_system(
-    project, "Supply Fan 1", "Fan 1", {"designBrakeHp": 10.0}
+    project, "Supply Fan 1", "Fan 1", {"nameplateHp": 15.0, "designBrakeHp": 10.0}
 )
 project = client.update_fan_maximum_allowable_hp(project, "Supply Fan 1")
 ```
@@ -312,9 +322,10 @@ print(efficiency["Rooftop Unit 1"].minCoolingEfficiency)
 `brakeHp` and `maxNameplateHp` apply to `FAN_SYSTEM_MOTOR_BRAKE_HP` fan
 systems. The `maximum-allowable-hp` endpoint returns both:
 
-- `brakeHp` — the larger of the fan's `brakeHp` and `designBrakeHp`. Leave
-  `brakeHp` at 0 to use the design brake HP; enter it only to use a higher
-  maximum brake HP.
+- `brakeHp` — the fan's maximum BHP, calculated from `designBrakeHp` (BHP
+  at system design conditions). They're different fields: you enter
+  `designBrakeHp`, and `brakeHp` is calculated, so leave it at 0 (the
+  template's value).
 - `maxNameplateHp` — the largest motor allowed for that brake HP: about 1.5×
   below 6 bhp and 1.3× at 6 bhp or more, rounded up to the next standard
   motor size (e.g. 3.1 → 5, 13.4 → 20).
@@ -328,15 +339,17 @@ The client methods:
 - `calculate_fan_maximum_allowable_hp(fan, energy_code)` returns only
   `maxNameplateHp` and doesn't change the fan.
 
-Both send only the fan's `designBrakeHp` and `brakeHp`, the endpoint's only
-inputs. `designBrakeHp` must be set (otherwise a `ValueError` is raised);
-`brakeHp` is sent as `0` when unset.
+Both send only the fan's `designBrakeHp`; `brakeHp` is always sent as `0`,
+so a stored value doesn't change the result. `designBrakeHp` must be set
+(otherwise a `ValueError` is raised).
 
 ```python
-fan = project.hvac.fanSystem[0].fan[0]
-fan.nameplateHp = 5.0
-fan.designBrakeHp = 3.5
+# "Supply Fan 1" uses FAN_SYSTEM_MOTOR_BRAKE_HP (see above).
+project = mech_ops.update_fan_in_fan_system(
+    project, "Supply Fan 1", "Fan 1", {"nameplateHp": 5.0, "designBrakeHp": 3.5}
+)
 project = client.update_fan_maximum_allowable_hp(project, "Supply Fan 1")
+fan = project.hvac.fanSystem[0].fan[0]
 fan.brakeHp         # 3.5
 fan.maxNameplateHp  # 7.5
 ```
