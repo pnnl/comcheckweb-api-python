@@ -62,3 +62,6 @@ site/
 # Build artifacts
 dist/
 reports/
+
+# Request bodies written by the live client tests
+tests/test_data/payloads/
