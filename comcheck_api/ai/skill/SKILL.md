@@ -622,7 +622,7 @@ project = client.update_fan_maximum_allowable_hp(project, "Supply Fan 1")   # fa
   `PRESSURE_DROP_CREDIT_TYPE_UNSPECIFIED`.
 
 **Mechanical requirements**: not supported by this package. `requirementAnswer`
-on HVAC systems, fan systems, plants, and water heaters can't be set through the
+on HVAC systems, plants, and water heaters can't be set through the
 update operations. Tell the user to save the project and fill out the mechanical
 requirements on [COMcheck Web](https://comcheck.energycode.pnl.gov/). Don't try
 to work around this.

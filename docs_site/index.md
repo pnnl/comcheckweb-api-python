@@ -17,7 +17,7 @@ This package is under active development. Here is the current support status for
 | Credits | Supported |
 | Renewable Energy | Supported |
 
-Mechanical requirements (`requirementAnswer` on HVAC systems, fan systems, plants, and water heaters) are not supported by this package. Save the project, then open it on [COMcheck Web](https://comcheck.energycode.pnl.gov/) to fill them out.
+Mechanical requirements (`requirementAnswer` on HVAC systems, plants, and water heaters) are not supported by this package. Save the project, then open it on [COMcheck Web](https://comcheck.energycode.pnl.gov/) to fill them out.
 
 ## Features
 

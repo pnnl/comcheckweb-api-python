@@ -955,3 +955,11 @@ def test_keys_report_unset_fields_as_none(project: ComBuilding):
     assert keys == [
         {"description": "Boiler Plant", "plantType": None, "systemType": None, "quantity": None}
     ]
+
+
+def test_update_fan_system_rejects_requirement_answer(project: ComBuilding):
+    """Fan systems have no requirementAnswer field, so it's an invalid update."""
+    proj = mech_ops.add_fan_system_to_project(_fresh(project), FanSystem(description="FS"))
+
+    with pytest.raises(ValueError, match="Invalid fields in updates"):
+        mech_ops.update_fan_system_in_project(proj, "FS", {"requirementAnswer": "x"})

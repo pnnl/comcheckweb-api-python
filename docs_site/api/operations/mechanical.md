@@ -55,9 +55,9 @@ from comcheck_api import project_mechanical_operations as mech_ops
   on a `FAN_SYSTEM_MOTOR_BRAKE_HP` fan system; otherwise its credits are
   ignored.
 - **Engine-calculated fields are read-only.** Update operations reject
-  `requirementAnswer` on all components, `complies` and `complianceMessage`
-  on fan systems, and `pressureDropCredit` on pressure drop credits. Fill
-  them in with the
+  `requirementAnswer` on HVAC systems, plants, and water heaters;
+  `complies` and `complianceMessage` on fan systems; and
+  `pressureDropCredit` on pressure drop credits. Fill them in with the
   [client write-back methods](#writing-results-back-to-the-project).
   `maxNameplateHp` on fans is the exception: `update_fan_in_fan_system`
   accepts it, since compliance recalculates it anyway.
@@ -67,8 +67,8 @@ from comcheck_api import project_mechanical_operations as mech_ops
   `pressureDropCredit`. Re-run the matching write-back method afterwards.
 
 !!! warning "Mechanical requirements"
-    Mechanical requirements (`requirementAnswer` on HVAC systems, fan systems,
-    plants, and water heaters) are not supported by this package. Save the project,
+    Mechanical requirements (`requirementAnswer` on HVAC systems, plants, and
+    water heaters) are not supported by this package. Save the project,
     then open it on [COMcheck Web](https://comcheck.energycode.pnl.gov/) to fill
     them out.
 

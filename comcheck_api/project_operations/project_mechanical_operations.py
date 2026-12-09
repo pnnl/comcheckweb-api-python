@@ -23,9 +23,8 @@ this link by description; callers never handle the UUID directly.
 
 Mechanical requirements
 -----------------------
-Mechanical requirements (``requirementAnswer`` on HVAC systems, fan systems,
-plants, and water heaters) are not supported by this package. Save the project,
-then open it on COMcheck Web (https://comcheck.energycode.pnl.gov/) to fill
+Mechanical requirements (``requirementAnswer`` on HVAC systems, plants, and
+water heaters) are not supported by this package. Save the project, then open it on COMcheck Web (https://comcheck.energycode.pnl.gov/) to fill
 them out.
 
 Energy codes
@@ -339,8 +338,8 @@ def update_fan_system_in_project(
 ) -> ComBuilding:
     """Update an existing fan system.
 
-    Engine-calculated fields (``complies``, ``complianceMessage``, ``requirementAnswer``)
-    and identity fields (``fanSystemKey``) are rejected.
+    Engine-calculated fields (``complies``, ``complianceMessage``) and identity
+    fields (``fanSystemKey``) are rejected.
 
     Args:
         project: The project to modify.
@@ -361,9 +360,7 @@ def update_fan_system_in_project(
     _reject_changed_fields(
         current,
         updates,
-        _ENGINE_CALCULATED_FAN_SYSTEM_FIELDS
-        | _ENGINE_CALCULATED_MECHANICAL_FIELDS
-        | _FAN_SYSTEM_IDENTITY_FIELDS,
+        _ENGINE_CALCULATED_FAN_SYSTEM_FIELDS | _FAN_SYSTEM_IDENTITY_FIELDS,
         "update_fan_system_in_project",
         hint="Use assign_fan_system_to_hvac_system for linking.",
     )

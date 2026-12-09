@@ -220,8 +220,8 @@ Mechanical operations manage HVAC systems, fan systems, HVAC plants, and service
 water heating. The `hvac` singleton can be `MISSING` and is created automatically
 on add. `swhSystem[]` is a top-level list (not under `hvac`).
 
-Mechanical requirements (`requirementAnswer` on HVAC systems, fan systems,
-plants, and water heaters) are not supported by this package. Save the project,
+Mechanical requirements (`requirementAnswer` on HVAC systems, plants, and
+water heaters) are not supported by this package. Save the project,
 then open it on [COMcheck Web](https://comcheck.energycode.pnl.gov/) to fill
 them out.
 
@@ -235,7 +235,7 @@ them out.
 | `get_hvac_system_keys_from_project(project)` | List `[{description, systemType, quantity, fanSystemKey, fanSystemDescription}, …]` for the project. |
 | **Fan systems** (`hvac.fanSystem[]`) | |
 | `add_fan_system_to_project(project, new_fan_system)` | Add a `FanSystem`. The library sets a new UUID on `fanSystemKey` if it's empty or already used. |
-| `update_fan_system_in_project(project, fan_system_description, updates)` | Update a `FanSystem` by its `description`. Raises `ValueError` for engine-calculated fields (`complies`, `complianceMessage`, `requirementAnswer`) or `fanSystemKey` changes. |
+| `update_fan_system_in_project(project, fan_system_description, updates)` | Update a `FanSystem` by its `description`. Raises `ValueError` for engine-calculated fields (`complies`, `complianceMessage`) or `fanSystemKey` changes. |
 | `remove_fan_system_from_project(project, fan_system_description)` | Remove a `FanSystem` by its `description`. Also clears `fanSystemKey` on HVAC systems that reference it. |
 | `get_fan_system_keys_from_project(project)` | List `[{description, fanSystemKey, complyMethod}, …]` for the project. |
 | **Fans** (nested in `FanSystem.fan[]`) | |
