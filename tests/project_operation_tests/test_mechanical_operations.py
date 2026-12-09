@@ -469,12 +469,65 @@ def test_update_fan_design_brake_hp_clears_after_rename(project: ComBuilding):
     assert fan.maxNameplateHp is MISSING
 
 
+def test_update_fan_brake_hp_clears_max_nameplate_hp(project: ComBuilding):
+    """maxNameplateHp is sized from brakeHp, so changing brakeHp clears it too."""
+    proj = _with_sized_fan(project)
+
+    result = mech_ops.update_fan_in_fan_system(proj, "FS", "Fan 1", {"brakeHp": 6.0})
+
+    fan = result.hvac.fanSystem[0].fan[0]
+    assert fan.brakeHp == 6.0
+    assert fan.maxNameplateHp is MISSING
+
+
+def test_update_fan_design_brake_hp_resets_brake_hp(project: ComBuilding):
+    """brakeHp was calculated from the old designBrakeHp, so it goes back to 0.
+
+    Otherwise lowering designBrakeHp would keep the old, larger brakeHp.
+    """
+    proj = _with_sized_fan(project)
+    proj.hvac.fanSystem[0].fan[0].designBrakeHp = 10.0
+    proj.hvac.fanSystem[0].fan[0].brakeHp = 10.0  # as written back by the client
+
+    result = mech_ops.update_fan_in_fan_system(proj, "FS", "Fan 1", {"designBrakeHp": 5.0})
+
+    fan = result.hvac.fanSystem[0].fan[0]
+    assert fan.designBrakeHp == 5.0
+    assert fan.brakeHp == 0.0
+    assert fan.maxNameplateHp is MISSING
+    assert proj.hvac.fanSystem[0].fan[0].brakeHp == 10.0
+
+
+def test_update_full_fan_with_new_design_brake_hp_resets_brake_hp(project: ComBuilding):
+    """A full Fan carries the old brakeHp; it's reset since designBrakeHp changed."""
+    proj = _with_sized_fan(project)
+    fan = proj.hvac.fanSystem[0].fan[0].model_copy(deep=True)
+    fan.designBrakeHp = 10.0
+
+    result = mech_ops.update_fan_in_fan_system(proj, "FS", "Fan 1", fan)
+
+    assert result.hvac.fanSystem[0].fan[0].brakeHp == 0.0
+
+
+def test_update_fan_design_brake_hp_resets_given_brake_hp(project: ComBuilding):
+    """brakeHp is calculated, so a value given with a new designBrakeHp is reset too."""
+    proj = _with_sized_fan(project)
+
+    result = mech_ops.update_fan_in_fan_system(
+        proj, "FS", "Fan 1", {"designBrakeHp": 10.0, "brakeHp": 12.0}
+    )
+
+    fan = result.hvac.fanSystem[0].fan[0]
+    assert fan.brakeHp == 0.0
+    assert fan.maxNameplateHp is MISSING
+
+
 @pytest.mark.parametrize(
     "updates",
     [
         {"nameplateHp": 7.5},
-        {"brakeHp": 6.0},
         {"designBrakeHp": 5.0},  # unchanged value
+        {"brakeHp": 5.0},  # unchanged value
     ],
 )
 def test_update_fan_keeps_max_nameplate_hp(project: ComBuilding, updates):
@@ -765,6 +818,42 @@ def test_add_pressure_drop_credit(project: ComBuilding):
     assert proj.hvac.fanSystem[0].pressureDropCredits is MISSING
 
 
+def test_add_pressure_drop_credit_fills_fixed_design_credit(project: ComBuilding):
+    """Fixed-value credit types get their designCredit, as COMcheck Web stores it."""
+    proj = _with_brake_hp_fan_system(project)
+
+    result = mech_ops.add_pressure_drop_credit_to_fan_system(
+        proj, "Supply Fans", FanSystemPressureDropCredits(type=MERV_9, cfm=1000)
+    )
+
+    assert result.hvac.fanSystem[0].pressureDropCredits[0].designCredit == 0.5
+
+
+def test_add_pressure_drop_credit_keeps_given_design_credit(project: ComBuilding):
+    proj = _with_brake_hp_fan_system(project)
+    credit = FanSystemPressureDropCredits(type=MERV_9, cfm=1000, designCredit=0.4)
+
+    result = mech_ops.add_pressure_drop_credit_to_fan_system(proj, "Supply Fans", credit)
+
+    assert result.hvac.fanSystem[0].pressureDropCredits[0].designCredit == 0.4
+    assert credit.designCredit == 0.4
+
+
+def test_add_pressure_drop_credit_warns_without_variable_design_credit(project: ComBuilding):
+    proj = _with_brake_hp_fan_system(project)
+
+    with pytest.warns(UserWarning, match="designCredit"):
+        result = mech_ops.add_pressure_drop_credit_to_fan_system(
+            proj,
+            "Supply Fans",
+            FanSystemPressureDropCredits(
+                type=PressureDropTypeOptions.BIOSAFETY_CABINET, cfm=1000
+            ),
+        )
+
+    assert result.hvac.fanSystem[0].pressureDropCredits[0].designCredit == 0.0
+
+
 def test_add_pressure_drop_credit_rejects_duplicate_type(project: ComBuilding):
     proj = _with_brake_hp_fan_system(project)
     proj = mech_ops.add_pressure_drop_credit_to_fan_system(
@@ -866,3 +955,11 @@ def test_keys_report_unset_fields_as_none(project: ComBuilding):
     assert keys == [
         {"description": "Boiler Plant", "plantType": None, "systemType": None, "quantity": None}
     ]
+
+
+def test_update_fan_system_rejects_requirement_answer(project: ComBuilding):
+    """Fan systems have no requirementAnswer field, so it's an invalid update."""
+    proj = mech_ops.add_fan_system_to_project(_fresh(project), FanSystem(description="FS"))
+
+    with pytest.raises(ValueError, match="Invalid fields in updates"):
+        mech_ops.update_fan_system_in_project(proj, "FS", {"requirementAnswer": "x"})

@@ -25,15 +25,23 @@ from comcheck_api import project_renewable_operations as rn_ops
   procurement.
 - **`description` must be unique** within `renewable.renewableSystem[]` and
   `renewable.offsiteRenewableProcurement[]`. It is the identifier used by
-  update and remove operations. If missing, a unique value is auto-generated
-  with the prefix `"Renewable System"` or `"Offsite Procurement"`.
+  update and remove operations. Adding or renaming to a value already in use
+  raises `ValueError`. The templates are named `"Renewable System"` and
+  `"Offsite Procurement"`, so give each item its own name; adding a template
+  twice unchanged raises. If the value is empty, a unique one is generated
+  with the same prefix.
 
 ## Energy codes
 
-Renewable requirements only apply under some energy codes (and state codes
-based on them). These operations don't check `control.code`. The COMcheck Web
-API decides whether the project's code uses renewable data, and renewable
-inputs on a project whose code doesn't use them do no harm.
+!!! warning "Renewables are only supported by some energy codes"
+    Renewable inputs are only supported by IECC 2024 (including Appendix C/F),
+    ASHRAE 90.1-2022, and any code based on them. Earlier codes don't support
+    renewables, and their renewable-capacity results aren't meaningful.
+
+These operations don't check `control.code`. The package also doesn't clear
+renewable inputs when you change the energy code. If you switch a project to a
+code that doesn't support renewables, remove its renewable systems, off-site
+procurement, and exception yourself.
 
 ## Operations
 

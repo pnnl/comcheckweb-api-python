@@ -176,7 +176,8 @@ print(result["performanceRating"])
   for the full walkthrough.
 - Wrap network calls in try/except and catch `COMCheckHTTPError`,
   `COMCheckConnectionError`, `COMCheckValidationError`,
-  `COMCheckSimulationError`, `COMCheckProjectNotFoundError`.
+  `COMCheckSimulationError`. A project ID that doesn't exist, or that the
+  user can't access, raises `COMCheckHTTPError` with status `403`.
 - The package uses `httpx`, not `requests`.
 
 ## Conventions (don't)
@@ -201,8 +202,14 @@ print(result["performanceRating"])
   `generate_report`) are also fully supported, as are the allowed-wattage
   methods (`calculate_interior_space_allowed_wattage`,
   `calculate_interior_spaces_allowed_wattage`), the renewable methods
-  (`area_for_renewable`, `renewable_capacity`), and
-  `calculate_energy_credits` / `calculate_single_energy_credit`. If asked for an
+  (`area_for_renewable`, `renewable_capacity`, `set_renewable_exception`),
+  `calculate_energy_credits` / `calculate_single_energy_credit`, and the
+  mechanical methods (`calculate_hvac_system_efficiency`,
+  `validate_hvac_system_economizer`, `calculate_plant_efficiency`,
+  `calculate_water_heater_efficiency`, `calculate_fan_pressure_drop_credit`,
+  `check_fan_system_compliance`, `calculate_fan_maximum_allowable_hp`,
+  `update_fan_system_compliance`, `update_fan_pressure_drop_credits`,
+  `update_fan_maximum_allowable_hp`). If asked for an
   unsupported mutation area, tell the user it's not implemented and
   offer building-area / envelope / lighting / mechanical / renewable / credits / simulation instead.
   `comcheck_api.list_operations()` enumerates the `building_area`,
@@ -225,7 +232,7 @@ from comcheck_api.defaults import (
     get_default_building_area_template,
     get_default_ag_wall_template,
 )
-from comcheck_api.types import OrientationOptions
+from comcheck_api.types import OrientationOptions, WallTypeOptions
 
 # 1. Add the building area (no areas exist by default).
 area = get_default_building_area_template()
@@ -235,11 +242,14 @@ project = ba_ops.add_building_area_to_project(project, area)
 # 2. Look up its key.
 area_key = ba_ops.get_building_area_keys_from_project(project)[0]["key"]
 
-# 3. Attach the wall to that area.
+# 3. Attach the wall to that area. Envelope templates start blank (the wall
+#    starts as WOOD_FRAME_16_AG_WALL, with no area, insulation or U-factor).
 wall = get_default_ag_wall_template()
 wall.description = "South wall"
+wall.wallType = WallTypeOptions.METAL_FRAME_16_AG_WALL
 wall.orientation = OrientationOptions.SOUTH   # use the enum, not "SOUTH"
 wall.grossArea = 4800.0                        # field is grossArea, not area
+wall.cavityRValue = 13.0
 project = env_ops.add_ag_wall_to_project(project, area_key, wall)
 ```
 
@@ -333,10 +343,12 @@ project = il_ops.update_fixtures_in_interior_space(
 project = il_ops.remove_interior_space_from_project(project, area_key, "Open Office")
 
 # Allowed wattage is calculated server-side via COMcheckClient, not il_ops.
-# energy_code is explicit — InteriorSpace has no control.code of its own.
-energy_code = str(project.control.code)
-result = client.calculate_interior_space_allowed_wattage(interior_space, energy_code)
+# Pass the whole project and the space's areaDescription; the energy code
+# defaults to project.control.code.
+result = client.calculate_interior_space_allowed_wattage(project, "Open Office")
 # {"spaceAllowedWattage": 560}
+results = client.calculate_interior_spaces_allowed_wattage(project)
+# {"Open Office": 560, ...} — every space, keyed by areaDescription
 ```
 
 ### Adding exterior lighting (ExteriorArea + zone type)
@@ -509,6 +521,8 @@ project = mech_ops.add_fan_system_to_project(project, fan_system)
 # 3. Add a fan to the fan system
 fan = get_default_fan_template()
 fan.description = "Fan 1"
+fan.nameplateHp = 7.5
+fan.designBrakeHp = 5.0  # brake HP method: needed for update_fan_maximum_allowable_hp
 project = mech_ops.add_fan_to_fan_system(project, "Supply Fan 1", fan)
 
 # 4. Assign the fan system to the HVAC system (by description, not UUID)
@@ -517,8 +531,8 @@ project = mech_ops.assign_fan_system_to_hvac_system(
 )
 
 # 5. Add a plant
-plant = get_default_hvac_plant_template()
-plant.description = "Chiller 1"
+plant = get_default_hvac_plant_template()  # hot water boiler, 100 kBtu/hr
+plant.description = "Boiler 1"
 project = mech_ops.add_hvac_plant_to_project(project, plant)
 
 # 6. Add a water heater (swhSystem is top-level, not under hvac)
@@ -532,8 +546,84 @@ a fan system if it's empty or already used. You cannot update `fanSystemKey`
 directly — use `assign_fan_system_to_hvac_system` or `remove_fan_system_from_project`
 (which clears `fanSystemKey` on referencing HVAC systems).
 
+### Calculating mechanical requirements (server-side)
+
+`mech_ops` only edits the project. Efficiency requirements, economizer
+checks, and fan calculations come from `COMcheckClient`. There are two kinds:
+
+- **Lookups** take a single model (or a list) plus an explicit `energy_code`
+  and return results without touching the project.
+- **Write-backs** take the project and a fan system `description`, and write
+  the calculated values onto that fan system in place.
+
+```python
+from comcheck_api.types.core_types import (
+    CondenserTypeOptions,
+    CoolingEquipmentTypeOptions,
+    FanSystemPressureDropCredits,
+    FuelTypeOptions,
+    HeatingEquipmentTypeOptions,
+    SWHFuelTypeOptions,
+    SWHSystemTypeOptions,
+)
+
+energy_code = str(project.control.code)  # required: these lookups don't read the project
+
+# HVAC efficiency — results keyed by description. Pass a list for several
+# systems in one call (descriptions must be unique).
+hvac_system = get_default_hvac_system_template()
+hvac_system.description = "Rooftop Unit 1"
+hvac_system.coolingEquipment = CoolingEquipmentTypeOptions.ROOFTOP_PACKAGE_UNIT
+hvac_system.condenser = CondenserTypeOptions.AIR_COOLED
+hvac_system.coolingEquipCapacity = 80.0      # kBtu/hr
+hvac_system.heatingEquipment = HeatingEquipmentTypeOptions.CENTRAL_FURNACE
+hvac_system.fuel = FuelTypeOptions.GAS
+hvac_system.heatingEquipCapacity = 100.0     # kBtu/hr
+eff = client.calculate_hvac_system_efficiency(hvac_system, energy_code)
+# {"Rooftop Unit 1": HVACSystemEfficiency(minHeatingEfficiency=81.0, heatingEfficiencyUnits="% Et", ...)}
+
+# Economizer check for one system — an EconomizerValidation (not keyed)
+check = client.validate_hvac_system_economizer(hvac_system, energy_code)
+# check.complies, check.coolCapLimitNoEconomizer, check.coolCapNoReqLimit
+
+# Plant and water heater efficiency — keyed by description, like HVAC.
+# Every lookup needs a non-empty description; the templates leave it blank.
+plant_eff = client.calculate_plant_efficiency(plant, energy_code)
+water_heater = get_default_water_heater_template()
+water_heater.description = "Water Heater 1"
+water_heater.swhSystemType = SWHSystemTypeOptions.STORAGE_WATER_HEATER
+water_heater.fuelType = SWHFuelTypeOptions.GAS
+swh_eff = client.calculate_water_heater_efficiency(water_heater, energy_code)
+
+# Fan calculations — lookups
+credit = FanSystemPressureDropCredits(
+    type="PARTICULATE_FILTRATION_CREDIT_MERV_9_THRU_12",
+    cfm=1000.0,  # the credit scales with airflow; it is 0 without cfm
+)
+value = client.calculate_fan_pressure_drop_credit(credit, energy_code)  # float
+max_hp = client.calculate_fan_maximum_allowable_hp(fan, energy_code)    # float; needs fan.designBrakeHp > 0
+
+# Fan calculations — write-backs onto project.hvac.fanSystem (by description)
+project = client.update_fan_system_compliance(project, "Supply Fan 1")      # complies, complianceMessage, ...
+project = client.update_fan_pressure_drop_credits(project, "Supply Fan 1")  # credit.pressureDropCredit
+project = client.update_fan_maximum_allowable_hp(project, "Supply Fan 1")   # fan.brakeHp, fan.maxNameplateHp
+```
+
+- Build the input models from the default templates and set enum fields with
+  the enum classes; the field types are strict, so made-up strings like
+  `"NATURAL_GAS"` fail validation before any request is sent.
+- `update_fan_maximum_allowable_hp` only applies to fan systems whose
+  `complyMethod` is `FAN_SYSTEM_MOTOR_BRAKE_HP`; for any other method it
+  warns and changes nothing. It calculates each fan's `brakeHp` (maximum
+  BHP) and `maxNameplateHp` from `designBrakeHp` (BHP at system design
+  conditions); neither needs to be entered. Fans without a
+  `designBrakeHp` above 0 are skipped. Call it before checking a brake HP fan
+  system's compliance: compliance fails until `brakeHp` is set.
+- `update_fan_pressure_drop_credits` skips credits whose `type` is unset or
+  `PRESSURE_DROP_CREDIT_TYPE_UNSPECIFIED`.
+
 **Mechanical requirements**: not supported by this package. `requirementAnswer`
-on HVAC systems, fan systems, plants, and water heaters can't be set through the
+on HVAC systems, plants, and water heaters can't be set through the
 update operations. Tell the user to save the project and fill out the mechanical
 requirements on [COMcheck Web](https://comcheck.energycode.pnl.gov/). Don't try
 to work around this.
@@ -623,6 +713,8 @@ print(single.proposed, single.warnings)
   supported.
 - For envelope assemblies (roof, walls, floor, windows, doors,
   skylights, thermal bridges) → read `reference/operations.md`.
+- For mechanical efficiency, economizer, and fan calculations → read the
+  "Mechanical calculations" table in `reference/operations.md`.
 - For Pydantic model field-level details → read `reference/types.md`.
 - For the simulation start/poll/fetch flow → read
   `reference/simulation.md`.

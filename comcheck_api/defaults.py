@@ -93,8 +93,19 @@ def get_default_building_area_template() -> WholeBldgUse:
 def get_default_roof_template() -> Roof:
     """Return a deep copy of the default :class:`~comcheck_api.types.core_types.Roof` template.
 
-    Defaults to an above-deck roof with 6 000 sq ft gross area and
-    R-37 continuous insulation.
+    An above-deck roof (``ABOVE_DECK_ROOF``) with nothing else entered: every
+    other field is ``None``, except ``orientation``
+    (``UNSPECIFIED_ORIENTATION``), an empty ``description`` and no skylights.
+    Set the actual roof type, ``grossArea`` and R-values, then calculate the
+    U-factor with :meth:`~comcheck_api.client.COMcheckClient.update_uvalues`.
+    Left uninsulated, the calculated U-factor is that of an uninsulated roof.
+    ``highAlbedoRoofReqType`` is ``None``, so no cool-roof requirement or
+    exemption is chosen; set it, and the solar reflectance and thermal
+    emittance it needs, for the actual roof.
+
+    ``assemblyType`` is empty, so the ``add_*_to_project`` operation
+    generates a name; set one to name it yourself (see
+    ``project_envelope_operations``).
 
     Returns:
         A new ``Roof`` instance.
@@ -105,8 +116,18 @@ def get_default_roof_template() -> Roof:
 def get_default_ag_wall_template() -> AgWall:
     """Return a deep copy of the default :class:`~comcheck_api.types.core_types.AgWall` template.
 
-    Defaults to a metal-frame 24-inch above-grade wall with 4 800 sq ft
-    gross area, R-20 cavity / R-10 continuous insulation.
+    A wood-frame wall at 16 in. on center (``WOOD_FRAME_16_AG_WALL``) with
+    nothing else entered: the orientation is
+    unspecified, and the area, R-values, ``propUValue`` and
+    ``effectiveUFactor`` are ``None``. Set the actual wall type, orientation,
+    area and R-values, then calculate the U-factors with
+    :meth:`~comcheck_api.client.COMcheckClient.update_uvalues`. For an
+    ``OTHER_AG_WALL``, enter ``propUValue`` yourself: ``update_uvalues``
+    doesn't calculate it for "other" types.
+
+    ``assemblyType`` is empty, so the ``add_*_to_project`` operation
+    generates a name; set one to name it yourself (see
+    ``project_envelope_operations``).
 
     Returns:
         A new ``AgWall`` instance.
@@ -117,8 +138,18 @@ def get_default_ag_wall_template() -> AgWall:
 def get_default_floor_template() -> Floor:
     """Return a deep copy of the default :class:`~comcheck_api.types.core_types.Floor` template.
 
-    Defaults to a heated slab-on-grade floor with 320 sq ft gross area
-    and R-15 continuous insulation.
+    An uninsulated unheated slab on grade (``UNHEATED_SLAB_ON_GRADE`` with
+    ``insulationPosition`` ``NO_INSULATION``); every other field is ``None``
+    except an unspecified orientation. A slab-on-grade floor needs an
+    ``insulationPosition``: without one the engine calculates an F-factor of
+    0, so :meth:`~comcheck_api.client.COMcheckClient.update_uvalues` raises.
+    For slab-on-grade
+    floors ``grossArea`` is the slab perimeter in ft, not an area, and
+    ``propUValue`` is an F-factor.
+
+    ``assemblyType`` is empty, so the ``add_*_to_project`` operation
+    generates a name; set one to name it yourself (see
+    ``project_envelope_operations``).
 
     Returns:
         A new ``Floor`` instance.
@@ -129,8 +160,18 @@ def get_default_floor_template() -> Floor:
 def get_default_bg_wall_template() -> BgWall:
     """Return a deep copy of the default :class:`~comcheck_api.types.core_types.BgWall` template.
 
-    Defaults to a concrete below-grade wall with 3 000 sq ft gross area,
-    R-20 cavity / R-10 continuous insulation, and wood furring.
+    A concrete basement wall (``CONCRETE_BG_WALL``) of medium-weight
+    concrete, 6 in. thick (``concreteDensity`` 95 lb/ft³,
+    ``concreteThickness`` 6 in.); every other field is ``None`` except an
+    unspecified orientation and ``grossArea``, ``wallHeight`` and
+    ``wallHeightBelowGrade``, which are 0 because the model requires numbers
+    for them. Set ``wallHeight``: with a height of 0 the engine calculates a
+    U-factor of 0, so
+    :meth:`~comcheck_api.client.COMcheckClient.update_uvalues` raises.
+
+    ``assemblyType`` is empty, so the ``add_*_to_project`` operation
+    generates a name; set one to name it yourself (see
+    ``project_envelope_operations``).
 
     Returns:
         A new ``BgWall`` instance.
@@ -141,8 +182,12 @@ def get_default_bg_wall_template() -> BgWall:
 def get_default_skylight_template() -> Skylight:
     """Return a deep copy of the default :class:`~comcheck_api.types.core_types.Skylight` template.
 
-    Defaults to a no-curb, double-pane low-E skylight with 100 sq ft
-    gross area.
+    Starts blank: no frame, glazing or curb type, 0 sq ft gross area, and no ``propUValue``, ``propShgc`` or
+    ``propVt``. Enter the product's rated values.
+
+    ``assemblyType`` is empty, so the ``add_*_to_project`` operation
+    generates a name; set one to name it yourself (see
+    ``project_envelope_operations``).
 
     Returns:
         A new ``Skylight`` instance.
@@ -153,8 +198,13 @@ def get_default_skylight_template() -> Skylight:
 def get_default_window_template() -> Window:
     """Return a deep copy of the default :class:`~comcheck_api.types.core_types.Window` template.
 
-    Defaults to a triple-pane, non-operable, metal-frame window with
-    300 sq ft gross area and NFRC performance data.
+    Starts blank: no frame or glazing type, an unspecified orientation, 0 sq ft gross area, and no
+    ``propUValue``, ``propShgc`` or ``propVt``. Enter the product's rated
+    values.
+
+    ``assemblyType`` is empty, so the ``add_*_to_project`` operation
+    generates a name; set one to name it yourself (see
+    ``project_envelope_operations``).
 
     Returns:
         A new ``Window`` instance.
@@ -165,8 +215,14 @@ def get_default_window_template() -> Window:
 def get_default_door_template() -> Door:
     """Return a deep copy of the default :class:`~comcheck_api.types.core_types.Door` template.
 
-    Defaults to a swinging, insulated metal entrance door with 23 sq ft
-    gross area.
+    An insulated metal door (``INSUL_METAL_DOOR``) with ``perfDataType``
+    ``PERF_TYPE_OTHER``. The
+    area, ``propUValue`` and every other field are ``None`` except an
+    unspecified orientation.
+
+    ``assemblyType`` is empty, so the ``add_*_to_project`` operation
+    generates a name; set one to name it yourself (see
+    ``project_envelope_operations``).
 
     Returns:
         A new ``Door`` instance.
@@ -177,8 +233,9 @@ def get_default_door_template() -> Door:
 def get_default_thermal_bridge_template() -> ThermalBridge:
     """Return a deep copy of the default :class:`~comcheck_api.types.core_types.ThermalBridge` template.
 
-    Defaults to a prescriptive linear floor-to-wall intersection thermal
-    bridge with a psi factor of 0.177 and 100 ft length.
+    Starts blank: no type,
+    category or compliance type, and no psi factor, chi factor or length. It
+    has no ``id``: the backend assigns one when the project is saved.
 
     Returns:
         A new ``ThermalBridge`` instance.
@@ -198,6 +255,12 @@ def get_default_interior_space_template() -> InteriorSpace:
     :func:`~comcheck_api.project_operations.project_interior_lighting_operations.add_interior_space_to_project`,
     which sets the key to the parent building area automatically.
 
+    These are starting values, not a finished space: set ``activityType``
+    (the template's bank activity is a placeholder, not a suggestion) and
+    ``floorArea`` (ft2, 0 here), and
+    ``ceilingHeight`` (ft) when the energy code uses it (see "Fields that
+    depend on each other" under Interior Lighting in the Project Defaults docs).
+
     Returns:
         A new :class:`~comcheck_api.types.common_types.InteriorSpace` instance.
     """
@@ -207,7 +270,9 @@ def get_default_interior_space_template() -> InteriorSpace:
 def get_default_fixture_template() -> Fixture:
     """Return a deep copy of the default :class:`~comcheck_api.types.core_types.Fixture` template.
 
-    Defaults to an LED fixture at 32 W, quantity 1, with no lighting controls.
+    Starts as ``fixtureType`` "Fixture", LED,
+    0 W, quantity 1, no lighting controls. Set ``fixtureType`` (unique within
+    the lighting space), ``fixtureWattage`` (W per fixture) and ``quantity``.
 
     Returns:
         A new ``Fixture`` instance.
@@ -223,8 +288,12 @@ def get_default_exterior_area_template() -> ExteriorArea:
     :class:`~comcheck_api.types.common_types.ExteriorArea`.  This corresponds
     to what the COMcheck web app calls an *Exterior Lighting Area*.
 
-    Defaults to a parking-area exterior lighting area with 1 000 sq ft quantity
-    and an empty :class:`~comcheck_api.types.core_types.ExteriorLightingSpace`.
+    Starts as a parking area with a ``useQuantity`` of 0 and an empty
+    :class:`~comcheck_api.types.core_types.ExteriorLightingSpace`. Set
+    ``exteriorType``, then ``useQuantity`` in that type's unit. Leave out
+    ``isTradable`` and ``quantityUnits``: the backend works them out from the
+    type (see "Fields that depend on each other" under Exterior Lighting in
+    the Project Defaults docs).
 
     Returns:
         A new :class:`~comcheck_api.types.common_types.ExteriorArea` instance.
@@ -246,7 +315,9 @@ def get_default_fixture_schedule_template() -> NoReturn:
 def get_default_renewable_system_template() -> RenewableSystem:
     """Return a deep copy of the default renewable system template.
 
-    Defaults to a Solar PV system with 0.0 capacity in Watts.
+    Starts as an unspecified type with a capacity
+    of 0.0 W. Set ``renewableSystemType`` and ``renewableSystemCapacity`` in
+    ``renewableSystemCapacityUnit`` (W unless you change the unit).
 
     Returns:
         A new :class:`~comcheck_api.types.core_types.RenewableSystem` instance.
@@ -257,7 +328,9 @@ def get_default_renewable_system_template() -> RenewableSystem:
 def get_default_offsite_renewable_procurement_template() -> OffsiteRenewableProcurement:
     """Return a deep copy of the default offsite renewable procurement template.
 
-    Defaults to an unspecified procurement type with 0.0 kWh annual energy.
+    Starts as an unspecified type with 0.0
+    kWh per year. Set ``offsiteRenewableProcurementType`` and
+    ``offsiteRenewableEnergy`` (kWh per year).
 
     Returns:
         A new :class:`~comcheck_api.types.core_types.OffsiteRenewableProcurement` instance.
@@ -270,6 +343,10 @@ def get_default_hvac_system_template() -> HVACSystem:
 
     Defaults to an unknown cooling and heating equipment with no economizer,
     single-duct distribution, and no fan system assigned.
+
+    These are starting values, not a finished system: set the type fields first, then the fields that depend
+    on them (see "Fields that depend on each other" under Mechanical in the
+    Project Defaults docs).
 
     Returns:
         A new :class:`~comcheck_api.types.core_types.HVACSystem` instance.
@@ -294,6 +371,10 @@ def get_default_fan_template() -> Fan:
 
     Defaults to an unspecified fan type with 0.0 volume and no efficiency data.
 
+    These are starting values, not a finished fan: set the type fields first, then the fields that depend
+    on them (see "Fields that depend on each other" under Mechanical in the
+    Project Defaults docs).
+
     Returns:
         A new :class:`~comcheck_api.types.core_types.Fan` instance.
     """
@@ -306,6 +387,10 @@ def get_default_hvac_plant_template() -> HVACPlant:
     Defaults to a heating plant with hot water boiler (100 kBtu/hr capacity)
     and forced draft.
 
+    These are starting values, not a finished plant: set the type fields first, then the fields that depend
+    on them (see "Fields that depend on each other" under Mechanical in the
+    Project Defaults docs).
+
     Returns:
         A new :class:`~comcheck_api.types.core_types.HVACPlant` instance.
     """
@@ -316,7 +401,12 @@ def get_default_water_heater_template() -> ServiceWaterHeatingSystem:
     """Return a deep copy of the default service water heating system template.
 
     Defaults to a storage water heater with unknown fuel type, 1 quantity,
-    0 storage capacity, and 75 kBtu/hr input rating.
+    0 storage capacity, and a 75 input rating (kBtu/h for gas or oil,
+    kW for electric).
+
+    These are starting values, not a finished water heater: set the type fields first, then the fields that depend
+    on them (see "Fields that depend on each other" under Mechanical in the
+    Project Defaults docs).
 
     Returns:
         A new :class:`~comcheck_api.types.core_types.ServiceWaterHeatingSystem` instance.

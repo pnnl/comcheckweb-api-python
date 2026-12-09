@@ -6,6 +6,7 @@ and return either Pydantic models, primitives, or raw dicts depending on the ope
 import logging
 import os
 import warnings
+from uuid import uuid4
 from typing import Any, Dict, List, Literal, Optional, Union, overload
 
 import httpx
@@ -59,10 +60,99 @@ UVALUE_ASSEMBLY_LISTS = (
 )
 
 
+# The type field each assembly needs before its U-factor can be calculated.
+UVALUE_TYPE_FIELDS = (
+    ("agWall", "wallType"),
+    ("bgWall", "wallType"),
+    ("roof", "roofType"),
+    ("floor", "floorType"),
+)
+
+
+# "Other" assembly types: the user enters the U-factor, and the u-value
+# endpoint returns 0 for them.
+USER_ENTERED_UVALUE_TYPES = frozenset(
+    {"OTHER_AG_WALL", "OTHER_BG_WALL", "OTHER_ROOF", "OTHER_FLOOR"}
+)
+
+
+def _is_unset(value: Any) -> bool:
+    """Return whether ``value`` is ``None``, ``MISSING`` or an enum's ``None`` member."""
+    return value is None or value is MISSING or getattr(value, "value", "") is None
+
+
+# Floor types whose U-factor is a slab F-factor that needs insulationPosition.
+SLAB_ON_GRADE_FLOOR_TYPES = frozenset({"HEATED_SLAB_ON_GRADE", "UNHEATED_SLAB_ON_GRADE"})
+
+
+def _enum_value(value: Any) -> Any:
+    return getattr(value, "value", value)
+
+
+def _require_uvalue_inputs(project: ComBuilding) -> None:
+    """Raise if an assembly lacks an input its calculated U-factor needs.
+
+    The u-value endpoint doesn't reject these assemblies. It returns no
+    U-factor for an assembly without a type, and a U-factor of 0 for a
+    below-grade wall with a ``wallHeight`` of 0 or a slab-on-grade floor
+    without an ``insulationPosition``. A U-factor of 0 would pass compliance.
+
+    Raises:
+        ValueError: Naming the first assembly and the missing input.
+    """
+    for list_name, type_field in UVALUE_TYPE_FIELDS:
+        for assembly in getattr(project.envelope, list_name) or []:
+            if _is_unset(getattr(assembly, type_field, None)):
+                raise ValueError(
+                    f"{list_name} '{assembly.assemblyType}' has no {type_field}; "
+                    "set it before calculating U-factors."
+                )
+    for wall in project.envelope.bgWall or []:
+        if not wall.wallHeight:
+            raise ValueError(
+                f"bgWall '{wall.assemblyType}' has a wallHeight of 0; set it "
+                "before calculating U-factors (the engine returns a U-factor "
+                "of 0 without it)."
+            )
+    for floor in project.envelope.floor or []:
+        if _enum_value(getattr(floor, "floorType", None)) in SLAB_ON_GRADE_FLOOR_TYPES and (
+            _is_unset(getattr(floor, "insulationPosition", None))
+        ):
+            raise ValueError(
+                f"floor '{floor.assemblyType}' has no insulationPosition; set it "
+                "(NO_INSULATION for an uninsulated slab) before calculating "
+                "U-factors (the engine returns an F-factor of 0 without it)."
+            )
+
+
 def _optional_float(value: Any) -> Optional[float]:
     """Convert an API numeric value to ``float``, passing ``None`` through."""
     return None if value is None else float(value)
 
+
+def _without_null_credit_inputs(credit: Dict[str, Any]) -> Dict[str, Any]:
+    """Drop ``null`` inputs from a pressure drop credit payload.
+
+    Projects saved by COMcheck Web can hold ``designCredit: null`` (and other
+    unset inputs as ``null``). The fan calculation endpoints handle a missing
+    input but fail with a server error on ``null``, so ``null`` inputs are left
+    out of the request.
+    """
+    return {key: value for key, value in credit.items() if value is not None}
+
+
+def _project_payload_with_string_id(project: ComBuilding) -> Dict[str, Any]:
+    """Serialize ``project`` for the endpoints that need a string ``id``.
+
+    The renewable and interior allowed-wattage endpoints only accept the
+    project ``id`` as a string and reject a numeric one (``Expecting
+    BigIntFromString at id``), which is what
+    :meth:`COMcheckClient.get_project` returns for saved projects.
+    """
+    project_data = project.model_dump(mode="json")
+    if isinstance(project_data.get("id"), int):
+        project_data["id"] = str(project_data["id"])
+    return project_data
 
 class COMcheckClient:
     """High-level client for the COMcheck Web API.
@@ -151,7 +241,13 @@ class COMcheckClient:
             mode: ``"python"`` returns a ``ComBuilding`` model; ``"json"`` returns a raw dict.
 
         Returns:
-            The project as a ``ComBuilding`` or dict, or ``None`` if not found.
+            The project as a ``ComBuilding`` or dict.
+
+        Raises:
+            COMCheckHTTPError: With status ``403`` if the project doesn't exist
+                or you don't have access to it (the API doesn't tell them
+                apart), or ``400`` if the project ID isn't a positive integer.
+            COMCheckConnectionError: If the API can't be reached.
         """
         resp = self._service.get_project(project_id)
         data = resp.get("data")
@@ -204,7 +300,9 @@ class COMcheckClient:
             The refreshed project after the update, in the requested format.
 
         Raises:
-            COMCheckProjectNotFoundError: If the project does not exist.
+            COMCheckHTTPError: With status ``403`` if the project doesn't exist
+                or you don't have access to it, as for :meth:`get_project`.
+            COMCheckConnectionError: If the API can't be reached.
         """
         # Get existing project
         old_project = self.get_project(project_id, mode="json")
@@ -303,12 +401,30 @@ class COMcheckClient:
         location is required because the required u-values depend on the
         climate zone.
 
+        Each ``agWall`` and ``bgWall`` needs a ``wallType``, each ``roof`` a
+        ``roofType`` and each ``floor`` a ``floorType``. Each ``bgWall`` also
+        needs a ``wallHeight`` above 0, and each slab-on-grade floor an
+        ``insulationPosition``: without them the engine calculates a U-factor
+        of 0, which would pass compliance.
+
+        Assemblies with an "other" type (``OTHER_AG_WALL``, ``OTHER_BG_WALL``,
+        ``OTHER_ROOF``, ``OTHER_FLOOR``) keep their ``propUValue`` and
+        ``effectiveUFactor``: their U-factor is entered by the user, and the
+        endpoint returns 0 for them.
+
         Args:
             project: The project whose envelope u-values should be refreshed.
 
         Returns:
             The same ``project`` instance, with u-values updated.
+
+        Raises:
+            ValueError: If an ``agWall``, ``bgWall``, ``roof`` or ``floor`` has
+                no type, a ``bgWall`` has a ``wallHeight`` of 0, or a
+                slab-on-grade floor has no ``insulationPosition``. Nothing is
+                sent to the API.
         """
+        _require_uvalue_inputs(project)
         energy_code = str(project.control.code)
         envelope = project.envelope.model_dump(mode="json")
         request_data = {"location": project.location.model_dump(mode="json")}
@@ -317,12 +433,17 @@ class COMcheckClient:
             request_data, energy_code
         )["data"]
 
+        type_fields = dict(UVALUE_TYPE_FIELDS)
+
         def _apply(components, key: str, effective: bool = False) -> None:
             results = {
                 uvalue["assemblyType"]: uvalue
                 for uvalue in updated_assembly_uvalues.get(key, [])
             }
             for component in components:
+                assembly_type = getattr(component, type_fields[key], None)
+                if _enum_value(assembly_type) in USER_ENTERED_UVALUE_TYPES:
+                    continue
                 uvalue = results.get(component.assemblyType)
                 if uvalue is None:
                     continue
@@ -364,7 +485,7 @@ class COMcheckClient:
             A dict with the calculated wattage, e.g.
             ``{"spaceAllowedWattage": 560}``.
         """
-        project_data = project.model_dump(mode="json")
+        project_data = _project_payload_with_string_id(project)
         response = self._service.interior_space_allowed_wattage(
             project_data,
             energy_code or str(project.control.code),
@@ -389,7 +510,7 @@ class COMcheckClient:
             A dict keyed by each interior space's ``areaDescription``, e.g.
             ``{"Test Space": 610}``.
         """
-        project_data = project.model_dump(mode="json")
+        project_data = _project_payload_with_string_id(project)
         response = self._service.interior_spaces_allowed_wattage(
             project_data, energy_code or str(project.control.code)
         )
@@ -460,10 +581,11 @@ class COMcheckClient:
         hvac_data = hvac_system.model_dump(mode="json")
         result = self._service.hvac_system_economizers_validation(hvac_data, energy_code)
         data = result.get("data") or {}
-        # The endpoint returns data keyed by description
-        for validation_data in data.values():
-            return EconomizerValidation.model_validate(validation_data)
-        return EconomizerValidation()
+        # The endpoint returns the validation fields directly in ``data``.
+        # Also accept the older shape, keyed by system description.
+        if data and all(isinstance(value, dict) for value in data.values()):
+            data = data.get(hvac_system.description) or next(iter(data.values()))
+        return EconomizerValidation.model_validate(data)
 
     def calculate_fan_pressure_drop_credit(
         self, credit: FanSystemPressureDropCredits, energy_code: str
@@ -488,7 +610,7 @@ class COMcheckClient:
             )
 
         # Dump the credit without the type field
-        credit_dict = credit.model_dump(mode="json")
+        credit_dict = _without_null_credit_inputs(credit.model_dump(mode="json"))
         credit_type = credit_dict.pop("type", None)
 
         result = self._service.fan_pressure_drop_credit(credit_dict, energy_code, credit_type)
@@ -502,6 +624,10 @@ class COMcheckClient:
     ) -> FanSystemComplianceResult:
         """Check compliance for a fan system.
 
+        The endpoint fails with a server error when ``fanSystemKey`` is
+        missing, so a fan system without one is sent with a generated key.
+        ``fan_system`` itself is not changed.
+
         Args:
             fan_system: The fan system to check.
             energy_code: The energy code to use.
@@ -510,6 +636,13 @@ class COMcheckClient:
             Fan system compliance results.
         """
         fan_system_data = fan_system.model_dump(mode="json")
+        if not fan_system_data.get("fanSystemKey"):
+            fan_system_data["fanSystemKey"] = str(uuid4())
+        if fan_system_data.get("pressureDropCredits"):
+            fan_system_data["pressureDropCredits"] = [
+                _without_null_credit_inputs(credit)
+                for credit in fan_system_data["pressureDropCredits"]
+            ]
         result = self._service.fan_system_compliance(fan_system_data, energy_code)
         data = result.get("data") or {}
         return FanSystemComplianceResult.model_validate(data)
@@ -517,32 +650,35 @@ class COMcheckClient:
     def _fan_maximum_allowable_hp_data(self, fan: Fan, energy_code: str) -> Dict[str, Any]:
         """Call the maximum-allowable-hp endpoint and return its ``data``.
 
-        The endpoint only accepts ``designBrakeHp`` and ``brakeHp`` and fails
-        with a server error when ``brakeHp`` is absent, so only those two
-        fields are sent and a missing ``brakeHp`` is sent as ``0``.
+        The endpoint takes ``designBrakeHp`` (BHP at system design
+        conditions) and fails with a server error when ``brakeHp`` is absent.
+        ``brakeHp`` is calculated, not an input, so it's always sent as ``0``
+        and a stored value doesn't change the result. The response holds
+        ``brakeHp`` (the maximum BHP) and ``maxNameplateHp`` (the largest
+        motor allowed for it).
         """
         design_brake_hp = getattr(fan, "designBrakeHp", None)
         if design_brake_hp is None or design_brake_hp is MISSING:
             raise ValueError(
                 f"Fan '{fan.description}' needs designBrakeHp to calculate maximum allowable HP"
             )
-        brake_hp = getattr(fan, "brakeHp", None)
-        if brake_hp is None or brake_hp is MISSING:
-            brake_hp = 0.0
-        fan_data = {"designBrakeHp": design_brake_hp, "brakeHp": brake_hp}
+        # brakeHp is calculated, not an input, so the stored value isn't sent.
+        fan_data = {"designBrakeHp": design_brake_hp, "brakeHp": 0.0}
         result = self._service.fan_maximum_allowable_hp(fan_data, energy_code)
         data = result.get("data") or {}
-        if data.get("maxNameplateHp") is None:
-            raise COMCheckAPIError("No maxNameplateHp returned from the API")
+        for field in ("maxNameplateHp", "brakeHp"):
+            if data.get(field) is None:
+                raise COMCheckAPIError(f"No {field} returned from the API")
         return data
 
     def calculate_fan_maximum_allowable_hp(
         self, fan: Fan, energy_code: str
     ) -> float:
-        """Calculate maximum allowable horsepower for a fan.
+        """Calculate the maximum motor nameplate horsepower for a fan.
 
-        Only ``designBrakeHp`` and ``brakeHp`` are sent; ``brakeHp`` defaults
-        to ``0`` when unset.
+        Only ``designBrakeHp`` is used (``brakeHp`` is sent as ``0``). To also
+        get the calculated ``brakeHp``, call
+        :meth:`update_fan_maximum_allowable_hp`.
 
         Args:
             fan: The fan to calculate for. ``designBrakeHp`` must be set.
@@ -553,7 +689,8 @@ class COMcheckClient:
 
         Raises:
             ValueError: If ``designBrakeHp`` is not set.
-            COMCheckAPIError: If the response has no ``maxNameplateHp``.
+            COMCheckAPIError: If the response has no ``maxNameplateHp`` or
+                ``brakeHp``.
         """
         data = self._fan_maximum_allowable_hp_data(fan, energy_code)
         return float(data["maxNameplateHp"])
@@ -607,12 +744,13 @@ class COMcheckClient:
             if getattr(compliance, field) is not None
         }
         # Revalidate the merged fan system — plain setattr skips Pydantic
-        # validation, so e.g. a boolean hasPressureDropCredits would not be
-        # converted to the HasPressureDropCredits enum.
+        # validation, so values from the API would not be converted to the
+        # field types (e.g. complyMethod to its enum).
         updated_fan_system = FanSystem.model_validate(
             {**fan_system.model_dump(mode="python"), **results}
         )
-        fan_systems = project.hvac.fanSystem
+        # _find_fan_system found fan_system in this list, so it is not None.
+        fan_systems = project.hvac.fanSystem or []
         fan_systems[fan_systems.index(fan_system)] = updated_fan_system
 
         return project
@@ -653,34 +791,42 @@ class COMcheckClient:
     def update_fan_maximum_allowable_hp(
         self, project: ComBuilding, fan_system_description: str
     ) -> ComBuilding:
-        """Calculate maximum allowable HP for each fan and update the project in place.
+        """Calculate brake HP and maximum nameplate HP for each fan and update the project in place.
 
-        Maximum nameplate HP only applies to fan systems that use the
-        ``FAN_SYSTEM_MOTOR_NAMEPLATE_HP`` compliance method. For any other
-        method a ``UserWarning`` is emitted and the project is returned
-        unchanged, without calling the API.
+        These values only apply to fan systems that use the
+        ``FAN_SYSTEM_MOTOR_BRAKE_HP`` compliance method, which fails until
+        ``brakeHp`` is set. For any other method a ``UserWarning`` is emitted
+        and the project is returned unchanged, without calling the API.
 
-        For each fan in the fan system with ``designBrakeHp`` set, calls the
-        maximum-allowable-hp endpoint and writes the returned
-        ``maxNameplateHp`` back onto the fan. ``brakeHp`` is an input and is
-        never overwritten. Fans without ``designBrakeHp`` are skipped.
+        For each fan in the fan system with a ``designBrakeHp`` above 0, sends
+        ``designBrakeHp`` to the maximum-allowable-hp endpoint and writes both returned values back onto the fan:
+
+        - ``brakeHp``: the maximum BHP, calculated from ``designBrakeHp``. It
+          doesn't need to be entered, and a stored value isn't sent.
+        - ``maxNameplateHp``: the largest motor nameplate HP allowed for that
+          brake HP.
+
+        Fans without ``designBrakeHp``, or with ``designBrakeHp`` 0, are skipped.
 
         Args:
             project: The project whose fan system should be updated.
             fan_system_description: The description of the fan system to update.
 
         Returns:
-            The same ``project`` instance, with fan maximum HP values updated.
+            The same ``project`` instance, with fan brake HP and maximum HP
+            values updated.
 
         Raises:
             ValueError: If hvac is missing or the fan system is not found.
+            COMCheckAPIError: If the response has no ``maxNameplateHp`` or
+                ``brakeHp``.
         """
         fan_system = self._find_fan_system(project, fan_system_description)
-        if fan_system.complyMethod != FanSystemComplianceMethodOptions.FAN_SYSTEM_MOTOR_NAMEPLATE_HP:
+        if fan_system.complyMethod != FanSystemComplianceMethodOptions.FAN_SYSTEM_MOTOR_BRAKE_HP:
             warnings.warn(
                 f"Fan system '{fan_system_description}' uses compliance method "
-                f"{fan_system.complyMethod}; maximum allowable HP only applies to "
-                "FAN_SYSTEM_MOTOR_NAMEPLATE_HP fan systems, so no fans were updated.",
+                f"{fan_system.complyMethod}; brake HP and maximum nameplate HP only "
+                "apply to FAN_SYSTEM_MOTOR_BRAKE_HP fan systems, so no fans were updated.",
                 UserWarning,
                 stacklevel=2,
             )
@@ -691,9 +837,10 @@ class COMcheckClient:
         if fans is MISSING or not fans:
             fans = []
         for fan in fans:
-            if fan.designBrakeHp is None or fan.designBrakeHp is MISSING:
+            if fan.designBrakeHp is MISSING or not fan.designBrakeHp:
                 continue
             data = self._fan_maximum_allowable_hp_data(fan, energy_code)
+            fan.brakeHp = float(data["brakeHp"])
             fan.maxNameplateHp = float(data["maxNameplateHp"])
 
         return project
@@ -855,7 +1002,7 @@ class COMcheckClient:
         Returns:
             The same ``project`` instance, with renewable area metrics updated.
         """
-        project_data = project.model_dump(mode="json")
+        project_data = _project_payload_with_string_id(project)
         areas = self._service.area_for_renewable(project_data).get("data") or {}
 
         renewable = project.renewable
@@ -889,7 +1036,7 @@ class COMcheckClient:
         Returns:
             The same ``project`` instance, with renewable capacity updated.
         """
-        project_data = project.model_dump(mode="json")
+        project_data = _project_payload_with_string_id(project)
         capacity = self._service.renewable_capacity(project_data).get("data") or {}
 
         renewable = project.renewable
@@ -958,6 +1105,8 @@ class COMcheckClient:
 
         Raises:
             COMCheckSimulationError: If the API returns no session data.
+            ValueError: If an assembly lacks an input its U-factor needs
+                (from :meth:`update_uvalues`).
         """
         logger = logging.getLogger(__name__)
 
@@ -966,7 +1115,9 @@ class COMcheckClient:
 
         if project_id:
             logger.info("Updating project: %s", project_id)
-            project = self.update_project(str(project_id), project)
+            # update_project only returns None when the API returns no project
+            # data, which doesn't happen after a successful save.
+            project = self.update_project(str(project_id), project)  # type: ignore[assignment]
 
         project_data = project.model_dump(mode="json")
         run_result = self._service.start_run_simulation(project_data)

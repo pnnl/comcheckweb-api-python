@@ -16,6 +16,7 @@ A simulation run follows three steps:
 ```python
 import time
 from comcheck_api import COMcheckClient
+from comcheck_api.types import SimulationStatus
 
 client = COMcheckClient(api_key="your-key")
 project = client.get_project("project-id")
@@ -23,12 +24,14 @@ project = client.get_project("project-id")
 # 1. Start
 session_id = client.start_run_simulation(project)
 
-# 2. Poll
+# 2. Poll until SUCCESS or FAILED; don't poll faster than every 5 seconds
 while True:
     status = client.get_simulation_status(session_id)
-    if status["status"] == "COMPLETED":
+    if status["status"] == SimulationStatus.SUCCESS:
         break
-    time.sleep(2)
+    if status["status"] == SimulationStatus.FAILED:
+        raise RuntimeError(f"Simulation failed: {status.get('message')}")
+    time.sleep(5)
 
 # 3. Results
 result = client.get_simulation_result(session_id)
@@ -81,13 +84,21 @@ want refreshed u-values on a project outside the simulation flow:
 project = client.update_uvalues(project)
 ```
 
-!!! warning "Each assembly needs a construction type"
-    The engine classifies an assembly by its construction-type field
-    (`roofType`, `wallType`, …) to calculate its u-value. If that field is
-    missing or null, the engine returns an `"Other"` classification with a
-    `propUValue` of `0.0`, and the result won't match your assembly — so its
-    u-value is silently left unchanged. The default templates set these
-    fields; keep them populated if you build an assembly by hand.
+!!! warning "Missing inputs raise `ValueError`"
+    `update_uvalues` checks the assemblies before sending anything, and
+    raises `ValueError` naming the first assembly that has:
+
+    - no construction type (`wallType`, `roofType` or `floorType`);
+    - a below-grade wall with a `wallHeight` of 0;
+    - a slab-on-grade floor (`HEATED_SLAB_ON_GRADE` or
+      `UNHEATED_SLAB_ON_GRADE`) with no `insulationPosition`. Use
+      `NO_INSULATION` for an uninsulated slab.
+
+    Without these inputs the u-value would be missing or 0, and a 0 would
+    pass compliance. `start_run_simulation` runs the same check.
+
+    The below-grade wall template has a `wallHeight` of 0, so set it before
+    calculating u-values or running a simulation.
 
 ## Simulation status
 
@@ -96,8 +107,25 @@ project = client.update_uvalues(project)
 | Key | Description |
 | --- | --- |
 | `sessionId` | The session identifier |
-| `status` | `"RUNNING"`, `"COMPLETED"`, or `"FAILED"` |
+| `status` | The simulation's current state (see below) |
 | `message` | Optional details (present on failure) |
+
+`status` is one of the `SimulationStatus` values
+(`from comcheck_api.types import SimulationStatus`):
+
+| Value | Meaning |
+| --- | --- |
+| `INITIALIZING` | Still running |
+| `GENERATING_BASELINE` | Still running |
+| `GENERATING_PROPOSED` | Still running |
+| `RUNNING_SIMULATIONS` | Still running |
+| `CALCULATING_RESULTS` | Still running |
+| `EVALUATING` | Still running |
+| `SUCCESS` | Finished; get the results |
+| `FAILED` | Finished with an error; see `message` |
+
+Only `SUCCESS` and `FAILED` are final. The server may add other states, so
+treat any other value as still running.
 
 ## Simulation results
 

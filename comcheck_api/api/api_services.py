@@ -7,7 +7,7 @@ and catch API schema mismatches at the boundary."""
 import logging
 import os
 from importlib.metadata import PackageNotFoundError, version
-from typing import Any, Dict, NoReturn, Optional
+from typing import Any, Dict, List, NoReturn, Optional
 
 import httpx
 
@@ -495,7 +495,7 @@ class COMCheckApiService:
             self._handle_api_error(error)
 
     def water_heater_efficiency(
-        self, swh_data: Dict[str, Any], energy_code: str, water_heater_name: Optional[str] = None
+        self, swh_data: Dict[str, Any] | List[Dict[str, Any]], energy_code: str, water_heater_name: Optional[str] = None
     ) -> Dict[str, Any]:
         """Calculate efficiency for water heater systems.
 
@@ -527,7 +527,7 @@ class COMCheckApiService:
             self._handle_api_error(error)
 
     def hvac_system_efficiency(
-        self, hvac_data: Dict[str, Any], energy_code: str, hvac_name: Optional[str] = None
+        self, hvac_data: Dict[str, Any] | List[Dict[str, Any]], energy_code: str, hvac_name: Optional[str] = None
     ) -> Dict[str, Any]:
         """Calculate efficiency for HVAC systems.
 
@@ -567,8 +567,9 @@ class COMCheckApiService:
             energy_code: The energy code for the endpoint path
 
         Returns:
-            API response data as dictionary. ``data`` is a dict keyed by
-            system description, with economizer validation fields.
+            API response data as dictionary. ``data`` holds the economizer
+            validation fields (``coolCapLimitNoEconomizer``,
+            ``coolCapNoReqLimit``, ``coolCapNoEconomizer``, ``complies``).
 
         Raises:
             COMCheckHTTPError: If the API returns an error status
@@ -586,7 +587,7 @@ class COMCheckApiService:
             self._handle_api_error(error)
 
     def plant_efficiency(
-        self, plant_data: Dict[str, Any], energy_code: str, plant_name: Optional[str] = None
+        self, plant_data: Dict[str, Any] | List[Dict[str, Any]], energy_code: str, plant_name: Optional[str] = None
     ) -> Dict[str, Any]:
         """Calculate efficiency for HVAC plants.
 
@@ -685,8 +686,9 @@ class COMCheckApiService:
             energy_code: The energy code for the endpoint path
 
         Returns:
-            API response data as dictionary. ``data`` holds
-            ``maxNameplateHp``.
+            API response data as dictionary. ``data`` holds ``brakeHp`` (the
+            maximum BHP) and ``maxNameplateHp`` (the largest motor allowed
+            for it).
 
         Raises:
             COMCheckHTTPError: If the API returns an error status

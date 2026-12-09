@@ -1,6 +1,6 @@
 name: Tests
 
-# Run the offline test suite on every PR into main or develop (and on pushes
+# Run the offline test suite and mypy on every PR into main or develop (and on pushes
 # to those branches). Live API tests skip automatically without a key.
 on:
   pull_request:
@@ -30,3 +30,21 @@ jobs:
 
       - name: Run tests
         run: uv run pytest -q
+
+  # A separate job, so a type error and a failing test are reported apart.
+  typecheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v8.2.0
+
+      - name: Set up Python
+        run: uv python install 3.12
+
+      - name: Install dependencies
+        run: uv sync
+
+      - name: Run mypy
+        run: uv run mypy comcheck_api

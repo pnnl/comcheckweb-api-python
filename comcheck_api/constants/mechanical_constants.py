@@ -14,12 +14,12 @@ from comcheck_api.types.core_types import (
     EconomizerExceptionOptions,
     FanControlOptions,
     FuelTypeOptions,
-    HeatPumpPoolHeater,
     ZoneLayoutOptions,
     HeatPumpTypeOptions,
     FanSystemComplianceMethodOptions,
     FanTypeOptions,
     FanVolumeTypeOptions,
+    PressureDropTypeOptions,
     FanEfficiencyExceptionTypeOptions,
     PlantTypeOptions,
     HeatingPlantTypeOptions,
@@ -32,36 +32,33 @@ from comcheck_api.types.core_types import (
     SWHSystemSubTypeOptions,
 )
 
-# packages/front-end-ui/src/global/add-water-heater/initial-state.ts
-# packages/front-end-ui/src/global/add-water-heater/type-creator-util.ts
 DEFAULT_WATER_HEATER: ServiceWaterHeatingSystem = ServiceWaterHeatingSystem(
     description="",
     systemType="Water Heater",
     swhSystemType=SWHSystemTypeOptions.STORAGE_WATER_HEATER,
     fuelType=SWHFuelTypeOptions.UNKNOWN_FUEL,
     quantity=1,
-    storageCapacity=0.0,
-    propSwhEquipEfficiency=0.0,
+    storageCapacity=0.0,  # gallons
+    propSwhEquipEfficiency=0.0,  # standby loss for electric, % Et otherwise
     circulationPump=False,
     heatTraceTapeInstalled=False,
     poolSystem=False,
-    heatPumpPoolHeater=HeatPumpPoolHeater.int_0,
+    # Only applies when poolSystem is true; leave it unset otherwise.
+    heatPumpPoolHeater=None,
     combinedSystem=False,
-    inputRating=75.0,
+    inputRating=75.0,  # kBtu/h for gas or oil, kW for electric
     swhSystemDrawPatternType=SWHSystemDrawPatternTypeOptions.UNKNOWN_DRAW_PATTERN,
     swhSystemSubType=SWHSystemSubTypeOptions.WATER_HEATER_STANDARD,
     efficiencyRequirementException=EquipmentEfficiencyRequirementExceptionOptions.EFF_EXCEPTION_UNSPECIFIED,
     altExemptType=None,
 )
 
-# packages/front-end-ui/src/global/add-hvac/initial-form-state.ts
-# packages/front-end-ui/src/global/add-hvac/utils.ts
 DEFAULT_HVAC_SYSTEM: HVACSystem = HVACSystem(
     description="",
     systemType="HVAC",
     condenser=CondenserTypeOptions.UNKNOWN_CONDENSER,
     constVolMixingBox=False,
-    coolingEquipCapacity=0.0,
+    coolingEquipCapacity=0.0,  # kBtu/h (tons for some system types)
     coolingEquipment=CoolingEquipmentTypeOptions.NO_COOLING_EQUIPMENT,
     descriptionCoolEquip="Cooling Equip",
     descriptionHeatEquip="Heating Equip",
@@ -73,7 +70,7 @@ DEFAULT_HVAC_SYSTEM: HVACSystem = HVACSystem(
     fanPoweredVav=False,
     fanSystemKey=None,
     fuel=FuelTypeOptions.UNKNOWN_FUEL,
-    heatingEquipCapacity=0.0,
+    heatingEquipCapacity=0.0,  # kBtu/h
     heatingEquipment=HeatingEquipmentTypeOptions.NO_HEATING_EQUIPMENT,
     heatPump=HeatPumpTypeOptions.NO_HEATPUMP_TYPE,
     hydronicReheat=False,
@@ -98,14 +95,12 @@ DEFAULT_HVAC_SYSTEM: HVACSystem = HVACSystem(
     spaceHeatingSystemException=None,
 )
 
-# packages/front-end-ui/src/global/add-plant/initial-values.ts
-# packages/front-end-ui/src/global/add-plant/type-creator-util.ts (toBoiler)
 DEFAULT_HVAC_PLANT: HVACPlant = HVACPlant(
     description="",
     systemType="HEATING_PLANT",
     plantType=PlantTypeOptions.HEATING_PLANT,
     heatingPlant=HeatingPlantTypeOptions.HOTWATER_PLANT,
-    heatingPlantCapacity=100.0,
+    heatingPlantCapacity=100.0,  # kBtu/h
     boilerDraftType=BoilerDraftTypeOptions.FORCED_DRAFT,
     quantity=1,
     propHeatingPlantEfficiency=0.0,
@@ -116,8 +111,6 @@ DEFAULT_HVAC_PLANT: HVACPlant = HVACPlant(
     altExemptType=None,
 )
 
-# packages/front-end-ui/src/global/add-fan-system/initial-values.ts
-# packages/front-end-ui/src/global/add-fan-system/utils.ts
 DEFAULT_FAN_SYSTEM: FanSystem = FanSystem(
     description="",
     description2="",
@@ -128,16 +121,50 @@ DEFAULT_FAN_SYSTEM: FanSystem = FanSystem(
     servesAllowanceAreaWithFlowControl=None,
 )
 
-# packages/front-end-ui/src/global/add-fan-system/initial-values.ts (fanUnderEdit)
 DEFAULT_FAN: Fan = Fan(
     description="",
     fanType=FanTypeOptions.FAN_TYPE_UNSPECIFIED,
     fanVolumeType=FanVolumeTypeOptions.FAN_VOLUME_TYPE_UNSPECIFIED,
-    volume=0.0,
-    designBrakeHp=0.0,
-    nameplateHp=0.0,
-    fanEfficiency=0.0,
-    totalFanEfficiency=0.0,
-    fanDesignEfficiency=0.0,
+    volume=0.0,  # cfm
+    # Inputs: nameplateHp (the motor's rated HP) and, for the brake HP method,
+    # designBrakeHp (the fan's bhp at design conditions).
+    # For the brake HP method, client.update_fan_maximum_allowable_hp
+    # calculates brakeHp (maximum bhp) and maxNameplateHp (largest motor
+    # allowed); neither needs to be entered. Leave brakeHp at 0; it stays 0
+    # rather than None because the backend rejects a saved null for it.
+    # maxNameplateHp may be left out.
+    designBrakeHp=0.0,  # HP
+    brakeHp=0.0,  # HP, calculated by client.update_fan_maximum_allowable_hp
+    nameplateHp=0.0,  # HP
+    fanEfficiency=0.0,  # FEI (FEG in older codes)
+    totalFanEfficiency=0.0,  # %
+    fanDesignEfficiency=0.0,  # %
     fanEfficiencyExceptionType=FanEfficiencyExceptionTypeOptions.FAN_EFFICIENCY_EXCEPTION_TYPE_UNSPECIFIED,
 )
+
+
+# designCredit for the pressure drop credit types whose value is fixed: the
+# engine applies it, and add_pressure_drop_credit_to_fan_system fills it in.
+FIXED_PRESSURE_DROP_DESIGN_CREDITS: dict[PressureDropTypeOptions, float] = {
+    PressureDropTypeOptions.FULLY_DUCTED_RETURN_ANDOR_EXHAUST_AIR_SYSTEMS: 0.5,
+    PressureDropTypeOptions.FULLY_DUCTED_RETURN_ANDOR_EXHAUST_AIR_SYSTEMS_IN_LABORATORIES_OR_VIVARIUM_SYSTEMS: 2.15,
+    PressureDropTypeOptions.RETURN_ANDOR_EXHAUST_AIR_FLOW_CONTROL_DEVICES: 0.5,
+    PressureDropTypeOptions.PARTICULATE_FILTRATION_CREDIT_MERV_9_THRU_12: 0.5,
+    PressureDropTypeOptions.PARTICULATE_FILTRATION_CREDIT_MERV_13_THRU_15: 0.9,
+    PressureDropTypeOptions.COIL_RUNAROUND_LOOP: 0.6,
+    PressureDropTypeOptions.SOUND_ATTENUATION_SECTION: 0.15,
+    PressureDropTypeOptions.EXHAUST_SYSTEM_SERVING_FUME_HOODS: 0.35,
+    PressureDropTypeOptions.LABORATORY_AND_VIVARIUM_EXHAUST_SYSTEMS_IN_HIGH_RISE_BUILDINGS: 0.25,
+    PressureDropTypeOptions.HEAT_RECOVERY_DEVICE_OTHER_THAN_COIL_RUNAROUND_LOOP: 0.5,
+}
+
+# Pressure drop credit types whose designCredit the user enters (the device's
+# pressure drop). They start at 0.0; the credit is 0 until it's set.
+VARIABLE_PRESSURE_DROP_CREDIT_TYPES: frozenset[PressureDropTypeOptions] = frozenset({
+    PressureDropTypeOptions.EXHAUST_FILTERS_SCRUBBERS_OR_OTHER_EXHAUST_TREATMENT,
+    PressureDropTypeOptions.PARTICULATE_FILTRATION_CREDIT_MERV_16_AND_GREATER_AND_ELECTRONICALLY_ENHANCED_FILTERS,
+    PressureDropTypeOptions.CARBON_AND_OTHER_GAS_PHASE_AIR_CLEANERS,
+    PressureDropTypeOptions.BIOSAFETY_CABINET,
+    PressureDropTypeOptions.EVAPORATIVE_HUMIDIFIER_COOLER_IN_SERIES_WITH_ANOTHER_COOLING_COIL,
+    PressureDropTypeOptions.HEAT_RECOVERY_DEVICE_PRESSURE_DROP_OF_DEVICE,
+})

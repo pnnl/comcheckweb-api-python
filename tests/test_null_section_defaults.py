@@ -4,7 +4,12 @@ import pytest
 from pydantic import ValidationError
 
 from comcheck_api.defaults import get_default_project_template
-from comcheck_api.types.core_types import ComBuilding, Renewable
+from comcheck_api.types.core_types import (
+    MISSING,
+    ComBuilding,
+    FanSystemPressureDropCredits,
+    Renewable,
+)
 from comcheck_api.types.null_section_defaults import DEFAULT_RENEWABLE
 
 
@@ -49,3 +54,66 @@ def test_absent_renewable_is_still_required():
 
     with pytest.raises(ValidationError, match="renewable"):
         ComBuilding.model_validate(data)
+
+
+# The API returns null for inputs that were never set, including fields the
+# schema types as non-nullable. Optional fields treat that null as "not set".
+
+
+def _project_with_pressure_drop_credit(credit: dict) -> dict:
+    data = _project_dict()
+    data["hvac"] = {
+        "hvacSystem": [],
+        "hvacPlant": [],
+        "fanSystem": [
+            {
+                "description": "Supply Fans",
+                "fanSystemKey": "key-1",
+                "fan": [],
+                "pressureDropCredits": [credit],
+            }
+        ],
+    }
+    return data
+
+
+def test_null_optional_non_nullable_field_loads_as_unset():
+    # Shape the API returns for a credit saved without designCredit: the
+    # backend stores it as null but rejects null on input (it must be a number
+    # or left out), so it must not be sent back.
+    data = _project_with_pressure_drop_credit(
+        {
+            "cfm": 4000,
+            "designCredit": None,
+            "recoveryEffectiveness": None,
+            "type": "PARTICULATE_FILTRATION_CREDIT_MERV_9_THRU_12",
+            "verticalDuctLength": None,
+        }
+    )
+
+    project = ComBuilding.model_validate(data)
+
+    credit = project.hvac.fanSystem[0].pressureDropCredits[0]
+    assert credit.designCredit is MISSING
+    assert credit.cfm == 4000
+    # Nullable fields keep their explicit None.
+    assert credit.recoveryEffectiveness is None
+    dumped = credit.model_dump(mode="json")
+    assert "designCredit" not in dumped
+    assert dumped["recoveryEffectiveness"] is None
+
+
+def test_null_optional_field_does_not_mutate_input():
+    credit = {"designCredit": None, "type": "PARTICULATE_FILTRATION_CREDIT_MERV_9_THRU_12"}
+
+    FanSystemPressureDropCredits.model_validate(credit)
+
+    assert credit == {
+        "designCredit": None,
+        "type": "PARTICULATE_FILTRATION_CREDIT_MERV_9_THRU_12",
+    }
+
+
+def test_null_for_required_field_still_fails():
+    with pytest.raises(ValidationError):
+        FanSystemPressureDropCredits.model_validate({"type": None})

@@ -23,9 +23,8 @@ this link by description; callers never handle the UUID directly.
 
 Mechanical requirements
 -----------------------
-Mechanical requirements (``requirementAnswer`` on HVAC systems, fan systems,
-plants, and water heaters) are not supported by this package. Save the project,
-then open it on COMcheck Web (https://comcheck.energycode.pnl.gov/) to fill
+Mechanical requirements (``requirementAnswer`` on HVAC systems, plants, and
+water heaters) are not supported by this package. Save the project, then open it on COMcheck Web (https://comcheck.energycode.pnl.gov/) to fill
 them out.
 
 Energy codes
@@ -41,6 +40,10 @@ from uuid import uuid4
 from pydantic import BaseModel
 from pydantic.experimental.missing_sentinel import MISSING
 
+from comcheck_api.constants.mechanical_constants import (
+    FIXED_PRESSURE_DROP_DESIGN_CREDITS,
+    VARIABLE_PRESSURE_DROP_CREDIT_TYPES,
+)
 from comcheck_api.utilities.identifier_guard import guard_project_ids
 from comcheck_api.types.core_types import (
     ComBuilding,
@@ -335,8 +338,8 @@ def update_fan_system_in_project(
 ) -> ComBuilding:
     """Update an existing fan system.
 
-    Engine-calculated fields (``complies``, ``complianceMessage``, ``requirementAnswer``)
-    and identity fields (``fanSystemKey``) are rejected.
+    Engine-calculated fields (``complies``, ``complianceMessage``) and identity
+    fields (``fanSystemKey``) are rejected.
 
     Args:
         project: The project to modify.
@@ -357,9 +360,7 @@ def update_fan_system_in_project(
     _reject_changed_fields(
         current,
         updates,
-        _ENGINE_CALCULATED_FAN_SYSTEM_FIELDS
-        | _ENGINE_CALCULATED_MECHANICAL_FIELDS
-        | _FAN_SYSTEM_IDENTITY_FIELDS,
+        _ENGINE_CALCULATED_FAN_SYSTEM_FIELDS | _FAN_SYSTEM_IDENTITY_FIELDS,
         "update_fan_system_in_project",
         hint="Use assign_fan_system_to_hvac_system for linking.",
     )
@@ -490,9 +491,11 @@ def update_fan_in_fan_system(
 ) -> ComBuilding:
     """Update an existing fan in a fan system.
 
-    Changing ``designBrakeHp`` clears ``maxNameplateHp`` so a stale value
-    isn't kept, unless the updates set ``maxNameplateHp`` too; recalculate it
-    with :meth:`~comcheck_api.client.COMcheckClient.update_fan_maximum_allowable_hp`.
+    ``brakeHp`` and ``maxNameplateHp`` are calculated by
+    :meth:`~comcheck_api.client.COMcheckClient.update_fan_maximum_allowable_hp`
+    (brake HP fan systems only), so they don't need to be entered. Changing
+    ``designBrakeHp`` resets ``brakeHp`` to 0, and changing either clears
+    ``maxNameplateHp`` unless the updates set it. Recalculate both afterwards.
     Engine-calculated fan fields can be updated: compliance recalculates them.
 
     Args:
@@ -520,17 +523,18 @@ def update_fan_in_fan_system(
         subcomponent_name="fan",
     )
 
-    if (
-        current_fan is not None
-        and "designBrakeHp" in updates
-        and "maxNameplateHp" not in updates
-    ):
-        before = current_fan.model_dump(mode="json").get("designBrakeHp")
+    hp_fields = ("designBrakeHp", "brakeHp")
+    if current_fan is not None and any(field in updates for field in hp_fields):
+        before = current_fan.model_dump(mode="json")
         updated_fan = _find_by_description(
             fan_system.fan, updates.get("description", fan_description)
         )
-        after = updated_fan.model_dump(mode="json").get("designBrakeHp")
-        if after != before:
+        after = updated_fan.model_dump(mode="json")
+        changed = {field for field in hp_fields if after.get(field) != before.get(field)}
+        if "designBrakeHp" in changed:
+            # brakeHp was calculated from the old designBrakeHp.
+            updated_fan.brakeHp = 0.0
+        if changed and "maxNameplateHp" not in updates:
             updated_fan.maxNameplateHp = MISSING
 
     return updated_project
@@ -587,6 +591,12 @@ def add_pressure_drop_credit_to_fan_system(
     ``FAN_SYSTEM_MOTOR_BRAKE_HP``; the UI only offers pressure drop credits for
     the brake horsepower method.
 
+    When ``designCredit`` is not set, it is filled in with
+    the fixed value for types that have one (e.g. 0.5 for MERV 9-12
+    filtration, 0.9 for MERV 13-15), and 0.0 for types where the user enters
+    the device's pressure drop (e.g. MERV 16+ filters, biosafety cabinets),
+    with a :class:`UserWarning`, since the credit is 0 until it's set.
+
     Args:
         project: The project to modify.
         fan_system_description: The description of the fan system.
@@ -629,7 +639,22 @@ def add_pressure_drop_credit_to_fan_system(
             stacklevel=2,
         )
 
-    fan_system.pressureDropCredits = [*credits, new_credit.model_copy(deep=True)]
+    new_credit = new_credit.model_copy(deep=True)
+    if new_credit.designCredit is MISSING or new_credit.designCredit is None:
+        fixed_credit = FIXED_PRESSURE_DROP_DESIGN_CREDITS.get(new_credit.type)
+        if fixed_credit is not None:
+            new_credit.designCredit = fixed_credit
+        elif new_credit.type in VARIABLE_PRESSURE_DROP_CREDIT_TYPES:
+            new_credit.designCredit = 0.0
+            warnings.warn(
+                f"{new_credit.type} pressure drop credits are calculated from "
+                "designCredit (the device's pressure drop), which is set to 0.0 "
+                "here; the credit is 0 until you set it.",
+                UserWarning,
+                stacklevel=2,
+            )
+
+    fan_system.pressureDropCredits = [*credits, new_credit]
     return updated_project
 
 

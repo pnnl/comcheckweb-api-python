@@ -107,15 +107,24 @@ from comcheck_api.defaults import (
     get_default_roof_template,
     get_default_ag_wall_template,
 )
+from comcheck_api.types import OrientationOptions, RoofTypeOptions, WallTypeOptions
 
-# Add a roof
+# Add a roof. The envelope templates start blank: set the type, area and
+# insulation.
 roof = get_default_roof_template()
+roof.roofType = RoofTypeOptions.ABOVE_DECK_ROOF
+roof.grossArea = 10000.0  # ft2
+roof.continuousRValue = 30.0
 project = project_envelope_operations.add_roof_to_project(
     project, building_area_key=area_key, new_roof=roof
 )
 
 # Add an above-grade wall
 wall = get_default_ag_wall_template()
+wall.wallType = WallTypeOptions.METAL_FRAME_16_AG_WALL
+wall.orientation = OrientationOptions.NORTH
+wall.grossArea = 2400.0  # ft2
+wall.cavityRValue = 13.0
 project = project_envelope_operations.add_ag_wall_to_project(
     project, building_area_key=area_key, new_ag_wall=wall
 )
@@ -237,9 +246,11 @@ See [Credits](api/operations/credits.md).
 ```python
 from comcheck_api import project_renewable_operations
 from comcheck_api.defaults import get_default_renewable_system_template
+from comcheck_api.types.core_types import RenewableSystemTypeOptions
 
 pv = get_default_renewable_system_template()
 pv.description = "Rooftop PV"
+pv.renewableSystemType = RenewableSystemTypeOptions.RENEWABLE_SYSTEM_TYPE_SOLAR
 pv.renewableSystemCapacity = 25000.0  # watts
 project = project_renewable_operations.add_renewable_system_to_project(
     project, new_renewable_system=pv
@@ -287,20 +298,24 @@ from comcheck_api import (
     COMcheckClient,
     COMCheckHTTPError,
     COMCheckConnectionError,
-    COMCheckProjectNotFoundError,
 )
 
 client = COMcheckClient(api_key="your-key")
 
 try:
-    project = client.get_project("nonexistent-id")
-except COMCheckProjectNotFoundError as e:
-    print(f"Project not found: {e.project_id}")
+    project = client.get_project("999999")
 except COMCheckHTTPError as e:
-    print(f"HTTP {e.status_code}: {e}")
+    if e.status_code == 403:
+        print("Project not found or you don't have access to it")
+    else:
+        print(f"HTTP {e.status_code}: {e}")
 except COMCheckConnectionError:
     print("Cannot reach the COMcheck API")
 ```
+
+A project that doesn't exist and a project you don't have access to both
+return `403`, so the API doesn't reveal which project IDs exist. A project ID
+that isn't a positive integer returns `400`.
 
 ## Exporting Data
 

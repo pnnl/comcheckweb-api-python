@@ -253,7 +253,7 @@ class EconomizerValidation(BaseModel):
     """Economizer validation results for an HVAC system.
 
     Attributes:
-        coolingCapLimitNoEconomizer: Cooling capacity limit without economizer.
+        coolCapLimitNoEconomizer: Cooling capacity limit without economizer.
         coolCapNoReqLimit: Cooling capacity without requirement limit.
         coolCapNoEconomizer: Cooling capacity without economizer.
         complies: Whether the system complies with economizer requirements.
@@ -261,7 +261,7 @@ class EconomizerValidation(BaseModel):
 
     model_config = ConfigDict(extra="allow")
 
-    coolingCapLimitNoEconomizer: str | float | None = None
+    coolCapLimitNoEconomizer: str | float | None = None
     coolCapNoReqLimit: str | float | None = None
     coolCapNoEconomizer: str | float | None = None
     complies: bool | None = None

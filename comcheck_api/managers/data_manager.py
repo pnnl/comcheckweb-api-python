@@ -15,6 +15,7 @@ from typing import (
 from collections import namedtuple
 
 from pydantic import BaseModel
+from pydantic.experimental.missing_sentinel import MISSING
 from comcheck_api.utilities.id_registry import (
     register_existing_id,
     generate_id_with_prefix,
@@ -189,6 +190,44 @@ class DataManager(Generic[T]):
 
         return self.get_all()
 
+    def _with_category(self, value: Any) -> Any:
+        """Return an envelope ``assemblyType`` with its category prefix.
+
+        An ``assemblyType`` is ``"<category>:<name>"``, e.g.
+        ``"Ext Wall:North Wall"``; COMcheck Web reads the category from the
+        part before the first colon. A value without a colon is treated as
+        the name and gets the category of the managed model. Other
+        identifiers, and empty or non-string values, are returned unchanged.
+
+        Args:
+            value: The identifier value supplied by the caller.
+
+        Returns:
+            The identifier with the category prefix.
+
+        Raises:
+            ValueError: If the value starts with a different category.
+        """
+        if (
+            self._identifier != "assemblyType"
+            or not self._id_prefix
+            or ":" not in self._id_prefix
+        ):
+            return value
+        if not isinstance(value, str) or not value.strip():
+            return value
+        category = self._id_prefix.split(":", 1)[0]
+        if ":" not in value:
+            return f"{category}:{value.strip()}"
+        given = value.split(":", 1)[0].strip()
+        if given != category:
+            raise ValueError(
+                f"{getattr(self.model_type, '__name__', 'Item')} {self._identifier} '{value}' starts "
+                f"with '{given}:', but it must start with '{category}:'. Give just "
+                f"the name (e.g. 'North') and the '{category}:' prefix is added."
+            )
+        return value
+
     def _existing_identifiers(self) -> set[Any]:
         """Return the identifiers of every item currently managed."""
         return {self._get_identifier_value(existing) for existing in self._data}
@@ -213,7 +252,15 @@ class DataManager(Generic[T]):
             raise Exception("Item already exists in managed list")
 
         current = getattr(item, self._identifier, None)
-        has_identifier = current is not None and current != ""
+        if strict:
+            normalized = self._with_category(current)
+            if normalized != current:
+                item.__dict__[self._identifier] = normalized
+                current = normalized
+        # An unset (MISSING) identifier is no identifier: e.g. a new thermal
+        # bridge has no id until the backend assigns one, so several new ones
+        # on the same wall must not count as duplicates of each other.
+        has_identifier = current is not None and current is not MISSING and current != ""
         is_duplicate = has_identifier and current in self._existing_identifiers()
 
         if strict and is_duplicate:
@@ -330,6 +377,12 @@ class DataManager(Generic[T]):
             else updates
         )
 
+        # A new assemblyType given as just a name gets its category prefix
+        if self._identifier in updates_dict:
+            normalized = self._with_category(updates_dict[self._identifier])
+            if normalized != updates_dict[self._identifier]:
+                updates_dict = {**updates_dict, self._identifier: normalized}
+
         # If identifier is changing, validate its uniqueness
         new_identifier = updates_dict.get(self._identifier)
         if new_identifier and new_identifier != id_value:
@@ -408,7 +461,7 @@ def get_model_info(model_class: Type[BaseModel]) -> IdInfo | None:
         Roof: IdInfo(identifier="assemblyType", id_prefix="Roof:Roof"),
         Window: IdInfo(identifier="assemblyType", id_prefix="Window:Window"),
         BgWall: IdInfo(identifier="assemblyType", id_prefix="Basement:Basement"),
-        AgWall: IdInfo(identifier="assemblyType", id_prefix="AgWall:Ext Wall"),
+        AgWall: IdInfo(identifier="assemblyType", id_prefix="Ext Wall:Ext Wall"),
         Floor: IdInfo(identifier="assemblyType", id_prefix="Floor:Floor"),
         Skylight: IdInfo(identifier="assemblyType", id_prefix="Skylight:Skylight"),
         ThermalBridge: IdInfo(identifier="id", id_prefix=None),

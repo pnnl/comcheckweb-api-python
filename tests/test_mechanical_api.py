@@ -29,7 +29,6 @@ from comcheck_api.types.core_types import (
     FanSystemPressureDropCredits,
     Fan,
     HVAC,
-    HasPressureDropCredits,
     MISSING,
 )
 
@@ -203,7 +202,7 @@ def test_calculate_hvac_system_efficiency_duplicate_descriptions():
 
 # Economizer validation tests
 def test_hvac_system_economizers_validation_service(requests):
-    data = {"HVAC 1": {"complies": True, "coolingCapLimitNoEconomizer": 54000.0}}
+    data = {"HVAC 1": {"complies": True, "coolCapLimitNoEconomizer": 54000.0}}
     service = _make_service(_ok(requests, data))
     hvac = {"description": "HVAC 1"}
 
@@ -215,15 +214,39 @@ def test_hvac_system_economizers_validation_service(requests):
 
 
 def test_validate_hvac_system_economizer(requests):
-    data = {"HVAC 1": {"complies": True, "coolingCapLimitNoEconomizer": 54000.0}}
+    # Shape the live API returns: flat fields, values as strings.
+    data = {
+        "coolCapLimitNoEconomizer": "0.0",
+        "coolCapNoReqLimit": "54.0",
+        "coolCapNoEconomizer": "80.0",
+        "complies": "false",
+    }
     client = _make_client(_ok(requests, data))
     hvac = HVACSystem(description="HVAC 1")
 
     result = client.validate_hvac_system_economizer(hvac, "CEZ_IECC2024")
 
     assert isinstance(result, EconomizerValidation)
+    assert result.complies is False
+    assert result.coolCapLimitNoEconomizer == "0.0"
+    assert result.coolCapNoReqLimit == "54.0"
+    assert result.coolCapNoEconomizer == "80.0"
+
+
+def test_validate_hvac_system_economizer_keyed_by_description(requests):
+    """The older response shape, keyed by system description, still parses."""
+    data = {
+        "HVAC 2": {"complies": False},
+        "HVAC 1": {"complies": True, "coolCapLimitNoEconomizer": 54000.0},
+    }
+    client = _make_client(_ok(requests, data))
+
+    result = client.validate_hvac_system_economizer(
+        HVACSystem(description="HVAC 1"), "CEZ_IECC2024"
+    )
+
     assert result.complies is True
-    assert result.coolingCapLimitNoEconomizer == 54000.0
+    assert result.coolCapLimitNoEconomizer == 54000.0
 
 
 def test_validate_hvac_system_economizer_empty_description():
@@ -341,6 +364,50 @@ def test_check_fan_system_compliance(requests):
     assert result.proposed == 5.0
 
 
+def test_check_fan_system_compliance_sends_generated_key_when_missing(requests):
+    """The endpoint returns 500 without fanSystemKey, so one is generated."""
+    client = _make_client(_ok(requests, {"complies": True}))
+    fan_system = FanSystem(description="Fan System 1")
+
+    client.check_fan_system_compliance(fan_system, "CEZ_IECC2024")
+
+    (request,) = requests
+    sent_key = json.loads(request.content)["fanSystemKey"]
+    assert sent_key
+    # The caller's model is not changed.
+    assert fan_system.fanSystemKey is MISSING
+
+
+def test_check_fan_system_compliance_keeps_existing_key(requests):
+    client = _make_client(_ok(requests, {"complies": True}))
+    fan_system = FanSystem(description="Fan System 1", fanSystemKey="key-1")
+
+    client.check_fan_system_compliance(fan_system, "CEZ_IECC2024")
+
+    (request,) = requests
+    assert json.loads(request.content)["fanSystemKey"] == "key-1"
+
+
+def test_fan_calls_leave_out_null_credit_inputs(requests):
+    """The API fails with a 500 on designCredit: null, so null inputs aren't sent."""
+    client = _make_client(_ok(requests, {"pressureDropCredit": 0.5, "complies": True}))
+    credit = FanSystemPressureDropCredits(
+        type="PARTICULATE_FILTRATION_CREDIT_MERV_9_THRU_12", cfm=1000, designCredit=None
+    )
+
+    client.calculate_fan_pressure_drop_credit(credit, "CEZ_IECC2024")
+    client.check_fan_system_compliance(
+        FanSystem(description="FS", fanSystemKey="k", pressureDropCredits=[credit]),
+        "CEZ_IECC2024",
+    )
+
+    credit_request, compliance_request = requests
+    assert json.loads(credit_request.content) == {"cfm": 1000.0}
+    sent_credit = json.loads(compliance_request.content)["pressureDropCredits"][0]
+    assert "designCredit" not in sent_credit
+    assert sent_credit["cfm"] == 1000.0
+
+
 # Fan maximum allowable HP tests
 def test_fan_maximum_allowable_hp_service(requests):
     data = {"maxNameplateHp": 7.5}
@@ -354,7 +421,7 @@ def test_fan_maximum_allowable_hp_service(requests):
 
 
 def test_calculate_fan_maximum_allowable_hp(requests):
-    data = {"maxNameplateHp": 7.5}
+    data = {"maxNameplateHp": 7.5, "brakeHp": 5.0}
     client = _make_client(_ok(requests, data))
     fan = Fan(description="Fan 1", designBrakeHp=5.0, nameplateHp=7.0)
 
@@ -366,19 +433,20 @@ def test_calculate_fan_maximum_allowable_hp(requests):
     assert json.loads(request.content) == {"designBrakeHp": 5.0, "brakeHp": 0.0}
 
 
-def test_calculate_fan_maximum_allowable_hp_sends_brake_hp(requests):
-    client = _make_client(_ok(requests, {"maxNameplateHp": 7.5}))
+def test_calculate_fan_maximum_allowable_hp_ignores_stored_brake_hp(requests):
+    """brakeHp is calculated, not an input, so a stored value is sent as 0."""
+    client = _make_client(_ok(requests, {"maxNameplateHp": 7.5, "brakeHp": 5.0}))
 
     client.calculate_fan_maximum_allowable_hp(
         Fan(designBrakeHp=5.0, brakeHp=4.0), "CEZ_IECC2024"
     )
 
     (request,) = requests
-    assert json.loads(request.content) == {"designBrakeHp": 5.0, "brakeHp": 4.0}
+    assert json.loads(request.content) == {"designBrakeHp": 5.0, "brakeHp": 0.0}
 
 
 def test_calculate_fan_maximum_allowable_hp_requires_design_brake_hp(requests):
-    client = _make_client(_ok(requests, {"maxNameplateHp": 7.5}))
+    client = _make_client(_ok(requests, {"maxNameplateHp": 7.5, "brakeHp": 5.0}))
 
     with pytest.raises(ValueError, match="designBrakeHp"):
         client.calculate_fan_maximum_allowable_hp(Fan(description="Fan 1"), "CEZ_IECC2024")
@@ -405,7 +473,7 @@ def test_update_fan_system_compliance(requests, project):
     assert fan_system.complies is True
     assert fan_system.complianceMessage == "Complies"
     assert fan_system.complyMethod == "FAN_SYSTEM_MOTOR_NAMEPLATE_HP"
-    assert fan_system.hasPressureDropCredits == HasPressureDropCredits.int_1
+    assert fan_system.hasPressureDropCredits is True
 
 
 def test_update_fan_system_compliance_not_found(requests, project):
@@ -451,7 +519,7 @@ def test_update_fan_pressure_drop_credits_no_hvac():
         client.update_fan_pressure_drop_credits(project, "Test")
 
 
-def _fan_project(project, fans, comply_method="FAN_SYSTEM_MOTOR_NAMEPLATE_HP"):
+def _fan_project(project, fans, comply_method="FAN_SYSTEM_MOTOR_BRAKE_HP"):
     fan_system = project.hvac.fanSystem[0]
     fan_system.fan = fans
     fan_system.complyMethod = comply_method
@@ -459,55 +527,66 @@ def _fan_project(project, fans, comply_method="FAN_SYSTEM_MOTOR_NAMEPLATE_HP"):
 
 
 def test_update_fan_maximum_allowable_hp(requests, project):
-    client = _make_client(_ok(requests, {"maxNameplateHp": 7.5}))
+    client = _make_client(_ok(requests, {"maxNameplateHp": 7.5, "brakeHp": 5.0}))
     project = _fan_project(
         project,
-        [Fan(description="Fan 1", designBrakeHp=5.0), Fan(description="No design HP")],
+        [
+            Fan(description="Fan 1", designBrakeHp=5.0),
+            Fan(description="No design HP"),
+            Fan(description="Zero design HP", designBrakeHp=0.0),
+        ],
     )
 
     result = client.update_fan_maximum_allowable_hp(project, "Test Fan System")
 
     assert result is project
-    fan_1, skipped = project.hvac.fanSystem[0].fan
+    fan_1, no_design, zero_design = project.hvac.fanSystem[0].fan
+    # Both returned values are written onto the fan.
     assert fan_1.maxNameplateHp == 7.5
-    assert fan_1.brakeHp is MISSING  # input field, left unchanged
-    assert skipped.maxNameplateHp is MISSING
-    (request,) = requests  # fans without designBrakeHp are not sent
+    assert fan_1.brakeHp == 5.0
+    for skipped in (no_design, zero_design):
+        assert skipped.maxNameplateHp is MISSING
+        assert skipped.brakeHp is MISSING
+    (request,) = requests  # fans without a designBrakeHp above 0 are not sent
     assert request.url.path.endswith("/CEZ_IECC2024/mechanical/fan-systems/maximum-allowable-hp")
+    # A missing brakeHp is sent as 0.
+    assert json.loads(request.content) == {"designBrakeHp": 5.0, "brakeHp": 0.0}
     # The written values are kept when the project is serialized for saving.
     dumped = project.model_dump(mode="json")["hvac"]["fanSystem"][0]["fan"][0]
     assert dumped["maxNameplateHp"] == 7.5
+    assert dumped["brakeHp"] == 5.0
 
 
-def test_update_fan_maximum_allowable_hp_keeps_brake_hp_input(requests, project):
-    """brakeHp is an input: it is sent to the API and never overwritten."""
-    client = _make_client(_ok(requests, {"maxNameplateHp": 7.5, "brakeHp": 4.2}))
+def test_update_fan_maximum_allowable_hp_ignores_stored_brake_hp(requests, project):
+    """A stored brakeHp isn't sent; it's replaced by the value the API returns."""
+    client = _make_client(_ok(requests, {"maxNameplateHp": 7.5, "brakeHp": 5.0}))
     project = _fan_project(
-        project, [Fan(description="Fan 1", designBrakeHp=5.0, brakeHp=6.0)]
+        project, [Fan(description="Fan 1", designBrakeHp=5.0, brakeHp=10.0)]
     )
 
     client.update_fan_maximum_allowable_hp(project, "Test Fan System")
 
     fan = project.hvac.fanSystem[0].fan[0]
     assert fan.maxNameplateHp == 7.5
-    assert fan.brakeHp == 6.0
+    assert fan.brakeHp == 5.0
     (request,) = requests
-    assert json.loads(request.content) == {"designBrakeHp": 5.0, "brakeHp": 6.0}
+    assert json.loads(request.content) == {"designBrakeHp": 5.0, "brakeHp": 0.0}
 
 
-def test_update_fan_maximum_allowable_hp_skips_brake_hp_method(requests, project):
-    client = _make_client(_ok(requests, {"maxNameplateHp": 7.5}))
+def test_update_fan_maximum_allowable_hp_skips_nameplate_method(requests, project):
+    client = _make_client(_ok(requests, {"maxNameplateHp": 7.5, "brakeHp": 5.0}))
     project = _fan_project(
         project,
         [Fan(description="Fan 1", designBrakeHp=5.0)],
-        comply_method="FAN_SYSTEM_MOTOR_BRAKE_HP",
+        comply_method="FAN_SYSTEM_MOTOR_NAMEPLATE_HP",
     )
 
-    with pytest.warns(UserWarning, match="FAN_SYSTEM_MOTOR_NAMEPLATE_HP"):
+    with pytest.warns(UserWarning, match="FAN_SYSTEM_MOTOR_BRAKE_HP"):
         result = client.update_fan_maximum_allowable_hp(project, "Test Fan System")
 
     assert result is project
     assert project.hvac.fanSystem[0].fan[0].maxNameplateHp is MISSING
+    assert project.hvac.fanSystem[0].fan[0].brakeHp is MISSING
     assert requests == []
 
 
@@ -557,9 +636,12 @@ def test_mechanical_service_maps_http_errors():
         service.fan_maximum_allowable_hp({}, "CEZ_IECC2024")
 
 
-def test_calculate_fan_maximum_allowable_hp_missing_value_raises(requests):
-    """A response without maxNameplateHp raises instead of returning 0."""
-    client = _make_client(_ok(requests, {}))
+@pytest.mark.parametrize(
+    "data", [{}, {"maxNameplateHp": 7.5}, {"brakeHp": 5.0}], ids=["empty", "no-brake", "no-max"]
+)
+def test_calculate_fan_maximum_allowable_hp_missing_value_raises(requests, data):
+    """A response without maxNameplateHp or brakeHp raises instead of returning 0."""
+    client = _make_client(_ok(requests, data))
 
     with pytest.raises(COMCheckAPIError):
         client.calculate_fan_maximum_allowable_hp(
@@ -569,11 +651,11 @@ def test_calculate_fan_maximum_allowable_hp_missing_value_raises(requests):
 
 def test_validate_hvac_system_economizer_string_capacity(requests):
     """Capacity fields are documented as strings in the OpenAPI spec."""
-    data = {"HVAC 1": {"coolingCapLimitNoEconomizer": "54,000 Btu/h", "complies": True}}
+    data = {"coolCapLimitNoEconomizer": "54,000 Btu/h", "complies": True}
     client = _make_client(_ok(requests, data))
 
     result = client.validate_hvac_system_economizer(
         HVACSystem(description="HVAC 1"), "CEZ_IECC2024"
     )
 
-    assert result.coolingCapLimitNoEconomizer == "54,000 Btu/h"
+    assert result.coolCapLimitNoEconomizer == "54,000 Btu/h"

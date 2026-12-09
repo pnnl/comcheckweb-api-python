@@ -1,13 +1,15 @@
 import logging
 import re
+import typing
 from copy import deepcopy
-from typing import Any, Optional, TypeVar
+from typing import Any, Optional, Self, TypeVar
 
 from pydantic.main import _model_construction
 from pydantic import BaseModel, model_serializer, model_validator
 from comcheck_api.managers.data_manager import DataManager, get_manager_class
 from comcheck_api.types.null_section_defaults import fill_null_sections
 
+_PYDANTIC_MISSING: Any
 try:
     from pydantic.experimental.missing_sentinel import MISSING as _PYDANTIC_MISSING
 except ImportError:
@@ -15,8 +17,29 @@ except ImportError:
 
 logger = logging.getLogger(__name__)
 
-T = TypeVar("T")
 S = TypeVar("S")
+
+# Model class -> optional fields whose type does not allow None.
+_NULL_AS_UNSET_FIELDS: dict[type, frozenset[str]] = {}
+
+
+def _null_as_unset_fields(cls: type[BaseModel]) -> frozenset[str]:
+    """Return the fields of ``cls`` for which an input ``None`` means "not set".
+
+    These are the optional fields (default ``MISSING``) whose type does not
+    allow ``None``, such as ``FanSystemPressureDropCredits.designCredit``.
+    """
+    fields = _NULL_AS_UNSET_FIELDS.get(cls)
+    if fields is None:
+        fields = frozenset(
+            name
+            for name, field in cls.model_fields.items()
+            if _PYDANTIC_MISSING is not None
+            and field.default is _PYDANTIC_MISSING
+            and type(None) not in typing.get_args(field.annotation)
+        )
+        _NULL_AS_UNSET_FIELDS[cls] = fields
+    return fields
 
 
 class CustomBaseModel(BaseModel):
@@ -39,6 +62,24 @@ class CustomBaseModel(BaseModel):
         See :mod:`comcheck_api.types.null_section_defaults`.
         """
         return fill_null_sections(cls.__name__, data)
+
+    @model_validator(mode="before")
+    @classmethod
+    def _null_optional_fields_as_unset(cls, data: Any) -> Any:
+        """Treat ``None`` for an optional, non-nullable field as "not set".
+
+        The API returns ``null`` for inputs that were never set, including
+        fields the schema types as non-nullable (e.g. a pressure drop credit's
+        ``designCredit``). Rejecting those would make saved projects fail to
+        load, so the key is dropped and the field stays ``MISSING``. Required
+        fields, and fields whose type allows ``None``, are unaffected.
+        """
+        if not isinstance(data, dict):
+            return data
+        fields = _null_as_unset_fields(cls)
+        if not fields or not any(data.get(name, 0) is None for name in fields):
+            return data
+        return {k: v for k, v in data.items() if not (v is None and k in fields)}
 
     @model_serializer(mode="plain")
     def _skip_missing_fields(self):
@@ -109,7 +150,7 @@ class CustomBaseModel(BaseModel):
         self,
         subcomponent: S | dict,
         subcomponent_name: Optional[str] = None,
-    ) -> T:
+    ) -> Self:
         """
         Append a subcomponent to the corresponding subcomponent list.
 
@@ -140,9 +181,9 @@ class CustomBaseModel(BaseModel):
         self,
         *,
         subcomponent_updates: Optional[S | dict] = None,
-        subcomponent_id: str = None,
-        subcomponent_name: str = None,
-    ) -> T:
+        subcomponent_id: Optional[str] = None,
+        subcomponent_name: Optional[str] = None,
+    ) -> Self:
         """
         Append a subcomponent to the corresponding subcomponent list.
 
@@ -178,7 +219,7 @@ class CustomBaseModel(BaseModel):
         subcomponent: Optional[S | dict] = None,
         subcomponent_id: Optional[str] = None,
         subcomponent_name: Optional[str] = None,
-    ) -> T:
+    ) -> Self:
         """
         Remove a subcomponent from a list-valued attribute by instance or ID.
 
@@ -342,7 +383,7 @@ class CustomBaseModel(BaseModel):
         Returns:
             The value at the given path, or ``default`` if not found.
         """
-        current = self
+        current: Any = self
 
         # Split on dots that are not inside brackets
         parts = re.split(r"\.(?![^\[]*\])", path)

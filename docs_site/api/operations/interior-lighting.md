@@ -25,8 +25,11 @@ from comcheck_api import project_interior_lighting_operations as il_ops
 - **`InteriorSpace.key` is the parent building area's key.** The add
   operation sets it to `WholeBldgUse.key` for you.
 - **`areaDescription` must be unique** within a building area's `activityUse[]`
-  list. It is the identifier used by update and remove operations. If missing,
-  a unique value is auto-generated with the prefix `"Space"`.
+  list. It is the identifier used by update and remove operations. Adding or
+  renaming to a value already in use raises `ValueError`. The template is
+  named `"Space 1"`, so give each space its own name; adding the template
+  twice unchanged raises. If the value is empty, a unique one is generated
+  with the prefix `"Space"`.
 - **A building area must exist first.** Add one with
   [`add_building_area_to_project`](building-area.md).
 
@@ -115,13 +118,16 @@ project = il_ops.update_fixtures_in_interior_space(
 )
 ```
 
-Update one fixture and remove another in the same call:
+Update one fixture and remove another in the same call. An upsert replaces
+the whole fixture, so set every field you want to keep: any field you leave
+out gets the template's value (for example, `quantity` goes back to 1).
 
 ```python
 updated_fixture = get_default_fixture_template()
 updated_fixture.description = "Recessed LED"
 updated_fixture.fixtureType = "Recessed LED"  # matches an existing fixture
 updated_fixture.fixtureWattage = 24.0
+updated_fixture.quantity = 40
 
 project = il_ops.update_fixtures_in_interior_space(
     project,
@@ -135,18 +141,23 @@ project = il_ops.update_fixtures_in_interior_space(
 Raises `ValueError` if two upserts share a `fixtureType`, or if a
 `remove_fixture_types` entry doesn't match any current fixture.
 
-You can still edit `interiorLightingSpace.fixture[]` directly and pass the
-whole `InteriorSpace` through `update_interior_space_in_project` — e.g. to
-clear all fixtures at once:
+To clear all fixtures, list every `fixtureType` in `remove_fixture_types`:
 
 ```python
-project = il_ops.update_interior_space_in_project(
+project = il_ops.update_fixtures_in_interior_space(
     project,
     area_key,
     "Open Office",
-    {"interiorLightingSpace": {"fixture": []}},  # removes all fixtures
+    remove_fixture_types=["Recessed LED"],  # the remaining fixture
 )
 ```
+
+!!! warning "Dict updates replace nested objects"
+    `update_interior_space_in_project` merges only the top level of a dict
+    update. `{"interiorLightingSpace": {"fixture": []}}` replaces the whole
+    lighting space, so its `description`, `allowanceType` and other fields
+    are lost. To change a nested field this way, pass the full
+    `interiorLightingSpace` with your change.
 
 ## Removing an InteriorSpace
 

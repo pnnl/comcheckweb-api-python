@@ -274,7 +274,6 @@ def test_templates_match_ui_defaults():
     """Spot-check values taken from the UI's Add dialogs."""
     from comcheck_api.types.core_types import (
         CoolingEquipmentTypeOptions,
-        HeatPumpPoolHeater,
     )
 
     hvac_system = get_default_hvac_system_template()
@@ -282,5 +281,6 @@ def test_templates_match_ui_defaults():
     assert hvac_system.propCoolingEquipEfficiency == 0.0
 
     water_heater = get_default_water_heater_template()
-    assert water_heater.heatPumpPoolHeater == HeatPumpPoolHeater.int_0
+    # The UI starts it at false; submitted projects store null, which the API accepts.
+    assert water_heater.heatPumpPoolHeater is None
     assert water_heater.inputRating == 75.0

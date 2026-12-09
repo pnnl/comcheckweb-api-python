@@ -41,7 +41,7 @@ project: ComBuilding = client.get_project("project-id")
 # Access nested attributes with full type hints
 roof: Roof = project.envelope.roof[0]
 print(roof.roofType)       # IDE shows available attributes
-print(roof.orientation)    # typed as OrientationOptions | None
+print(roof.orientation)    # typed as OrientationOptions
 ```
 
 ### Enum Options (`StrEnum` / `Enum`)
@@ -97,6 +97,7 @@ The top-level model is `ComBuilding`, which contains all project data:
 | Attribute | Model | Description |
 |---|---|---|
 | — | `ComBuilding` | Top-level project model |
+| `control` | `Control` | Energy code and compliance mode (`code`, `complianceMode`) |
 | `project` | `Project` | Project info (name, address) |
 | `location` | `Location` | Geographic location |
 | `envelope` | `Envelope` | Envelope assemblies (roofs, walls, floors, fenestration) |
@@ -110,6 +111,7 @@ The top-level model is `ComBuilding`, which contains all project data:
 from comcheck_api.types import ComBuilding
 
 project: ComBuilding = client.get_project("project-id")
+project.control             # Control
 project.project             # Project
 project.location            # Location
 project.envelope            # Envelope
@@ -143,15 +145,17 @@ See also: [Building Area operations](api/operations/building-area.md).
 
 See also: [Envelope operations](api/operations/envelope.md).
 
-```python
-from comcheck_api.types import Roof, RoofTypeOptions, OrientationOptions
+Most fields are required, so start from a template rather than calling the
+constructor (`Roof(roofType=..., orientation=...)` fails validation):
 
+```python
+from comcheck_api.defaults import get_default_roof_template
+from comcheck_api.types import RoofTypeOptions
+
+roof = get_default_roof_template()
 # Type hints show you what fields are available
-roof = Roof(
-    roofType=RoofTypeOptions.WOOD_STD_JOIST_TRUSS,
-    orientation=OrientationOptions.NORTH,
-    # ... IDE auto-completes all fields
-)
+roof.roofType = RoofTypeOptions.WOOD_STD_JOIST_TRUSS
+roof.grossArea = 5000.0  # ft²
 ```
 
 ### Interior Lighting
@@ -161,7 +165,7 @@ roof = Roof(
 | `ActivityUse` | Interior lighting space within a building area, aliased as `InteriorSpace` | `ActivityTypeOptions` |
 | `InteriorLightingSpace` | Lighting details of an interior space (fixtures, daylight areas) | - |
 | `Fixture` | Lighting fixture | `LightingTypeOptions` |
-| `FixtureSchedule` | Fixture schedule | - |
+| `FixtureSchedule` | Fixture schedule, stored project-wide on `Lighting.fixtureSchedule` (not on a space) | - |
 | `LightingControls` | Lighting controls | `LightingControlTypeOptions` |
 
 See also: [Interior Lighting operations](api/operations/interior-lighting.md).

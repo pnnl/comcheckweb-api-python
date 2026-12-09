@@ -18,11 +18,22 @@ from comcheck_api import (
 from comcheck_api.api.api_services import COMCheckApiService
 from comcheck_api.defaults import (
     get_default_ag_wall_template,
+    get_default_bg_wall_template,
     get_default_building_area_template,
+    get_default_floor_template,
     get_default_interior_space_template,
     get_default_project_template,
+    get_default_roof_template,
 )
-from comcheck_api.types.core_types import ActivityTypeOptions, EnergyCodeOptions
+from comcheck_api.types.core_types import (
+    ActivityTypeOptions,
+    EnergyCodeOptions,
+    WallTypeOptions,
+)
+from tests.envelope_assemblies import example_ag_wall
+
+# Saved projects (from get_project) have a numeric id; any number will do.
+SAVED_PROJECT_ID = 12345
 
 
 def _make_service(handler) -> COMCheckApiService:
@@ -114,12 +125,24 @@ def test_multiple_spaces_wattage_sends_whole_project(requests, project):
     assert json.loads(request.content) == project.model_dump(mode="json")
 
 
+def test_wattage_endpoints_send_numeric_project_id_as_string(requests, project):
+    """The allowed-wattage endpoints reject a numeric project id (saved projects have one)."""
+    client = _make_client(_ok(requests, {"Open Office": 560}))
+    project.id = SAVED_PROJECT_ID
+
+    client.calculate_interior_space_allowed_wattage(project, "Open Office")
+    client.calculate_interior_spaces_allowed_wattage(project)
+
+    assert [json.loads(r.content)["id"] for r in requests] == [str(SAVED_PROJECT_ID)] * 2
+    assert project.id == SAVED_PROJECT_ID
+
+
 # ── U-values ────────────────────────────────────────────────────────────────
 
 
 @pytest.fixture
 def project_with_wall(project):
-    wall = get_default_ag_wall_template()
+    wall = example_ag_wall()
     area_key = project.lighting.wholeBldgUse[-1].key
     project = env_ops.add_ag_wall_to_project(project, area_key, wall)
     return project
@@ -181,3 +204,110 @@ def test_update_uvalues_keeps_values_when_response_is_null(requests, project_wit
 
     assert wall.propUValue == pytest.approx(0.1)
     assert wall.effectiveUFactor == pytest.approx(0.2)
+
+
+
+def _without(template, field):
+    """Return a factory for ``template()`` with ``field`` left out."""
+
+    def factory():
+        data = template().model_dump(mode="python")
+        data.pop(field)
+        return type(template()).model_validate(data)
+
+    return factory
+
+
+def _bg_wall_with_height():
+    wall = get_default_bg_wall_template()
+    wall.wallHeight = 9.0
+    return wall
+
+
+@pytest.mark.parametrize(
+    "list_name, template, add_assembly, type_field",
+    [
+        ("agWall", _without(get_default_ag_wall_template, "wallType"), env_ops.add_ag_wall_to_project, "wallType"),
+        ("bgWall", _without(_bg_wall_with_height, "wallType"), env_ops.add_bg_wall_to_project, "wallType"),
+        ("roof", _without(get_default_roof_template, "roofType"), env_ops.add_roof_to_project, "roofType"),
+        ("floor", _without(get_default_floor_template, "floorType"), env_ops.add_floor_to_project, "floorType"),
+    ],
+)
+def test_update_uvalues_rejects_assembly_without_type(
+    requests, project, list_name, template, add_assembly, type_field
+):
+    """A template left blank raises before anything is sent to the API."""
+    area_key = project.lighting.wholeBldgUse[-1].key
+    project = add_assembly(project, area_key, template())
+    client = _make_client(_ok(requests, {}))
+
+    with pytest.raises(ValueError, match=f"{list_name} .* has no {type_field}"):
+        client.update_uvalues(project)
+
+    assert requests == []
+
+
+def test_update_uvalues_keeps_user_entered_uvalue_for_other_types(requests, project):
+    """The endpoint returns 0 for OTHER_* assemblies; their entered U-factor is kept."""
+    wall = get_default_ag_wall_template()
+    wall.wallType = WallTypeOptions.OTHER_AG_WALL
+    wall.propUValue = 0.06
+    area_key = project.lighting.wholeBldgUse[-1].key
+    project = env_ops.add_ag_wall_to_project(project, area_key, wall)
+    wall = project.envelope.agWall[0]
+    data = {
+        "agWall": [
+            {
+                "assemblyType": wall.assemblyType,
+                "propUValue": 0.0,
+                "effectiveUFactor": 0.0,
+            }
+        ]
+    }
+    client = _make_client(_ok(requests, data))
+
+    client.update_uvalues(project)
+
+    assert wall.propUValue == pytest.approx(0.06)
+    assert wall.effectiveUFactor is None
+
+
+def test_update_uvalues_rejects_bg_wall_without_height(requests, project):
+    """The engine returns U-0 for a below-grade wall with a wallHeight of 0."""
+    area_key = project.lighting.wholeBldgUse[-1].key
+    project = env_ops.add_bg_wall_to_project(
+        project, area_key, get_default_bg_wall_template()
+    )
+    client = _make_client(_ok(requests, {}))
+
+    with pytest.raises(ValueError, match="bgWall .* has a wallHeight of 0"):
+        client.update_uvalues(project)
+
+    assert requests == []
+
+
+def test_update_uvalues_rejects_slab_without_insulation_position(requests, project):
+    """The engine returns an F-factor of 0 for a slab with no insulationPosition."""
+    floor = get_default_floor_template()
+    floor.insulationPosition = None
+    area_key = project.lighting.wholeBldgUse[-1].key
+    project = env_ops.add_floor_to_project(project, area_key, floor)
+    client = _make_client(_ok(requests, {}))
+
+    with pytest.raises(ValueError, match="floor .* has no insulationPosition"):
+        client.update_uvalues(project)
+
+    assert requests == []
+
+
+def test_update_uvalues_accepts_default_floor(requests, project):
+    """The floor template (uninsulated slab) passes the input checks."""
+    area_key = project.lighting.wholeBldgUse[-1].key
+    project = env_ops.add_floor_to_project(
+        project, area_key, get_default_floor_template()
+    )
+    client = _make_client(_ok(requests, {}))
+
+    client.update_uvalues(project)
+
+    assert len(requests) == 1

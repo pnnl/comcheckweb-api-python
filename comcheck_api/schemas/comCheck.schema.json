@@ -1275,14 +1275,14 @@
                 "wallHeight": {
                     "description": "Total height of a below grade wall",
                     "type": "number",
-                    "min": 0.0,
+                    "minimum": 0.0,
                     "default": 0.0,
                     "unit": "ft"
                 },
                 "wallHeightBelowGrade": {
                     "description": "Wall height below grade",
                     "type": "number",
-                    "min": 0.0,
+                    "minimum": 0.0,
                     "default": 0.0,
                     "unit": "ft",
                     "$comment": "The wallHeightBelowGrade shall not be greater than the wallHeight"
@@ -1580,7 +1580,6 @@
                         "number",
                         "null"
                     ],
-                    "minimum": 0.0,
                     "default": 0.0
                 },
                 "frameType": {
@@ -1887,7 +1886,6 @@
                         "number",
                         "null"
                     ],
-                    "minimum": 0.0,
                     "default": 0.0
                 },
                 "frameType": {
@@ -2237,7 +2235,6 @@
                         "number",
                         "null"
                     ],
-                    "minimum": 0.0,
                     "default": 0.0
                 },
                 "frameType": {
@@ -2607,21 +2604,30 @@
                 },
                 "solarReflectance": {
                     "description": "solar reflectance",
-                    "type": "number",
+                    "type": [
+                        "number",
+                        "null"
+                    ],
                     "minimum": 0.0,
                     "default": 0.0,
                     "$comment": "Primarily used by 90.1 code"
                 },
                 "solarReflectanceIndex": {
                     "description": "solar reflectance index",
-                    "type": "number",
+                    "type": [
+                        "number",
+                        "null"
+                    ],
                     "minimum": 0.0,
                     "default": 0.0,
                     "$comment": "Primarily used by IECC code"
                 },
                 "thermalEmittance": {
                     "description": "thermal emittance",
-                    "type": "number",
+                    "type": [
+                        "number",
+                        "null"
+                    ],
                     "minimum": 0.0,
                     "default": 0.0
                 },
@@ -2651,10 +2657,7 @@
                 "propUValue",
                 "purlinSpacing",
                 "roofInsulType",
-                "skylight",
-                "solarReflectance",
-                "solarReflectanceIndex",
-                "thermalEmittance"
+                "skylight"
             ],
             "additionalProperties": true
         },
@@ -4220,7 +4223,6 @@
                         "number",
                         "null"
                     ],
-                    "minimum": 0.0,
                     "unit": "F"
                 },
                 "heatingPlant": {
@@ -4411,10 +4413,9 @@
                 },
                 "hasPressureDropCredits": {
                     "description": "Flag indicates if the fan system has pressure drop credits",
-                    "enum": [
-                        0,
-                        1,
-                        null
+                    "type": [
+                        "boolean",
+                        "null"
                     ]
                 },
                 "fanSystemKey": {
@@ -4625,11 +4626,6 @@
                         "boolean",
                         "null"
                     ],
-                    "enum": [
-                        0,
-                        1,
-                        null
-                    ],
                     "default": null
                 },
                 "inputRating": {
@@ -4817,8 +4813,6 @@
                         "number",
                         "null"
                     ],
-                    "minimum": 0.0,
-                    "maximum": 1.0,
                     "$comment": "Used when $.type is in [EFF_PACKAGE_ENERGY_CREDIT_DEDICATED_OUTDOOR_AIR_SYSTEM, EFF_PACKAGE_ENERGY_CREDIT_IECC2024_DEDICATED_OUTDOOR_AIR_SYSTEM]"
                 },
                 "heatingEnergyRecoveryRatio": {
@@ -4827,8 +4821,6 @@
                         "number",
                         "null"
                     ],
-                    "minimum": 0.0,
-                    "maximum": 1.0,
                     "$comment": "Used when $.type is in [EFF_PACKAGE_ENERGY_CREDIT_DEDICATED_OUTDOOR_AIR_SYSTEM, EFF_PACKAGE_ENERGY_CREDIT_IECC2024_DEDICATED_OUTDOOR_AIR_SYSTEM]"
                 },
                 "percentageWaterPipingWithIncreasedInsulation": {
@@ -4895,8 +4887,6 @@
                         "number",
                         "null"
                     ],
-                    "minimum": 0.0,
-                    "maximum": 1.0,
                     "$comment": "Used when $.type is in [EFF_PACKAGE_ENERGY_CREDIT_LIGHT_LOAD_MANAGEMENT, EFF_PACKAGE_ENERGY_CREDIT_IECC2024_LIGHT_LOAD_MGMT]"
                 },
                 "installedElectricStorageCapacity": {
@@ -4915,8 +4905,6 @@
                         "number",
                         "null"
                     ],
-                    "minimum": 0.5,
-                    "maximum": 4.0,
                     "$comment": "Used when $.type is in [EFF_PACKAGE_ENERGY_CREDIT_HVAC_COOL_STORAGE_LOAD_MANAGEMENT, EFF_PACKAGE_ENERGY_CREDIT_IECC2024_COOLING_STORAGE]"
                 },
                 "sumOfFloorsServedByClassAElevators": {
