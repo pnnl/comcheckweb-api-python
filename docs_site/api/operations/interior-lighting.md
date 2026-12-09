@@ -115,13 +115,16 @@ project = il_ops.update_fixtures_in_interior_space(
 )
 ```
 
-Update one fixture and remove another in the same call:
+Update one fixture and remove another in the same call. An upsert replaces
+the whole fixture, so set every field you want to keep: any field you leave
+out gets the template's value (for example, `quantity` goes back to 1).
 
 ```python
 updated_fixture = get_default_fixture_template()
 updated_fixture.description = "Recessed LED"
 updated_fixture.fixtureType = "Recessed LED"  # matches an existing fixture
 updated_fixture.fixtureWattage = 24.0
+updated_fixture.quantity = 40
 
 project = il_ops.update_fixtures_in_interior_space(
     project,
@@ -135,18 +138,23 @@ project = il_ops.update_fixtures_in_interior_space(
 Raises `ValueError` if two upserts share a `fixtureType`, or if a
 `remove_fixture_types` entry doesn't match any current fixture.
 
-You can still edit `interiorLightingSpace.fixture[]` directly and pass the
-whole `InteriorSpace` through `update_interior_space_in_project` — e.g. to
-clear all fixtures at once:
+To clear all fixtures, list every `fixtureType` in `remove_fixture_types`:
 
 ```python
-project = il_ops.update_interior_space_in_project(
+project = il_ops.update_fixtures_in_interior_space(
     project,
     area_key,
     "Open Office",
-    {"interiorLightingSpace": {"fixture": []}},  # removes all fixtures
+    remove_fixture_types=["Recessed LED"],  # the remaining fixture
 )
 ```
+
+!!! warning "Dict updates replace nested objects"
+    `update_interior_space_in_project` merges only the top level of a dict
+    update. `{"interiorLightingSpace": {"fixture": []}}` replaces the whole
+    lighting space, so its `description`, `allowanceType` and other fields
+    are lost. To change a nested field this way, pass the full
+    `interiorLightingSpace` with your change.
 
 ## Removing an InteriorSpace
 

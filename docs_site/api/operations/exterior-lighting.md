@@ -114,12 +114,17 @@ project = el_ops.update_fixtures_in_exterior_area(
 )
 ```
 
-Update one fixture and remove another in the same call:
+Update one fixture and remove another in the same call. An upsert replaces
+the whole fixture, so set every field you want to keep: any field you leave
+out gets the template's value (for example, `description` becomes `""` and
+`quantity` goes back to 1).
 
 ```python
 updated_fixture = get_default_fixture_template()
+updated_fixture.description = "Parking LED"
 updated_fixture.fixtureType = "Parking LED"  # matches an existing fixture
 updated_fixture.fixtureWattage = 120.0
+updated_fixture.quantity = 12
 
 project = el_ops.update_fixtures_in_exterior_area(
     project,
@@ -132,17 +137,22 @@ project = el_ops.update_fixtures_in_exterior_area(
 Raises `ValueError` if two upserts share a `fixtureType`, or if a
 `remove_fixture_types` entry doesn't match any current fixture.
 
-You can still edit `exteriorLightingSpace.fixture[]` directly and pass the
-whole `ExteriorArea` through `update_exterior_area_in_project` — e.g. to
-clear all fixtures at once:
+To clear all fixtures, list every `fixtureType` in `remove_fixture_types`:
 
 ```python
-project = el_ops.update_exterior_area_in_project(
+project = el_ops.update_fixtures_in_exterior_area(
     project,
     "Main Parking Area",
-    {"exteriorLightingSpace": {"fixture": []}},  # removes all fixtures
+    remove_fixture_types=["Parking LED"],  # the remaining fixture
 )
 ```
+
+!!! warning "Dict updates replace nested objects"
+    `update_exterior_area_in_project` merges only the top level of a dict
+    update. `{"exteriorLightingSpace": {"fixture": []}}` replaces the whole
+    lighting space, so its `description` and other fields are lost. To
+    change a nested field this way, pass the full `exteriorLightingSpace`
+    with your change.
 
 ## Removing an ExteriorArea
 
