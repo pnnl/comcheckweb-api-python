@@ -23,8 +23,11 @@ from comcheck_api import project_exterior_lighting_operations as el_ops
   and pass the whole `ExteriorArea` through `update_exterior_area_in_project`
   if you prefer.
 - **`areaDescription` must be unique** within `lighting.exteriorUse[]`. It is
-  the identifier used by update and remove operations. If missing, a unique
-  value is auto-generated with the prefix `"Ext Area"`.
+  the identifier used by update and remove operations. Adding or renaming to
+  a value already in use raises `ValueError`. The template is named
+  `"Ext Area 1"`, so give each area its own name; adding the template twice
+  unchanged raises. If the value is empty, a unique one is generated with the
+  prefix `"Ext Area"`.
 - **Set the zone type before checking compliance.** Exterior compliance
   requires a real zone type on `lighting.exteriorLightingZoneType`. Set it
   with `set_exterior_lighting_zone_type_in_project`. Adding an `ExteriorArea`

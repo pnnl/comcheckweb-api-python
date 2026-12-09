@@ -25,8 +25,11 @@ from comcheck_api import project_interior_lighting_operations as il_ops
 - **`InteriorSpace.key` is the parent building area's key.** The add
   operation sets it to `WholeBldgUse.key` for you.
 - **`areaDescription` must be unique** within a building area's `activityUse[]`
-  list. It is the identifier used by update and remove operations. If missing,
-  a unique value is auto-generated with the prefix `"Space"`.
+  list. It is the identifier used by update and remove operations. Adding or
+  renaming to a value already in use raises `ValueError`. The template is
+  named `"Space 1"`, so give each space its own name; adding the template
+  twice unchanged raises. If the value is empty, a unique one is generated
+  with the prefix `"Space"`.
 - **A building area must exist first.** Add one with
   [`add_building_area_to_project`](building-area.md).
 

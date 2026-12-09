@@ -25,8 +25,11 @@ from comcheck_api import project_renewable_operations as rn_ops
   procurement.
 - **`description` must be unique** within `renewable.renewableSystem[]` and
   `renewable.offsiteRenewableProcurement[]`. It is the identifier used by
-  update and remove operations. If missing, a unique value is auto-generated
-  with the prefix `"Renewable System"` or `"Offsite Procurement"`.
+  update and remove operations. Adding or renaming to a value already in use
+  raises `ValueError`. The templates are named `"Renewable System"` and
+  `"Offsite Procurement"`, so give each item its own name; adding a template
+  twice unchanged raises. If the value is empty, a unique one is generated
+  with the same prefix.
 
 ## Energy codes
 

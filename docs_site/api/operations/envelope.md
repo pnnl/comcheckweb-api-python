@@ -172,7 +172,10 @@ project = client.update_uvalues(project)
 ```
 
 `add_bg_wall_to_project` works the same way with
-`get_default_bg_wall_template()`.
+`get_default_bg_wall_template()`. The template's `wallHeight` (total wall
+height) and `wallHeightBelowGrade` are 0, so set them before calling
+`update_uvalues`, which raises `ValueError` for a below-grade wall whose
+`wallHeight` is 0.
 
 ## Adding windows, doors, and skylights
 
