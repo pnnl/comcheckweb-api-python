@@ -412,7 +412,7 @@ def get_model_info(model_class: Type[BaseModel]) -> IdInfo | None:
         Roof: IdInfo(identifier="assemblyType", id_prefix="Roof:Roof"),
         Window: IdInfo(identifier="assemblyType", id_prefix="Window:Window"),
         BgWall: IdInfo(identifier="assemblyType", id_prefix="Basement:Basement"),
-        AgWall: IdInfo(identifier="assemblyType", id_prefix="AgWall:Ext Wall"),
+        AgWall: IdInfo(identifier="assemblyType", id_prefix="Ext Wall:Ext Wall"),
         Floor: IdInfo(identifier="assemblyType", id_prefix="Floor:Floor"),
         Skylight: IdInfo(identifier="assemblyType", id_prefix="Skylight:Skylight"),
         ThermalBridge: IdInfo(identifier="id", id_prefix=None),

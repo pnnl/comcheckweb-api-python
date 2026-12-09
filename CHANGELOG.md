@@ -24,6 +24,7 @@ All notable changes to this project are documented in this file.
 - `update_fan_in_fan_system` also clears `maxNameplateHp` when `brakeHp` changes, since the motor size is calculated from it
 
 ### Fixed
+- Generated above-grade wall names start with the `Ext Wall:` category (`"Ext Wall:Ext Wall 1"`) instead of `"AgWall:Ext Wall 1"`, matching the wall template and the other envelope categories
 - `add_window_to_project`, `add_door_to_project` and `add_skylight_to_project` add the item to the project's own wall or roof, found by the `assemblyType` of the `wall=` / `roof=` object, and change nothing else on it. They used to write the passed object back over the project's wall or roof, so a wall fetched before an earlier add lost what was added since: adding a door after a window with the same wall object removed the window. A wall or roof that isn't in the project raises `ValueError`
 - `update_fixtures_in_interior_space` and `update_fixtures_in_exterior_area` work on a space saved with `interiorLightingSpace` or `exteriorLightingSpace` set to `null`: the space gets the default lighting space, as when it is added, and then the fixtures. They used to fail with an `AttributeError`
 - `COMcheckClient.update_uvalues` no longer overwrites the U-factor of `OTHER_AG_WALL`, `OTHER_BG_WALL`, `OTHER_ROOF` and `OTHER_FLOOR` assemblies with 0. For these types the U-factor is entered by the user, and the endpoint returns 0 for them, which would make the assembly pass compliance

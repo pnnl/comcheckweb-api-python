@@ -240,7 +240,7 @@ def test_add_skylight_with_stale_roof_keeps_skylights():
 def test_add_window_to_wall_not_in_project_raises():
     project, area_key = _project_with_ag_wall()
     other_wall = get_default_ag_wall_template()
-    other_wall.assemblyType = "AgWall:Not In Project"
+    other_wall.assemblyType = "Ext Wall:Not In Project"
     other_wall.bldgUseKey = area_key
 
     with pytest.raises(ValueError, match="not found"):

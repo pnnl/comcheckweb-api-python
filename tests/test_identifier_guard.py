@@ -120,7 +120,7 @@ def test_wall_update_cannot_bring_a_duplicate_window(project):
     wall.window = [wall.window[0], other_wall_window]
 
     with pytest.raises(ValueError, match="Window:Window 2' is used by"):
-        env_ops.update_ag_wall_in_project(project, "AgWall:Ext Wall 1", wall)
+        env_ops.update_ag_wall_in_project(project, "Ext Wall:Ext Wall 1", wall)
 
 
 @pytest.mark.parametrize("empty", [None, "", "   "])
@@ -128,7 +128,7 @@ def test_wall_id_cannot_be_cleared(project, empty):
     project, _ = project
     with pytest.raises(ValueError, match=r"envelope.agWall.1 \(AgWall\) has no assemblyType"):
         env_ops.update_ag_wall_in_project(
-            project, "AgWall:Ext Wall 2", {"assemblyType": empty}
+            project, "Ext Wall:Ext Wall 2", {"assemblyType": empty}
         )
 
 
@@ -248,7 +248,7 @@ def test_add_window_cannot_reuse_the_id_of_a_window_on_another_wall(project):
 def test_add_wall_bringing_a_duplicate_nested_window_is_rejected(project):
     project, (key, _) = project
     wall = get_default_ag_wall_template()
-    wall.assemblyType = "AgWall:New"
+    wall.assemblyType = "Ext Wall:New"
     nested = project.envelope.agWall[0].window[0].model_copy(deep=True)
     wall.window = [nested]
 
@@ -286,7 +286,7 @@ def test_add_is_not_blocked_by_duplicates_already_in_the_project(project):
     updated = env_ops.add_ag_wall_to_project(
         project, key, _unnamed(get_default_ag_wall_template())
     )
-    assert updated.envelope.agWall[-1].assemblyType == "AgWall:Ext Wall 3"
+    assert updated.envelope.agWall[-1].assemblyType == "Ext Wall:Ext Wall 3"
 
 
 def test_adding_nested_items_leaves_the_input_project_unchanged(project):

@@ -108,7 +108,7 @@ from comcheck_api.utilities.building_area_references import (
 )
 
 for ref in find_building_area_references(project, area_key):
-    print(ref.path, ref.identifier)  # e.g. envelope.agWall.0 AgWall:Ext Wall 1
+    print(ref.path, ref.identifier)  # e.g. envelope.agWall.0 Ext Wall:Ext Wall 1
 ```
 
 ## Listing building areas

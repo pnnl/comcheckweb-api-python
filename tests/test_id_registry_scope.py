@@ -53,16 +53,16 @@ def test_numbering_does_not_depend_on_other_projects():
     project_b, key_b = _project_with_area()
     project_b = _add_walls(project_b, key_b, 1)
 
-    assert project_a.envelope.agWall[-1].assemblyType == "AgWall:Ext Wall 5"
-    assert project_b.envelope.agWall[0].assemblyType == "AgWall:Ext Wall 1"
+    assert project_a.envelope.agWall[-1].assemblyType == "Ext Wall:Ext Wall 5"
+    assert project_b.envelope.agWall[0].assemblyType == "Ext Wall:Ext Wall 1"
 
 
 def test_project_operations_leave_default_registry_untouched():
     project, key = _project_with_area()
     _add_walls(project, key, 2)
 
-    assert "AgWall:Ext Wall 1" not in current_registry()
-    assert generate_id_with_prefix("AgWall:Ext Wall") == "AgWall:Ext Wall 1"
+    assert "Ext Wall:Ext Wall 1" not in current_registry()
+    assert generate_id_with_prefix("Ext Wall:Ext Wall") == "Ext Wall:Ext Wall 1"
 
 
 def test_ids_are_unique_across_nested_lists():
@@ -80,11 +80,11 @@ def test_ids_are_unique_across_nested_lists():
 def test_numbering_continues_after_loaded_ids():
     project, key = _project_with_area()
     project = _add_walls(project, key, 1)
-    project.envelope.agWall[0].assemblyType = "AgWall:Ext Wall 7"
+    project.envelope.agWall[0].assemblyType = "Ext Wall:Ext Wall 7"
 
     project = _add_walls(project, key, 1)
 
-    assert project.envelope.agWall[-1].assemblyType == "AgWall:Ext Wall 8"
+    assert project.envelope.agWall[-1].assemblyType == "Ext Wall:Ext Wall 8"
 
 
 def test_registry_for_project_reserves_nested_ids():
@@ -94,7 +94,7 @@ def test_registry_for_project_reserves_nested_ids():
 
     registry = registry_for_project(project)
 
-    assert "AgWall:Ext Wall 1" in registry
+    assert "Ext Wall:Ext Wall 1" in registry
     assert "Window:Window 1" in registry
     assert registry.generate("Window:Window") == "Window:Window 2"
 
