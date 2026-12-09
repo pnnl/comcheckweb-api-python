@@ -1,12 +1,15 @@
 import logging
 import re
+import typing
 from copy import deepcopy
-from typing import Any, Optional, TypeVar
+from typing import Any, Optional, Self, TypeVar
 
 from pydantic.main import _model_construction
-from pydantic import BaseModel, model_serializer
-from comcheck_api.managers.data_manager import DataManager
+from pydantic import BaseModel, model_serializer, model_validator
+from comcheck_api.managers.data_manager import DataManager, get_manager_class
+from comcheck_api.types.null_section_defaults import fill_null_sections
 
+_PYDANTIC_MISSING: Any
 try:
     from pydantic.experimental.missing_sentinel import MISSING as _PYDANTIC_MISSING
 except ImportError:
@@ -14,8 +17,29 @@ except ImportError:
 
 logger = logging.getLogger(__name__)
 
-T = TypeVar("T")
 S = TypeVar("S")
+
+# Model class -> optional fields whose type does not allow None.
+_NULL_AS_UNSET_FIELDS: dict[type, frozenset[str]] = {}
+
+
+def _null_as_unset_fields(cls: type[BaseModel]) -> frozenset[str]:
+    """Return the fields of ``cls`` for which an input ``None`` means "not set".
+
+    These are the optional fields (default ``MISSING``) whose type does not
+    allow ``None``, such as ``FanSystemPressureDropCredits.designCredit``.
+    """
+    fields = _NULL_AS_UNSET_FIELDS.get(cls)
+    if fields is None:
+        fields = frozenset(
+            name
+            for name, field in cls.model_fields.items()
+            if _PYDANTIC_MISSING is not None
+            and field.default is _PYDANTIC_MISSING
+            and type(None) not in typing.get_args(field.annotation)
+        )
+        _NULL_AS_UNSET_FIELDS[cls] = fields
+    return fields
 
 
 class CustomBaseModel(BaseModel):
@@ -29,6 +53,33 @@ class CustomBaseModel(BaseModel):
     """
 
     _identifier: str = "id"
+
+    @model_validator(mode="before")
+    @classmethod
+    def _fill_null_sections(cls, data: Any) -> Any:
+        """Replace ``None`` for required sections that legacy projects store as null.
+
+        See :mod:`comcheck_api.types.null_section_defaults`.
+        """
+        return fill_null_sections(cls.__name__, data)
+
+    @model_validator(mode="before")
+    @classmethod
+    def _null_optional_fields_as_unset(cls, data: Any) -> Any:
+        """Treat ``None`` for an optional, non-nullable field as "not set".
+
+        The API returns ``null`` for inputs that were never set, including
+        fields the schema types as non-nullable (e.g. a pressure drop credit's
+        ``designCredit``). Rejecting those would make saved projects fail to
+        load, so the key is dropped and the field stays ``MISSING``. Required
+        fields, and fields whose type allows ``None``, are unaffected.
+        """
+        if not isinstance(data, dict):
+            return data
+        fields = _null_as_unset_fields(cls)
+        if not fields or not any(data.get(name, 0) is None for name in fields):
+            return data
+        return {k: v for k, v in data.items() if not (v is None and k in fields)}
 
     @model_serializer(mode="plain")
     def _skip_missing_fields(self):
@@ -99,7 +150,7 @@ class CustomBaseModel(BaseModel):
         self,
         subcomponent: S | dict,
         subcomponent_name: Optional[str] = None,
-    ) -> T:
+    ) -> Self:
         """
         Append a subcomponent to the corresponding subcomponent list.
 
@@ -116,7 +167,7 @@ class CustomBaseModel(BaseModel):
         )
 
         current_subcomponents = self._get_subcomponent_list(subcomponent_name)
-        subcomponent_manager: DataManager = DataManager(
+        subcomponent_manager: DataManager = get_manager_class(subcomponent_type)(
             initial_data=current_subcomponents, model_type=subcomponent_type
         )
 
@@ -130,9 +181,9 @@ class CustomBaseModel(BaseModel):
         self,
         *,
         subcomponent_updates: Optional[S | dict] = None,
-        subcomponent_id: str = None,
-        subcomponent_name: str = None,
-    ) -> T:
+        subcomponent_id: Optional[str] = None,
+        subcomponent_name: Optional[str] = None,
+    ) -> Self:
         """
         Append a subcomponent to the corresponding subcomponent list.
 
@@ -150,7 +201,7 @@ class CustomBaseModel(BaseModel):
         )
 
         current_subcomponents = self._get_subcomponent_list(subcomponent_name)
-        subcomponent_manager: DataManager = DataManager(
+        subcomponent_manager: DataManager = get_manager_class(subcomponent_type)(
             initial_data=current_subcomponents, model_type=subcomponent_type
         )
 
@@ -168,7 +219,7 @@ class CustomBaseModel(BaseModel):
         subcomponent: Optional[S | dict] = None,
         subcomponent_id: Optional[str] = None,
         subcomponent_name: Optional[str] = None,
-    ) -> T:
+    ) -> Self:
         """
         Remove a subcomponent from a list-valued attribute by instance or ID.
 
@@ -191,7 +242,7 @@ class CustomBaseModel(BaseModel):
         )
 
         current_subcomponents = self._get_subcomponent_list(subcomponent_name)
-        subcomponent_manager: DataManager = DataManager(
+        subcomponent_manager: DataManager = get_manager_class(subcomponent_type)(
             initial_data=current_subcomponents, model_type=subcomponent_type
         )
 
@@ -219,9 +270,10 @@ class CustomBaseModel(BaseModel):
     ):
         """Resolve the concrete type and attribute name for a subcomponent.
 
-        When *subcomponent_name* is provided the type is looked up from
-        ``core_types`` by capitalising the name.  Otherwise the type and
-        name are derived from the *subcomponent* instance itself.
+        When *subcomponent_name* is provided the type is first looked up from
+        the field's annotation (unwrapping ``list[X]``, ``list[X] | None``, etc.),
+        falling back to capitalising the name and looking it up in ``core_types``.
+        Otherwise the type and name are derived from the *subcomponent* instance itself.
 
         Args:
             subcomponent: A model instance or dict representing the subcomponent.
@@ -238,11 +290,38 @@ class CustomBaseModel(BaseModel):
         """
         if subcomponent_name:
             from comcheck_api.types import core_types
+            import types
+            import typing
 
-            class_name = subcomponent_name[0].upper() + subcomponent_name[1:]
-            cls = getattr(core_types, class_name, None)
+            # Try to extract the type from the field annotation
+            cls = None
+            if subcomponent_name in self.__class__.model_fields:
+                field_info = self.__class__.model_fields[subcomponent_name]
+                annotation = field_info.annotation
+
+                # Unwrap list[X] | None | MISSING etc.
+                origin = typing.get_origin(annotation)
+                if origin is typing.Union or origin is types.UnionType:
+                    # For Union types, find the list type
+                    args = typing.get_args(annotation)
+                    for arg in args:
+                        if typing.get_origin(arg) is list:
+                            annotation = arg
+                            origin = list
+                            break
+
+                if origin is list:
+                    # Extract the element type from list[X]
+                    args = typing.get_args(annotation)
+                    if args:
+                        cls = args[0]
+
+            # Fall back to capitalising the name
             if cls is None:
-                raise ValueError(f"Unknown subcomponent type for name '{class_name}'")
+                class_name = subcomponent_name[0].upper() + subcomponent_name[1:]
+                cls = getattr(core_types, class_name, None)
+                if cls is None:
+                    raise ValueError(f"Unknown subcomponent type for name '{class_name}'")
 
             return cls, subcomponent_name
         else:
@@ -266,11 +345,11 @@ class CustomBaseModel(BaseModel):
             subcomponent_name: Name of the list-valued field on this model.
 
         Returns:
-            The current list value for the given attribute.
+            The current list value for the given attribute. ``None`` and ``MISSING`` are normalized to ``[]``.
 
         Raises:
             AttributeError: If the field does not exist on this model.
-            TypeError: If the field value is not a list.
+            TypeError: If the field value is not a list, None, or MISSING.
         """
         if subcomponent_name not in self.__class__.model_fields:
             raise AttributeError(
@@ -279,10 +358,16 @@ class CustomBaseModel(BaseModel):
 
         current_subcomponents = getattr(self, subcomponent_name, [])
 
+        # Normalize None and MISSING to []
+        if current_subcomponents is None:
+            return []
+        if _PYDANTIC_MISSING is not None and current_subcomponents is _PYDANTIC_MISSING:
+            return []
+
         if not isinstance(current_subcomponents, list):
             raise TypeError(
                 f"{self.__class__.__name__}.{subcomponent_name} "
-                f"must be a list, got {type(current_subcomponents).__name__}"
+                f"must be a list, None, or MISSING, got {type(current_subcomponents).__name__}"
             )
 
         return current_subcomponents
@@ -298,7 +383,7 @@ class CustomBaseModel(BaseModel):
         Returns:
             The value at the given path, or ``default`` if not found.
         """
-        current = self
+        current: Any = self
 
         # Split on dots that are not inside brackets
         parts = re.split(r"\.(?![^\[]*\])", path)

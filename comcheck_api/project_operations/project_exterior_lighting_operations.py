@@ -23,6 +23,7 @@ import logging
 import warnings
 from typing import Any
 
+from comcheck_api.utilities.identifier_guard import guard_project_ids
 from comcheck_api.types.common_types import ExteriorArea
 from comcheck_api.types.core_types import (
     ComBuilding,
@@ -36,6 +37,19 @@ from comcheck_api.utilities.project_utilities import (
 )
 
 logger = logging.getLogger(__name__)
+
+
+def _default_exterior_lighting_space() -> ExteriorLightingSpace:
+    """Return the empty lighting space an exterior area starts with."""
+    return ExteriorLightingSpace(
+        description="",
+        numFixturesAlteredOrAdded=0,
+        postAltTotalWattage=0.0,
+        preAltNumberFixtures=0,
+        preAltTotalWattage=0.0,
+        altExemptType=None,
+        fixture=[],
+    )
 
 
 def set_exterior_lighting_zone_type_in_project(
@@ -75,6 +89,7 @@ def set_exterior_lighting_zone_type_in_project(
     return updated_project
 
 
+@guard_project_ids
 def add_exterior_area_to_project(
     project: ComBuilding,
     new_exterior_area: ExteriorArea,
@@ -115,23 +130,14 @@ def add_exterior_area_to_project(
     if new_exterior_area.exteriorLightingSpace is None:
         new_exterior_area = new_exterior_area.model_copy(
             deep=True,
-            update={
-                "exteriorLightingSpace": ExteriorLightingSpace(
-                    description="",
-                    numFixturesAlteredOrAdded=0,
-                    postAltTotalWattage=0.0,
-                    preAltNumberFixtures=0,
-                    preAltTotalWattage=0.0,
-                    altExemptType=None,
-                    fixture=[],
-                )
-            },
+            update={"exteriorLightingSpace": _default_exterior_lighting_space()},
         )
 
     updated_project.lighting.append_subcomponent(new_exterior_area)
     return updated_project
 
 
+@guard_project_ids
 def update_exterior_area_in_project(
     project: ComBuilding,
     area_description: str,
@@ -185,6 +191,7 @@ def remove_exterior_area_from_project(
     return updated_project
 
 
+@guard_project_ids
 def update_fixtures_in_exterior_area(
     project: ComBuilding,
     area_description: str,
@@ -205,7 +212,9 @@ def update_fixtures_in_exterior_area(
         remove_fixture_types: fixtureType values of fixtures to remove.
 
     Returns:
-        Updated project with the ExteriorArea's fixture[] list modified.
+        Updated project with the ExteriorArea's fixture[] list modified. If
+        the area's ``exteriorLightingSpace`` is ``None``, it is given the
+        default lighting space first.
 
     Raises:
         ValueError: If two upserts share a fixtureType, or a
@@ -219,9 +228,14 @@ def update_fixtures_in_exterior_area(
         for area in updated_project.lighting.exteriorUse
         if area.areaDescription == area_description
     )
+    # An area saved without a lighting space gets the default one, as when
+    # the area is added.
+    lighting_space = exterior_area.exteriorLightingSpace
+    if lighting_space is None:
+        lighting_space = _default_exterior_lighting_space()
 
     updated_fixtures = merge_fixtures(
-        current_fixtures=exterior_area.exteriorLightingSpace.fixture or [],
+        current_fixtures=lighting_space.fixture or [],
         upserts=upserts,
         remove_fixture_types=remove_fixture_types,
     )
@@ -229,7 +243,7 @@ def update_fixtures_in_exterior_area(
     # exteriorLightingSpace must be dumped in full — update_subcomponent_list
     # merges at the ExteriorArea level, so a partial {"fixture": [...]} dict
     # would wholesale-replace exteriorLightingSpace and wipe its other fields.
-    updated_space = exterior_area.exteriorLightingSpace.model_copy(
+    updated_space = lighting_space.model_copy(
         deep=True, update={"fixture": updated_fixtures}
     )
 

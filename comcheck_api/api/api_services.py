@@ -7,7 +7,7 @@ and catch API schema mismatches at the boundary."""
 import logging
 import os
 from importlib.metadata import PackageNotFoundError, version
-from typing import Any, Dict, NoReturn, Optional
+from typing import Any, Dict, List, NoReturn, Optional
 
 import httpx
 
@@ -197,39 +197,16 @@ class COMCheckApiService:
             self._handle_api_error(error)
 
     def assemblies_uvalue(
-        self, envelope_data: Dict[str, Any], energy_code
+        self, uvalue_data: Dict[str, Any], energy_code: str
     ) -> Dict[str, Any]:
-        """get assemblies u values
+        """Calculate u-values for all envelope assemblies (bulk endpoint).
 
         Args:
-            envelope_data: The envelope data to send in the request body
-            energy_code: The energy code for the api end point path
-
-        Returns:
-            RunSimulationResponse with session information
-
-        Raises:
-            COMCheckHTTPError: If the API returns an error status
-            COMCheckConnectionError: If the request fails
-        """
-        try:
-            client = self._get_client()
-            response = client.post(
-                f"/{energy_code}/assemblies/uvalues", json=envelope_data
-            )
-            response.raise_for_status()
-            # may need validation here.
-            return response.json()
-        except Exception as error:
-            self._handle_api_error(error)
-
-    def interior_space_allowed_wattage(
-        self, interior_space_data: Dict[str, Any], energy_code: str
-    ) -> Dict[str, Any]:
-        """Calculate allowed wattage for a single interior lighting space.
-
-        Args:
-            interior_space_data: The interior space data to send in the request body
+            uvalue_data: The request body: the project ``location`` and the
+                envelope assembly lists,
+                ``{"location": {...}, "agWall": [...], "roof": [...], ...}``.
+                The location is required because the required u-values
+                depend on the climate zone.
             energy_code: The energy code for the api end point path
 
         Returns:
@@ -242,7 +219,37 @@ class COMCheckApiService:
         try:
             client = self._get_client()
             response = client.post(
-                f"/{energy_code}/activity-use/allowed-wattage", json=interior_space_data
+                f"/{energy_code}/assemblies/uvalues", json=uvalue_data
+            )
+            response.raise_for_status()
+            return response.json()
+        except Exception as error:
+            self._handle_api_error(error)
+
+    def interior_space_allowed_wattage(
+        self, project_data: Dict[str, Any], energy_code: str, area_description: str
+    ) -> Dict[str, Any]:
+        """Calculate allowed wattage for a single interior lighting space.
+
+        Args:
+            project_data: The whole project to send in the request body
+            energy_code: The energy code for the api end point path
+            area_description: The ``areaDescription`` of the interior space
+                (``activityUse``) in the project to calculate
+
+        Returns:
+            API response data as dictionary
+
+        Raises:
+            COMCheckHTTPError: If the API returns an error status
+            COMCheckConnectionError: If the request fails
+        """
+        try:
+            client = self._get_client()
+            response = client.post(
+                f"/{energy_code}/activity-use/allowed-wattage",
+                params={"areaDescription": area_description},
+                json=project_data,
             )
             response.raise_for_status()
             return response.json()
@@ -250,12 +257,12 @@ class COMCheckApiService:
             self._handle_api_error(error)
 
     def interior_spaces_allowed_wattage(
-        self, interior_spaces_data: list[Dict[str, Any]], energy_code: str
+        self, project_data: Dict[str, Any], energy_code: str
     ) -> Dict[str, Any]:
-        """Calculate allowed wattage for a list of interior lighting spaces.
+        """Calculate allowed wattage for every interior lighting space in a project.
 
         Args:
-            interior_spaces_data: The list of interior space data to send in the request body
+            project_data: The whole project to send in the request body
             energy_code: The energy code for the api end point path
 
         Returns:
@@ -269,7 +276,7 @@ class COMCheckApiService:
             client = self._get_client()
             response = client.post(
                 f"/{energy_code}/activity-uses/allowed-wattage",
-                json=interior_spaces_data,
+                json=project_data,
             )
             response.raise_for_status()
             return response.json()
@@ -414,6 +421,287 @@ class COMCheckApiService:
             )
             response.raise_for_status()
             return SimulationResultResponse.model_validate(response.json())
+        except Exception as error:
+            self._handle_api_error(error)
+
+    def renewable_capacity(self, project_data: Dict[str, Any]) -> Dict[str, Any]:
+        """Calculate required and proposed renewable capacity for a project.
+
+        Args:
+            project_data: The project data to send in the request body
+
+        Returns:
+            API response data as dictionary. ``data`` holds
+            ``requiredRenewableCapacity``, ``proposedRenewableCapacity``,
+            ``requiredOffsiteRenewableProcurementEnergy``,
+            ``proposedOffsiteRenewableProcurementEnergy``, and
+            ``renewableComplianceStatus``.
+
+        Raises:
+            COMCheckHTTPError: If the API returns an error status
+            COMCheckConnectionError: If the request fails
+        """
+        try:
+            client = self._get_client()
+            response = client.post("/renewable/renewable-capacity", json=project_data)
+            response.raise_for_status()
+            return response.json()
+        except Exception as error:
+            self._handle_api_error(error)
+
+    def area_for_renewable(self, project_data: Dict[str, Any]) -> Dict[str, Any]:
+        """Calculate the building areas used for renewable requirements.
+
+        Args:
+            project_data: The project data to send in the request body
+
+        Returns:
+            API response data as dictionary. ``data`` holds
+            ``largestThreeFloorArea`` and ``roofAreaForRenewable``.
+
+        Raises:
+            COMCheckHTTPError: If the API returns an error status
+            COMCheckConnectionError: If the request fails
+        """
+        try:
+            client = self._get_client()
+            response = client.post("/renewable/area-for-renewable", json=project_data)
+            response.raise_for_status()
+            return response.json()
+        except Exception as error:
+            self._handle_api_error(error)
+
+    def update_energy_credits(self, project_data: Dict[str, Any]) -> Dict[str, Any]:
+        """Calculate the proposed and required energy credits for a project.
+
+        Args:
+            project_data: The project data to send in the request body
+
+        Returns:
+            API response data as dictionary. ``data`` holds ``energyCredits``,
+            ``proposed``, ``required``, ``proposedRenewableAndLoadMgmt``,
+            ``requiredRenewableAndLoadMgmt``, ``warnings``, and ``userAlerts``.
+
+        Raises:
+            COMCheckHTTPError: If the API returns an error status
+            COMCheckConnectionError: If the request fails
+        """
+        try:
+            client = self._get_client()
+            response = client.post("/update-energy-credits", json=project_data)
+            response.raise_for_status()
+            return response.json()
+        except Exception as error:
+            self._handle_api_error(error)
+
+    def water_heater_efficiency(
+        self, swh_data: Dict[str, Any] | List[Dict[str, Any]], energy_code: str, water_heater_name: Optional[str] = None
+    ) -> Dict[str, Any]:
+        """Calculate efficiency for water heater systems.
+
+        Args:
+            swh_data: ServiceWaterHeatingSystem data or list of systems
+            energy_code: The energy code for the endpoint path
+            water_heater_name: Optional name to match a system description
+
+        Returns:
+            API response data as dictionary. ``data`` is a dict keyed by
+            system description, with ``minEfficiency``, ``maxEfficiency``,
+            and ``efficiencyUnits``.
+
+        Raises:
+            COMCheckHTTPError: If the API returns an error status
+            COMCheckConnectionError: If the request fails
+        """
+        try:
+            client = self._get_client()
+            params = {"waterHeaterName": water_heater_name} if water_heater_name else None
+            response = client.post(
+                f"/{energy_code}/mechanical/water-heaters/efficiency",
+                json=swh_data,
+                params=params,
+            )
+            response.raise_for_status()
+            return response.json()
+        except Exception as error:
+            self._handle_api_error(error)
+
+    def hvac_system_efficiency(
+        self, hvac_data: Dict[str, Any] | List[Dict[str, Any]], energy_code: str, hvac_name: Optional[str] = None
+    ) -> Dict[str, Any]:
+        """Calculate efficiency for HVAC systems.
+
+        Args:
+            hvac_data: HVACSystem data or list of systems
+            energy_code: The energy code for the endpoint path
+            hvac_name: Optional name to match a system description
+
+        Returns:
+            API response data as dictionary. ``data`` is a dict keyed by
+            system description, with efficiency fields.
+
+        Raises:
+            COMCheckHTTPError: If the API returns an error status
+            COMCheckConnectionError: If the request fails
+        """
+        try:
+            client = self._get_client()
+            params = {"hvacName": hvac_name} if hvac_name else None
+            response = client.post(
+                f"/{energy_code}/mechanical/hvac-systems/efficiency",
+                json=hvac_data,
+                params=params,
+            )
+            response.raise_for_status()
+            return response.json()
+        except Exception as error:
+            self._handle_api_error(error)
+
+    def hvac_system_economizers_validation(
+        self, hvac_data: Dict[str, Any], energy_code: str
+    ) -> Dict[str, Any]:
+        """Validate economizer requirements for an HVAC system.
+
+        Args:
+            hvac_data: Single HVACSystem data
+            energy_code: The energy code for the endpoint path
+
+        Returns:
+            API response data as dictionary. ``data`` holds the economizer
+            validation fields (``coolCapLimitNoEconomizer``,
+            ``coolCapNoReqLimit``, ``coolCapNoEconomizer``, ``complies``).
+
+        Raises:
+            COMCheckHTTPError: If the API returns an error status
+            COMCheckConnectionError: If the request fails
+        """
+        try:
+            client = self._get_client()
+            response = client.post(
+                f"/{energy_code}/mechanical/hvac-systems/economizers-validation",
+                json=hvac_data,
+            )
+            response.raise_for_status()
+            return response.json()
+        except Exception as error:
+            self._handle_api_error(error)
+
+    def plant_efficiency(
+        self, plant_data: Dict[str, Any] | List[Dict[str, Any]], energy_code: str, plant_name: Optional[str] = None
+    ) -> Dict[str, Any]:
+        """Calculate efficiency for HVAC plants.
+
+        Args:
+            plant_data: HVACPlant data or list of plants
+            energy_code: The energy code for the endpoint path
+            plant_name: Optional name to match a plant description
+
+        Returns:
+            API response data as dictionary. ``data`` is a dict keyed by
+            plant description, with efficiency fields.
+
+        Raises:
+            COMCheckHTTPError: If the API returns an error status
+            COMCheckConnectionError: If the request fails
+        """
+        try:
+            client = self._get_client()
+            params = {"plantName": plant_name} if plant_name else None
+            response = client.post(
+                f"/{energy_code}/mechanical/plants/efficiency",
+                json=plant_data,
+                params=params,
+            )
+            response.raise_for_status()
+            return response.json()
+        except Exception as error:
+            self._handle_api_error(error)
+
+    def fan_pressure_drop_credit(
+        self, credit_data: Dict[str, Any], energy_code: str, fan_pressure_credit_type: str
+    ) -> Dict[str, Any]:
+        """Calculate pressure drop credit for a fan system.
+
+        Args:
+            credit_data: FanSystemPressureDropCredits data without type field
+            energy_code: The energy code for the endpoint path
+            fan_pressure_credit_type: The credit type (required query param)
+
+        Returns:
+            API response data as dictionary. ``data`` holds
+            ``pressureDropCredit``.
+
+        Raises:
+            COMCheckHTTPError: If the API returns an error status
+            COMCheckConnectionError: If the request fails
+        """
+        try:
+            client = self._get_client()
+            response = client.post(
+                f"/{energy_code}/mechanical/fan-systems/fan-pressure-credit",
+                json=credit_data,
+                params={"fanPressureCreditType": fan_pressure_credit_type},
+            )
+            response.raise_for_status()
+            return response.json()
+        except Exception as error:
+            self._handle_api_error(error)
+
+    def fan_system_compliance(
+        self, fan_system_data: Dict[str, Any], energy_code: str
+    ) -> Dict[str, Any]:
+        """Check compliance for a fan system.
+
+        Args:
+            fan_system_data: Single FanSystem data
+            energy_code: The energy code for the endpoint path
+
+        Returns:
+            API response data as dictionary. ``data`` holds compliance fields.
+
+        Raises:
+            COMCheckHTTPError: If the API returns an error status
+            COMCheckConnectionError: If the request fails
+        """
+        try:
+            client = self._get_client()
+            response = client.post(
+                f"/{energy_code}/mechanical/fan-systems/compliance",
+                json=fan_system_data,
+            )
+            response.raise_for_status()
+            return response.json()
+        except Exception as error:
+            self._handle_api_error(error)
+
+    def fan_maximum_allowable_hp(
+        self, fan_data: Dict[str, Any], energy_code: str
+    ) -> Dict[str, Any]:
+        """Calculate maximum allowable horsepower for a fan.
+
+        Args:
+            fan_data: A single object with ``designBrakeHp`` and ``brakeHp``.
+                Both keys are required; the endpoint returns a server error
+                if ``brakeHp`` is absent or if a list is sent.
+            energy_code: The energy code for the endpoint path
+
+        Returns:
+            API response data as dictionary. ``data`` holds ``brakeHp`` (the
+            maximum BHP) and ``maxNameplateHp`` (the largest motor allowed
+            for it).
+
+        Raises:
+            COMCheckHTTPError: If the API returns an error status
+            COMCheckConnectionError: If the request fails
+        """
+        try:
+            client = self._get_client()
+            response = client.post(
+                f"/{energy_code}/mechanical/fan-systems/maximum-allowable-hp",
+                json=fan_data,
+            )
+            response.raise_for_status()
+            return response.json()
         except Exception as error:
             self._handle_api_error(error)
 
