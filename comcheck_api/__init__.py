@@ -57,9 +57,12 @@ from . import defaults
 # Project Operations
 from .project_operations import (
     project_building_area_operations,
+    project_credit_operations,
     project_envelope_operations,
     project_exterior_lighting_operations,
     project_interior_lighting_operations,
+    project_mechanical_operations,
+    project_renewable_operations,
 )
 
 # Introspection helpers
@@ -88,9 +91,12 @@ __all__ = [
     "defaults",
     # Project Operations
     "project_building_area_operations",
+    "project_credit_operations",
     "project_envelope_operations",
     "project_exterior_lighting_operations",
     "project_interior_lighting_operations",
+    "project_mechanical_operations",
+    "project_renewable_operations",
     # Introspection
     "list_operations",
     "lookup_type",

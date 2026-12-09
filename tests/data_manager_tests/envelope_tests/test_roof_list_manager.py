@@ -1,7 +1,9 @@
+import pytest
 from copy import deepcopy
 
 from comcheck_api.managers.components.envelope.roof import RoofListManager
 from comcheck_api.types.core_types import Roof, Skylight
+
 
 class TestRoofListManager:
     """Test suite for RoofListManager."""
@@ -24,9 +26,7 @@ class TestRoofListManager:
     def test_add_duplicate_roof_throws_error(self, roof: Roof):
         """Should throw if adding a duplicate roof."""
         manager = RoofListManager([roof])
-        manager.add_new(deepcopy(roof))
+        with pytest.raises(ValueError, match="already exists"):
+            manager.add_new(deepcopy(roof))
 
-        roofs = manager.get_all()
-        assembly_types = [r.assemblyType for r in roofs]
-        assert len(assembly_types) == 2
-        assert len(assembly_types) == len(set(assembly_types))
+        assert len(manager.get_all()) == 1

@@ -2,6 +2,53 @@
 
 All notable changes to this project are documented in this file.
 
+## [3.0.0] - 2026-12-15
+
+Changes since 2.1.0.
+
+### Breaking changes
+- **The COMcheck Web API requires comcheck-api 3.0.0 or later.** Older versions that send `x-client-version` (2.0.0 and later) get HTTP 400 (`_tag` `OUTDATED_CLIENT`, raised as `COMCheckHTTPError`). Upgrade with `pip install --upgrade comcheck-api`
+- **Duplicate identifiers raise instead of being renamed.** Adding an item whose identifier (`assemblyType`, `areaDescription`, `description`, `key`) is already used raises `ValueError`; 2.1.0 silently replaced it with a generated one. Updates that rename to a used, `None` or `""` identifier raise too. An identifier is still generated when the item has none. Windows, doors and skylights must be unique across the whole project; other items within their own list. Duplicates already in loaded project data don't block unrelated updates
+- **Building area references are checked.**
+  - `remove_building_area_from_project(project, key, cascade=False)` raises `ValueError` listing the envelope components that still use the area. Pass `cascade=True` to remove them with it. The area's interior spaces, fixtures and energy credits are always removed with it
+  - `update_building_area_in_project` raises when it changes the `key` of an area that's still in use
+  - Envelope updates raise when `bldgUseKey` matches no building area
+  - Building areas added without a `key` get a UUID
+- **Envelope names (`assemblyType`).** The templates' `assemblyType` is `""`, so each add generates one (`"Roof:Roof 1"`, `"Roof:Roof 2"`, ...). A name without its category gets it (`"North Wall"` on an above-grade wall becomes `"Ext Wall:North Wall"`), and a name with another category raises `ValueError`. Generated above-grade wall names start with `Ext Wall:` (2.1.0 generated `"AgWall:Ext Wall 1"`)
+- **Envelope templates start blank** instead of being complete example assemblies: almost every field is `None`, the orientation is unspecified, and the U-factor, SHGC and VT fields are `None` rather than a value that may not match the assembly. The roof, walls, floor and door have an assembly type; the window and skylight have no frame or glazing type. `bldgUseKey` is `""` (it was one UUID shared by every copy); the add operations set it
+- **Lighting templates start blank:** an interior space is 0 sq ft with a 0 ft ceiling (was 1,000 sq ft, 9 ft), a fixture is 0 W (was 32 W), and an exterior area has a `useQuantity` of 0 and no `isTradable` or `quantityUnits`, which the backend works out from `exteriorType`. A building area's `powerDensity` is 0 (was 0.71); the backend gives it from `wholeBldgType` and the energy code
+- **`update_uvalues`:**
+  - sends `project.location` and only the assembly lists (`agWall`, `bgWall`, `roof`, `floor`, `door`, `window`, `skylight`), because the required U-values depend on the climate zone;
+  - raises `ValueError`, without calling the API, for a wall, roof or floor with no type, a below-grade wall with a `wallHeight` of 0, or a slab-on-grade floor with no `insulationPosition`. `start_run_simulation` raises the same way;
+  - `COMCheckApiService.assemblies_uvalue`'s first parameter is renamed `uvalue_data`
+- **Allowed wattage takes the whole project.** `calculate_interior_space_allowed_wattage(project, area_description, energy_code=None)` and `calculate_interior_spaces_allowed_wattage(project, energy_code=None)` replace the versions that took `InteriorSpace` objects. The energy code defaults to `project.control.code`. The matching `COMCheckApiService` methods send the whole project
+- **Types:**
+  - `ServiceWaterHeatingSystem.heatPumpPoolHeater` and `FanSystem.hasPressureDropCredits` are `bool | None`; the `HeatPumpPoolHeater` and `HasPressureDropCredits` enums are removed
+  - `ComBuilding.efficiencyPackages` is `list[EfficiencyPackage]` (was `list[Any]`)
+
+### Added
+- **Mechanical** (`project_mechanical_operations`): add, update, remove and list HVAC systems, fan systems (with fans and pressure drop credits), HVAC plants and water heaters, and `assign_fan_system_to_hvac_system`. Templates for each, and `COMcheckClient` calls for equipment efficiency, economizer validation, pressure drop credits, fan system compliance and maximum allowable fan HP, with `update_*` methods that write the results onto the project. `update_fan_maximum_allowable_hp` calculates `brakeHp` and `maxNameplateHp` for brake HP fan systems; neither needs to be entered. Mechanical requirements (`requirementAnswer`) aren't supported; fill them out on COMcheck Web
+- **Energy credits** (`project_credit_operations`): add, update, remove and list a building area's credits, and set the multiplier exception and core and shell credit. `COMcheckClient.calculate_energy_credits` and `calculate_single_energy_credit`. Vermont 2024 credit types and the IECC 2024 / Vermont 2024 credit inputs
+- **Renewable energy** (`project_renewable_operations`): the renewable exception, on-site systems and off-site procurement, with templates. `COMcheckClient.area_for_renewable`, `renewable_capacity` and `set_renewable_exception`
+- `validate_project` reports envelope components and energy credits whose `bldgUseKey` matches no building area (error type `building_area_reference`)
+- `comcheck_api.utilities.identifier_guard` (`identifier_problems`, `guard_project_ids`), `comcheck_api.utilities.building_area_references`, and `IdRegistry` / `id_registry_scope()` / `registry_for_project()` in `comcheck_api.utilities.id_registry`
+- Examples for mechanical, credits and renewables
+
+### Fixed
+- `add_window_to_project`, `add_door_to_project` and `add_skylight_to_project` add the item to the project's own wall or roof, found by the `assemblyType` of `wall=` / `roof=`. They used to write the passed object back over the project's, so a wall fetched before an earlier add lost what was added since, and they changed the caller's wall or roof. A wall or roof that isn't in the project raises `ValueError`
+- Generated IDs depend only on the project being changed and are unique across it. The ID registry used to be shared by the whole process, so one project's IDs raised the numbering in others, and it wasn't thread-safe
+- `update_uvalues` keeps the user's U-factor for `OTHER_*` assemblies (the API returns 0 for them) and keeps the old value when the API returns `null`
+- `update_fixtures_in_interior_space` and `update_fixtures_in_exterior_area` work on a space whose lighting space is `null`
+- Projects now load when:
+  - `renewable` is `null` (saved before renewables existed);
+  - an optional, non-nullable field is `null`; it's treated as not set;
+  - a roof's `solarReflectance`, `solarReflectanceIndex` or `thermalEmittance` is `null`, an energy credit ratio is outside the old limits, a fenestration `propProjectionFactor` is negative, or a plant's `evaporatorLeavingTemperature` is negative
+- `BgWall.wallHeight` and `wallHeightBelowGrade` must be 0 or more (the schema's `min` was ignored)
+- `lookup_type()` no longer shows pydantic's `MISSING` sentinel in `default` or `type`
+
+### Deprecated
+- `EfficiencyPackage.renewableCapacity`: use `onSiteRenewableCapacity`. The API still accepts it
+
 ## [2.1.0] - 2026-10-16
 
 ### Added
