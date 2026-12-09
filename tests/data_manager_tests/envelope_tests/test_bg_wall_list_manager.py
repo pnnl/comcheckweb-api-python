@@ -1,10 +1,12 @@
 """Tests for BgWallListManager."""
+
 from copy import deepcopy
 
 import pytest
 
 from comcheck_api.managers.components.envelope.bg_wall import BgWallListManager
 from comcheck_api.types.core_types import *
+
 
 def test_initialization_with_provided_data(bg_wall: BgWall):
     """Test initialization with provided data."""
@@ -14,11 +16,10 @@ def test_initialization_with_provided_data(bg_wall: BgWall):
 
 def test_add_door_to_bg_wall(bg_wall: BgWall, door: Door):
     """Test adding a door to bg wall."""
-    manager = BgWallListManager([bg_wall]) 
+    manager = BgWallListManager([bg_wall])
 
     manager.add_new_door(bg_wall, door)
     updated_wall = manager.get_by_identifier(bg_wall.assemblyType)
-        
 
     assert updated_wall is not None
     assert len(updated_wall.door) == 1

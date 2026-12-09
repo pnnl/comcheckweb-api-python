@@ -156,7 +156,9 @@ def _project_with_ag_wall():
 
     project = get_default_project_template()
     area = get_default_building_area_template()
-    project = project_building_area_operations.add_building_area_to_project(project, area)
+    project = project_building_area_operations.add_building_area_to_project(
+        project, area
+    )
     project = project_envelope_operations.add_ag_wall_to_project(
         project, area.key, get_default_ag_wall_template()
     )
@@ -189,13 +191,17 @@ def test_add_thermal_bridge_next_to_saved_one():
     project = project_envelope_operations.add_thermal_bridge_to_project(
         project, area_key, project.envelope.agWall[0], thermal_bridge_length=100.0
     )
-    project.envelope.agWall[0].thermalBridge[0].id = 7633859  # as returned by the backend
+    project.envelope.agWall[0].thermalBridge[
+        0
+    ].id = 7633859  # as returned by the backend
 
     project = project_envelope_operations.add_thermal_bridge_to_project(
         project, area_key, project.envelope.agWall[0], thermal_bridge_length=40.0
     )
 
-    assert [bridge.id for bridge in project.envelope.agWall[0].thermalBridge][0] == 7633859
+    assert [bridge.id for bridge in project.envelope.agWall[0].thermalBridge][
+        0
+    ] == 7633859
     assert len(project.envelope.agWall[0].thermalBridge) == 2
 
 
@@ -265,7 +271,9 @@ def test_unedited_templates_get_generated_assembly_types(name, template, categor
     project = add(project, area_key, template())
     project = add(project, area_key, template())
 
-    names = [item.assemblyType for item in getattr(project.envelope, template().json_key())]
+    names = [
+        item.assemblyType for item in getattr(project.envelope, template().json_key())
+    ]
     assert len(set(names)) == len(names)
     assert all(n.startswith(f"{category}:{category} ") for n in names)
 
@@ -296,8 +304,12 @@ def test_window_door_skylight_names_get_category_prefix():
     window.assemblyType, door.assemblyType, skylight.assemblyType = "W1", "D1", "S1"
 
     wall = project.envelope.agWall[0]
-    project = project_envelope_operations.add_window_to_project(project, area_key, window, wall=wall)
-    project = project_envelope_operations.add_door_to_project(project, area_key, door, wall=wall)
+    project = project_envelope_operations.add_window_to_project(
+        project, area_key, window, wall=wall
+    )
+    project = project_envelope_operations.add_door_to_project(
+        project, area_key, door, wall=wall
+    )
     project = project_envelope_operations.add_skylight_to_project(
         project, area_key, skylight, roof=project.envelope.roof[0]
     )

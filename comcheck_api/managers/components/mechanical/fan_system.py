@@ -25,7 +25,9 @@ class FanSystemListManager(DataManager[FanSystem]):
         """
         return self.add_subcomponent(fan_system, fan)
 
-    def update_fan(self, fan_system: FanSystem, fan_description: str, updates: dict | Fan) -> FanSystem:
+    def update_fan(
+        self, fan_system: FanSystem, fan_description: str, updates: dict | Fan
+    ) -> FanSystem:
         """Update an existing fan in a fan system.
 
         Args:
@@ -49,8 +51,7 @@ class FanSystemListManager(DataManager[FanSystem]):
 
         # Update the fan system in the manager
         return self.modify_one(
-            id_value=getattr(fan_system, self._identifier),
-            updates=updated_fan_system
+            id_value=getattr(fan_system, self._identifier), updates=updated_fan_system
         )
 
     def remove_fan(self, fan_system: FanSystem, fan_description: str) -> FanSystem:
@@ -81,6 +82,5 @@ class FanSystemListManager(DataManager[FanSystem]):
 
         # Update the fan system in the manager
         return self.modify_one(
-            id_value=getattr(fan_system, self._identifier),
-            updates=updated_fan_system
+            id_value=getattr(fan_system, self._identifier), updates=updated_fan_system
         )

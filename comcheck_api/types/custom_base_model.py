@@ -321,7 +321,9 @@ class CustomBaseModel(BaseModel):
                 class_name = subcomponent_name[0].upper() + subcomponent_name[1:]
                 cls = getattr(core_types, class_name, None)
                 if cls is None:
-                    raise ValueError(f"Unknown subcomponent type for name '{class_name}'")
+                    raise ValueError(
+                        f"Unknown subcomponent type for name '{class_name}'"
+                    )
 
             return cls, subcomponent_name
         else:

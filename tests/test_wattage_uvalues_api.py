@@ -133,7 +133,9 @@ def test_wattage_endpoints_send_numeric_project_id_as_string(requests, project):
     client.calculate_interior_space_allowed_wattage(project, "Open Office")
     client.calculate_interior_spaces_allowed_wattage(project)
 
-    assert [json.loads(r.content)["id"] for r in requests] == [str(SAVED_PROJECT_ID)] * 2
+    assert [json.loads(r.content)["id"] for r in requests] == [
+        str(SAVED_PROJECT_ID)
+    ] * 2
     assert project.id == SAVED_PROJECT_ID
 
 
@@ -206,7 +208,6 @@ def test_update_uvalues_keeps_values_when_response_is_null(requests, project_wit
     assert wall.effectiveUFactor == pytest.approx(0.2)
 
 
-
 def _without(template, field):
     """Return a factory for ``template()`` with ``field`` left out."""
 
@@ -227,10 +228,30 @@ def _bg_wall_with_height():
 @pytest.mark.parametrize(
     "list_name, template, add_assembly, type_field",
     [
-        ("agWall", _without(get_default_ag_wall_template, "wallType"), env_ops.add_ag_wall_to_project, "wallType"),
-        ("bgWall", _without(_bg_wall_with_height, "wallType"), env_ops.add_bg_wall_to_project, "wallType"),
-        ("roof", _without(get_default_roof_template, "roofType"), env_ops.add_roof_to_project, "roofType"),
-        ("floor", _without(get_default_floor_template, "floorType"), env_ops.add_floor_to_project, "floorType"),
+        (
+            "agWall",
+            _without(get_default_ag_wall_template, "wallType"),
+            env_ops.add_ag_wall_to_project,
+            "wallType",
+        ),
+        (
+            "bgWall",
+            _without(_bg_wall_with_height, "wallType"),
+            env_ops.add_bg_wall_to_project,
+            "wallType",
+        ),
+        (
+            "roof",
+            _without(get_default_roof_template, "roofType"),
+            env_ops.add_roof_to_project,
+            "roofType",
+        ),
+        (
+            "floor",
+            _without(get_default_floor_template, "floorType"),
+            env_ops.add_floor_to_project,
+            "floorType",
+        ),
     ],
 )
 def test_update_uvalues_rejects_assembly_without_type(

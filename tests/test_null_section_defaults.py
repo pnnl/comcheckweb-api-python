@@ -104,7 +104,10 @@ def test_null_optional_non_nullable_field_loads_as_unset():
 
 
 def test_null_optional_field_does_not_mutate_input():
-    credit = {"designCredit": None, "type": "PARTICULATE_FILTRATION_CREDIT_MERV_9_THRU_12"}
+    credit = {
+        "designCredit": None,
+        "type": "PARTICULATE_FILTRATION_CREDIT_MERV_9_THRU_12",
+    }
 
     FanSystemPressureDropCredits.model_validate(credit)
 

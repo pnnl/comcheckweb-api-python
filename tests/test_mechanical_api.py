@@ -86,7 +86,13 @@ def _ok(requests, data):
 
 # Water heater efficiency tests
 def test_water_heater_efficiency_service_single(requests):
-    data = {"Water Heater 1": {"minEfficiency": 0.8, "maxEfficiency": 0.95, "efficiencyUnits": "EF"}}
+    data = {
+        "Water Heater 1": {
+            "minEfficiency": 0.8,
+            "maxEfficiency": 0.95,
+            "efficiencyUnits": "EF",
+        }
+    }
     service = _make_service(_ok(requests, data))
     swh = {"description": "Water Heater 1"}
 
@@ -95,7 +101,9 @@ def test_water_heater_efficiency_service_single(requests):
     assert result["data"] == data
     (request,) = requests
     assert request.method == "POST"
-    assert request.url.path.endswith("/CEZ_IECC2024/mechanical/water-heaters/efficiency")
+    assert request.url.path.endswith(
+        "/CEZ_IECC2024/mechanical/water-heaters/efficiency"
+    )
     assert json.loads(request.content) == swh
 
 
@@ -111,13 +119,21 @@ def test_water_heater_efficiency_service_list_with_query(requests):
 
     assert result["data"] == data
     (request,) = requests
-    assert request.url.path.endswith("/CEZ_IECC2024/mechanical/water-heaters/efficiency")
+    assert request.url.path.endswith(
+        "/CEZ_IECC2024/mechanical/water-heaters/efficiency"
+    )
     assert str(request.url).endswith("?waterHeaterName=WH1")
     assert json.loads(request.content) == swh_list
 
 
 def test_calculate_water_heater_efficiency_single(requests):
-    data = {"Water Heater 1": {"minEfficiency": 0.8, "maxEfficiency": 0.95, "efficiencyUnits": "EF"}}
+    data = {
+        "Water Heater 1": {
+            "minEfficiency": 0.8,
+            "maxEfficiency": 0.95,
+            "efficiencyUnits": "EF",
+        }
+    }
     client = _make_client(_ok(requests, data))
     swh = ServiceWaterHeatingSystem(description="Water Heater 1")
 
@@ -164,7 +180,9 @@ def test_calculate_water_heater_efficiency_name_mismatch():
     swh = ServiceWaterHeatingSystem(description="WH1")
 
     with pytest.raises(ValueError, match="does not match"):
-        client.calculate_water_heater_efficiency(swh, "CEZ_IECC2024", water_heater_name="WH2")
+        client.calculate_water_heater_efficiency(
+            swh, "CEZ_IECC2024", water_heater_name="WH2"
+        )
 
 
 # HVAC system efficiency tests
@@ -209,7 +227,9 @@ def test_hvac_system_economizers_validation_service(requests):
     result = service.hvac_system_economizers_validation(hvac, "CEZ_IECC2024")
 
     (request,) = requests
-    assert request.url.path.endswith("/CEZ_IECC2024/mechanical/hvac-systems/economizers-validation")
+    assert request.url.path.endswith(
+        "/CEZ_IECC2024/mechanical/hvac-systems/economizers-validation"
+    )
     assert json.loads(request.content) == hvac
 
 
@@ -295,18 +315,26 @@ def test_fan_pressure_drop_credit_service(requests):
     service = _make_service(_ok(requests, data))
     credit = {"deviceType": "FILTER"}
 
-    result = service.fan_pressure_drop_credit(credit, "CEZ_IECC2024", "PARTICULATE_FILTRATION_CREDIT_MERV_9_THRU_12")
+    result = service.fan_pressure_drop_credit(
+        credit, "CEZ_IECC2024", "PARTICULATE_FILTRATION_CREDIT_MERV_9_THRU_12"
+    )
 
     (request,) = requests
-    assert request.url.path.endswith("/CEZ_IECC2024/mechanical/fan-systems/fan-pressure-credit")
-    assert "fanPressureCreditType=PARTICULATE_FILTRATION_CREDIT_MERV_9_THRU_12" in str(request.url)
+    assert request.url.path.endswith(
+        "/CEZ_IECC2024/mechanical/fan-systems/fan-pressure-credit"
+    )
+    assert "fanPressureCreditType=PARTICULATE_FILTRATION_CREDIT_MERV_9_THRU_12" in str(
+        request.url
+    )
     assert json.loads(request.content) == credit
 
 
 def test_calculate_fan_pressure_drop_credit(requests):
     data = {"pressureDropCredit": 0.35}
     client = _make_client(_ok(requests, data))
-    credit = FanSystemPressureDropCredits(type="PARTICULATE_FILTRATION_CREDIT_MERV_9_THRU_12")
+    credit = FanSystemPressureDropCredits(
+        type="PARTICULATE_FILTRATION_CREDIT_MERV_9_THRU_12"
+    )
 
     result = client.calculate_fan_pressure_drop_credit(credit, "CEZ_IECC2024")
 
@@ -417,7 +445,9 @@ def test_fan_maximum_allowable_hp_service(requests):
     result = service.fan_maximum_allowable_hp(fan, "CEZ_IECC2024")
 
     (request,) = requests
-    assert request.url.path.endswith("/CEZ_IECC2024/mechanical/fan-systems/maximum-allowable-hp")
+    assert request.url.path.endswith(
+        "/CEZ_IECC2024/mechanical/fan-systems/maximum-allowable-hp"
+    )
 
 
 def test_calculate_fan_maximum_allowable_hp(requests):
@@ -449,7 +479,9 @@ def test_calculate_fan_maximum_allowable_hp_requires_design_brake_hp(requests):
     client = _make_client(_ok(requests, {"maxNameplateHp": 7.5, "brakeHp": 5.0}))
 
     with pytest.raises(ValueError, match="designBrakeHp"):
-        client.calculate_fan_maximum_allowable_hp(Fan(description="Fan 1"), "CEZ_IECC2024")
+        client.calculate_fan_maximum_allowable_hp(
+            Fan(description="Fan 1"), "CEZ_IECC2024"
+        )
     assert requests == []
 
 
@@ -548,7 +580,9 @@ def test_update_fan_maximum_allowable_hp(requests, project):
         assert skipped.maxNameplateHp is MISSING
         assert skipped.brakeHp is MISSING
     (request,) = requests  # fans without a designBrakeHp above 0 are not sent
-    assert request.url.path.endswith("/CEZ_IECC2024/mechanical/fan-systems/maximum-allowable-hp")
+    assert request.url.path.endswith(
+        "/CEZ_IECC2024/mechanical/fan-systems/maximum-allowable-hp"
+    )
     # A missing brakeHp is sent as 0.
     assert json.loads(request.content) == {"designBrakeHp": 5.0, "brakeHp": 0.0}
     # The written values are kept when the project is serialized for saving.
@@ -637,7 +671,9 @@ def test_mechanical_service_maps_http_errors():
 
 
 @pytest.mark.parametrize(
-    "data", [{}, {"maxNameplateHp": 7.5}, {"brakeHp": 5.0}], ids=["empty", "no-brake", "no-max"]
+    "data",
+    [{}, {"maxNameplateHp": 7.5}, {"brakeHp": 5.0}],
+    ids=["empty", "no-brake", "no-max"],
 )
 def test_calculate_fan_maximum_allowable_hp_missing_value_raises(requests, data):
     """A response without maxNameplateHp or brakeHp raises instead of returning 0."""

@@ -105,7 +105,9 @@ plant_eff = client.calculate_plant_efficiency(plant, energy_code)
 for desc, eff in plant_eff.items():
     print(f"{desc}:")
     if eff.plantMinHeatingEfficiency:
-        print(f"  Minimum heating efficiency: {eff.plantMinHeatingEfficiency} {eff.heatingEfficiencyUnits}")
+        print(
+            f"  Minimum heating efficiency: {eff.plantMinHeatingEfficiency} {eff.heatingEfficiencyUnits}"
+        )
     if eff.plantRequiredCoolingEfficiency:
         print(f"  Required cooling efficiency: {eff.plantRequiredCoolingEfficiency}")
 

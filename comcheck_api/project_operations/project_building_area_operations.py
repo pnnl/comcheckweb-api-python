@@ -144,7 +144,9 @@ def remove_building_area_from_project(
     return updated_project
 
 
-def _remove_envelope_items_of_area(project: ComBuilding, building_area_key: str) -> None:
+def _remove_envelope_items_of_area(
+    project: ComBuilding, building_area_key: str
+) -> None:
     """Remove, in place, every envelope item that belongs to ``building_area_key``."""
     envelope = project.envelope
     for list_name, nested_names in ENVELOPE_LISTS.items():

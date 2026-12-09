@@ -1,6 +1,5 @@
 """BgWall (basement wall) manager for COMcheck projects."""
 
-
 from comcheck_api.types.core_types import BgWall, Door, Window
 from comcheck_api.managers.data_manager import DataManager
 
@@ -11,6 +10,7 @@ class BgWallListManager(DataManager[BgWall]):
     This manager handles BgWall assemblies and their nested components
     (doors, windows).
     """
+
     model_type = BgWall
 
     def add_new_door(self, bg_wall: BgWall, door: Door) -> BgWall:

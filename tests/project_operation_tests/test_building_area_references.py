@@ -47,19 +47,35 @@ def two_area_project():
     project = ba_ops.add_building_area_to_project(project, area_a)
     project = ba_ops.add_building_area_to_project(project, area_b)
 
-    project = env_ops.add_ag_wall_to_project(project, area_a.key, get_default_ag_wall_template())
+    project = env_ops.add_ag_wall_to_project(
+        project, area_a.key, get_default_ag_wall_template()
+    )
     wall = project.envelope.agWall[0]
-    project = env_ops.add_window_to_project(project, area_a.key, get_default_window_template(), wall)
+    project = env_ops.add_window_to_project(
+        project, area_a.key, get_default_window_template(), wall
+    )
 
-    project = env_ops.add_roof_to_project(project, area_a.key, get_default_roof_template())
+    project = env_ops.add_roof_to_project(
+        project, area_a.key, get_default_roof_template()
+    )
     roof = project.envelope.roof[0]
-    project = env_ops.add_skylight_to_project(project, area_a.key, get_default_skylight_template(), roof)
+    project = env_ops.add_skylight_to_project(
+        project, area_a.key, get_default_skylight_template(), roof
+    )
 
-    project = env_ops.add_floor_to_project(project, area_b.key, get_default_floor_template())
+    project = env_ops.add_floor_to_project(
+        project, area_b.key, get_default_floor_template()
+    )
 
-    project = credit_ops.add_energy_credit_to_project(project, area_a.key, EfficiencyPackage(type=CREDIT_TYPE))
-    project = credit_ops.add_energy_credit_to_project(project, area_b.key, EfficiencyPackage(type=CREDIT_TYPE))
-    project.efficiencyPackages.append(EfficiencyPackage(type=CREDIT_TYPE, bldgUseKey=None))
+    project = credit_ops.add_energy_credit_to_project(
+        project, area_a.key, EfficiencyPackage(type=CREDIT_TYPE)
+    )
+    project = credit_ops.add_energy_credit_to_project(
+        project, area_b.key, EfficiencyPackage(type=CREDIT_TYPE)
+    )
+    project.efficiencyPackages.append(
+        EfficiencyPackage(type=CREDIT_TYPE, bldgUseKey=None)
+    )
     return project, area_a.key, area_b.key
 
 
@@ -150,7 +166,9 @@ def test_update_to_unknown_building_area_raises(two_area_project):
     floor = project.envelope.floor[0]
 
     with pytest.raises(ValueError, match="not found in lighting.wholeBldgUse"):
-        env_ops.update_floor_in_project(project, floor.assemblyType, {"bldgUseKey": "nope"})
+        env_ops.update_floor_in_project(
+            project, floor.assemblyType, {"bldgUseKey": "nope"}
+        )
 
 
 def test_update_nested_window_to_unknown_building_area_raises(two_area_project):
@@ -158,14 +176,18 @@ def test_update_nested_window_to_unknown_building_area_raises(two_area_project):
     window = project.envelope.agWall[0].window[0]
 
     with pytest.raises(ValueError, match="not found in lighting.wholeBldgUse"):
-        env_ops.update_window_in_project(project, window.assemblyType, {"bldgUseKey": "nope"})
+        env_ops.update_window_in_project(
+            project, window.assemblyType, {"bldgUseKey": "nope"}
+        )
 
 
 def test_update_to_other_existing_building_area_is_allowed(two_area_project):
     project, key_a, _ = two_area_project
     floor = project.envelope.floor[0]
 
-    updated = env_ops.update_floor_in_project(project, floor.assemblyType, {"bldgUseKey": key_a})
+    updated = env_ops.update_floor_in_project(
+        project, floor.assemblyType, {"bldgUseKey": key_a}
+    )
 
     assert updated.envelope.floor[0].bldgUseKey == key_a
 
@@ -174,7 +196,9 @@ def test_update_without_bldg_use_key_is_unaffected(two_area_project):
     project, _, _ = two_area_project
     floor = project.envelope.floor[0]
 
-    updated = env_ops.update_floor_in_project(project, floor.assemblyType, {"grossArea": 123})
+    updated = env_ops.update_floor_in_project(
+        project, floor.assemblyType, {"grossArea": 123}
+    )
 
     assert updated.envelope.floor[0].grossArea == 123
 
@@ -269,7 +293,9 @@ def test_change_key_of_unused_area_is_allowed():
     area = get_default_building_area_template()
     project = ba_ops.add_building_area_to_project(project, area)
 
-    updated = ba_ops.update_building_area_in_project(project, area.key, {"key": "new-key"})
+    updated = ba_ops.update_building_area_in_project(
+        project, area.key, {"key": "new-key"}
+    )
 
     assert [a.key for a in updated.lighting.wholeBldgUse] == ["new-key"]
 

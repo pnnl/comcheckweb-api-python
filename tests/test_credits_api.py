@@ -214,7 +214,10 @@ def test_calculate_single_energy_credit_sends_only_that_credit(requests, project
     assert request.url.path.endswith("/update-energy-credits")
     sent = json.loads(request.content)
     (sent_credit,) = sent["efficiencyPackages"]
-    assert sent_credit["type"] == "EFF_PACKAGE_ENERGY_CREDIT_IECC2024_REDUCE_AIR_INFILTRATION"
+    assert (
+        sent_credit["type"]
+        == "EFF_PACKAGE_ENERGY_CREDIT_IECC2024_REDUCE_AIR_INFILTRATION"
+    )
     assert sent_credit["bldgUseKey"] == area_key
     assert sent_credit["airInfiltration"] == 0.25
     assert project.model_dump(mode="json") == before
@@ -246,6 +249,8 @@ def test_calculate_single_energy_credit_unknown_building_area(requests, project)
         client.calculate_single_energy_credit(
             project,
             "no-such-area",
-            EfficiencyPackage(type="EFF_PACKAGE_ENERGY_CREDIT_IECC2024_ENHANCED_ROOF_R10"),
+            EfficiencyPackage(
+                type="EFF_PACKAGE_ENERGY_CREDIT_IECC2024_ENHANCED_ROOF_R10"
+            ),
         )
     assert requests == []

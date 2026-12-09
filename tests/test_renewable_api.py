@@ -193,5 +193,7 @@ def test_renewable_endpoints_send_numeric_project_id_as_string(requests, project
     client.area_for_renewable(project)
     client.renewable_capacity(project)
 
-    assert [json.loads(r.content)["id"] for r in requests] == [str(SAVED_PROJECT_ID)] * 2
+    assert [json.loads(r.content)["id"] for r in requests] == [
+        str(SAVED_PROJECT_ID)
+    ] * 2
     assert project.id == SAVED_PROJECT_ID

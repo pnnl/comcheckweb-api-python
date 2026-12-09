@@ -260,7 +260,9 @@ class DataManager(Generic[T]):
         # An unset (MISSING) identifier is no identifier: e.g. a new thermal
         # bridge has no id until the backend assigns one, so several new ones
         # on the same wall must not count as duplicates of each other.
-        has_identifier = current is not None and current is not MISSING and current != ""
+        has_identifier = (
+            current is not None and current is not MISSING and current != ""
+        )
         is_duplicate = has_identifier and current in self._existing_identifiers()
 
         if strict and is_duplicate:
@@ -473,7 +475,9 @@ def get_model_info(model_class: Type[BaseModel]) -> IdInfo | None:
         HVACSystem: IdInfo(identifier="description", id_prefix="HVAC System"),
         FanSystem: IdInfo(identifier="description", id_prefix="Fan System"),
         HVACPlant: IdInfo(identifier="description", id_prefix="Plant"),
-        ServiceWaterHeatingSystem: IdInfo(identifier="description", id_prefix="Water Heater"),
+        ServiceWaterHeatingSystem: IdInfo(
+            identifier="description", id_prefix="Water Heater"
+        ),
         Fan: IdInfo(identifier="description", id_prefix="Fan"),
     }
     return MODEL_TO_ID_INFO.get(model_class)

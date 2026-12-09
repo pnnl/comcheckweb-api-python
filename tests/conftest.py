@@ -24,6 +24,7 @@ def reset_id_registry_before_test(request):
         reset_registry()
         yield
 
+
 def pytest_addoption(parser):
     parser.addoption(
         "--integration",
@@ -31,6 +32,7 @@ def pytest_addoption(parser):
         default=False,
         help="Run integration tests (enable apply_and_reload)",
     )
+
 
 class SampleChildModel(CustomBaseModel):
     _identifier: str = "id"
@@ -59,7 +61,9 @@ def create_sample_child(id_suffix: str = "1") -> SampleChildModel:
     )
 
 
-def create_sample_parent(id_suffix: str = "1", child_list: list[SampleChildModel] = []) -> SampleParentModel:
+def create_sample_parent(
+    id_suffix: str = "1", child_list: list[SampleChildModel] = []
+) -> SampleParentModel:
     return SampleParentModel(
         id=create_id(component_name="Parent", id_suffix=id_suffix),
         name="Sample Parent",

@@ -94,7 +94,9 @@ def current_registry() -> IdRegistry:
 
 
 @contextmanager
-def id_registry_scope(registry: IdRegistry | None = None) -> Generator[IdRegistry, None, None]:
+def id_registry_scope(
+    registry: IdRegistry | None = None,
+) -> Generator[IdRegistry, None, None]:
     """Use ``registry`` (or a new empty one) for every ID issued in the block.
 
     The scope is held in a :class:`~contextvars.ContextVar`, so it only

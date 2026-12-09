@@ -34,7 +34,9 @@ building_area_key = str(project.lighting.wholeBldgUse[0].key)
 project = cr_ops.add_energy_credit_to_project(
     project,
     building_area_key,
-    EfficiencyPackage(type=Credit.EFF_PACKAGE_ENERGY_CREDIT_IECC2024_ENHANCED_FENESTRATION),
+    EfficiencyPackage(
+        type=Credit.EFF_PACKAGE_ENERGY_CREDIT_IECC2024_ENHANCED_FENESTRATION
+    ),
 )
 project = cr_ops.add_energy_credit_to_project(
     project,
@@ -74,7 +76,9 @@ print(f"Meets required credits: {result.passes}")
 single = client.calculate_single_energy_credit(
     project,
     building_area_key,
-    EfficiencyPackage(type=Credit.EFF_PACKAGE_ENERGY_CREDIT_IECC2024_ENHANCED_FENESTRATION),
+    EfficiencyPackage(
+        type=Credit.EFF_PACKAGE_ENERGY_CREDIT_IECC2024_ENHANCED_FENESTRATION
+    ),
 )
 print(f"Enhanced fenestration alone - Proposed: {single.proposed}")
 for warning in single.warnings:

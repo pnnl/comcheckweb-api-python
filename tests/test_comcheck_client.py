@@ -136,7 +136,10 @@ class _ApiRecorder:
     def attach(self, client: COMcheckClient) -> None:
         http = client._service._get_client()
         self.base_path = urlparse(str(http.base_url)).path.rstrip("/")
-        http.event_hooks = {"request": [self.on_request], "response": [self.on_response]}
+        http.event_hooks = {
+            "request": [self.on_request],
+            "response": [self.on_response],
+        }
 
     def start(self, test_name: str) -> None:
         self.test_name = test_name
@@ -146,7 +149,7 @@ class _ApiRecorder:
     def _endpoint(self, request: httpx.Request) -> str:
         path = request.url.path
         if path.startswith(self.base_path):
-            path = path[len(self.base_path):]
+            path = path[len(self.base_path) :]
         return path or "/"
 
     def on_request(self, request: httpx.Request) -> None:
@@ -158,7 +161,11 @@ class _ApiRecorder:
         except ValueError:
             return
         slug = self._endpoint(request).strip("/").replace("/", "_")
-        out = PAYLOAD_DIR / self.test_name / f"{self.call_number:02d}_{request.method}_{slug}.json"
+        out = (
+            PAYLOAD_DIR
+            / self.test_name
+            / f"{self.call_number:02d}_{request.method}_{slug}.json"
+        )
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(json.dumps(body, indent=2) + "\n")
 
@@ -171,7 +178,9 @@ class _ApiRecorder:
         except ValueError:
             text = response.text
         if len(text) > PRINT_LIMIT:
-            text = f"{text[:PRINT_LIMIT]}\n... ({len(text) - PRINT_LIMIT} more characters)"
+            text = (
+                f"{text[:PRINT_LIMIT]}\n... ({len(text) - PRINT_LIMIT} more characters)"
+            )
         print(
             f"\n[{self.test_name} #{self.call_number}] {request.method} "
             f"{self._endpoint(request)}{query} -> {response.status_code}\n{text}"
@@ -523,11 +532,15 @@ def test_brake_hp_fan_system_complies_after_update(client: COMcheckClient):
         ],
     )
 
-    before = _live(client.check_fan_system_compliance, project.hvac.fanSystem[0], MECHANICAL_CODE)
+    before = _live(
+        client.check_fan_system_compliance, project.hvac.fanSystem[0], MECHANICAL_CODE
+    )
     assert before.complies is False
 
     _live(client.update_fan_maximum_allowable_hp, project, FAN_SYSTEM_NAME)
-    after = _live(client.check_fan_system_compliance, project.hvac.fanSystem[0], MECHANICAL_CODE)
+    after = _live(
+        client.check_fan_system_compliance, project.hvac.fanSystem[0], MECHANICAL_CODE
+    )
 
     assert project.hvac.fanSystem[0].fan[0].brakeHp == 3.5
     assert after.complies is True
@@ -571,7 +584,10 @@ def test_calculate_single_energy_credit(client: COMcheckClient):
     assert result.proposed is not None
     # Only the trial credit was calculated, not the one already in the project.
     credit_types = {credit.creditType for credit in result.energyCredits}
-    assert str(Credit.EFF_PACKAGE_ENERGY_CREDIT_IECC2024_ENHANCED_FENESTRATION.value) not in credit_types
+    assert (
+        str(Credit.EFF_PACKAGE_ENERGY_CREDIT_IECC2024_ENHANCED_FENESTRATION.value)
+        not in credit_types
+    )
     assert project.model_dump(mode="json") == before
 
 

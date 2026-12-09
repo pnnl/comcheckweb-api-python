@@ -82,7 +82,9 @@ def _is_unset(value: Any) -> bool:
 
 
 # Floor types whose U-factor is a slab F-factor that needs insulationPosition.
-SLAB_ON_GRADE_FLOOR_TYPES = frozenset({"HEATED_SLAB_ON_GRADE", "UNHEATED_SLAB_ON_GRADE"})
+SLAB_ON_GRADE_FLOOR_TYPES = frozenset(
+    {"HEATED_SLAB_ON_GRADE", "UNHEATED_SLAB_ON_GRADE"}
+)
 
 
 def _enum_value(value: Any) -> Any:
@@ -115,7 +117,9 @@ def _require_uvalue_inputs(project: ComBuilding) -> None:
                 "of 0 without it)."
             )
     for floor in project.envelope.floor or []:
-        if _enum_value(getattr(floor, "floorType", None)) in SLAB_ON_GRADE_FLOOR_TYPES and (
+        if _enum_value(
+            getattr(floor, "floorType", None)
+        ) in SLAB_ON_GRADE_FLOOR_TYPES and (
             _is_unset(getattr(floor, "insulationPosition", None))
         ):
             raise ValueError(
@@ -153,6 +157,7 @@ def _project_payload_with_string_id(project: ComBuilding) -> Dict[str, Any]:
     if isinstance(project_data.get("id"), int):
         project_data["id"] = str(project_data["id"])
     return project_data
+
 
 class COMcheckClient:
     """High-level client for the COMcheck Web API.
@@ -556,8 +561,7 @@ class COMcheckClient:
         result = self._service.hvac_system_efficiency(hvac_data, energy_code, hvac_name)
         data = result.get("data") or {}
         return {
-            desc: HVACSystemEfficiency.model_validate(eff)
-            for desc, eff in data.items()
+            desc: HVACSystemEfficiency.model_validate(eff) for desc, eff in data.items()
         }
 
     def validate_hvac_system_economizer(
@@ -579,7 +583,9 @@ class COMcheckClient:
             raise ValueError("HVAC system description cannot be empty")
 
         hvac_data = hvac_system.model_dump(mode="json")
-        result = self._service.hvac_system_economizers_validation(hvac_data, energy_code)
+        result = self._service.hvac_system_economizers_validation(
+            hvac_data, energy_code
+        )
         data = result.get("data") or {}
         # The endpoint returns the validation fields directly in ``data``.
         # Also accept the older shape, keyed by system description.
@@ -613,7 +619,9 @@ class COMcheckClient:
         credit_dict = _without_null_credit_inputs(credit.model_dump(mode="json"))
         credit_type = credit_dict.pop("type", None)
 
-        result = self._service.fan_pressure_drop_credit(credit_dict, energy_code, credit_type)
+        result = self._service.fan_pressure_drop_credit(
+            credit_dict, energy_code, credit_type
+        )
         data = result.get("data") or {}
         if data.get("pressureDropCredit") is None:
             raise COMCheckAPIError("No pressureDropCredit returned from the API")
@@ -647,7 +655,9 @@ class COMcheckClient:
         data = result.get("data") or {}
         return FanSystemComplianceResult.model_validate(data)
 
-    def _fan_maximum_allowable_hp_data(self, fan: Fan, energy_code: str) -> Dict[str, Any]:
+    def _fan_maximum_allowable_hp_data(
+        self, fan: Fan, energy_code: str
+    ) -> Dict[str, Any]:
         """Call the maximum-allowable-hp endpoint and return its ``data``.
 
         The endpoint takes ``designBrakeHp`` (BHP at system design
@@ -671,9 +681,7 @@ class COMcheckClient:
                 raise COMCheckAPIError(f"No {field} returned from the API")
         return data
 
-    def calculate_fan_maximum_allowable_hp(
-        self, fan: Fan, energy_code: str
-    ) -> float:
+    def calculate_fan_maximum_allowable_hp(self, fan: Fan, energy_code: str) -> float:
         """Calculate the maximum motor nameplate horsepower for a fan.
 
         Only ``designBrakeHp`` is used (``brakeHp`` is sent as ``0``). To also
@@ -696,7 +704,9 @@ class COMcheckClient:
         return float(data["maxNameplateHp"])
 
     @staticmethod
-    def _find_fan_system(project: ComBuilding, fan_system_description: str) -> FanSystem:
+    def _find_fan_system(
+        project: ComBuilding, fan_system_description: str
+    ) -> FanSystem:
         """Return the fan system in ``project`` with the given description.
 
         Raises:
@@ -783,7 +793,9 @@ class COMcheckClient:
             credits = []
         for credit in credits:
             if credit.type and credit.type != "PRESSURE_DROP_CREDIT_TYPE_UNSPECIFIED":
-                credit_value = self.calculate_fan_pressure_drop_credit(credit, energy_code)
+                credit_value = self.calculate_fan_pressure_drop_credit(
+                    credit, energy_code
+                )
                 credit.pressureDropCredit = credit_value
 
         return project
@@ -822,7 +834,10 @@ class COMcheckClient:
                 ``brakeHp``.
         """
         fan_system = self._find_fan_system(project, fan_system_description)
-        if fan_system.complyMethod != FanSystemComplianceMethodOptions.FAN_SYSTEM_MOTOR_BRAKE_HP:
+        if (
+            fan_system.complyMethod
+            != FanSystemComplianceMethodOptions.FAN_SYSTEM_MOTOR_BRAKE_HP
+        ):
             warnings.warn(
                 f"Fan system '{fan_system_description}' uses compliance method "
                 f"{fan_system.complyMethod}; brake HP and maximum nameplate HP only "
@@ -884,14 +899,13 @@ class COMcheckClient:
         )
         result = self._service.plant_efficiency(plant_data, energy_code, plant_name)
         data = result.get("data") or {}
-        return {
-            desc: PlantEfficiency.model_validate(eff)
-            for desc, eff in data.items()
-        }
+        return {desc: PlantEfficiency.model_validate(eff) for desc, eff in data.items()}
 
     def calculate_water_heater_efficiency(
         self,
-        water_heaters: Union[ServiceWaterHeatingSystem, List[ServiceWaterHeatingSystem]],
+        water_heaters: Union[
+            ServiceWaterHeatingSystem, List[ServiceWaterHeatingSystem]
+        ],
         energy_code: str,
         water_heater_name: Optional[str] = None,
     ) -> Dict[str, WaterHeaterEfficiency]:
@@ -908,7 +922,9 @@ class COMcheckClient:
         Raises:
             ValueError: If a list contains duplicate descriptions.
         """
-        systems = [water_heaters] if not isinstance(water_heaters, list) else water_heaters
+        systems = (
+            [water_heaters] if not isinstance(water_heaters, list) else water_heaters
+        )
         if len(systems) > 1:
             descriptions = [s.description for s in systems]
             if len(descriptions) != len(set(descriptions)):
@@ -926,7 +942,9 @@ class COMcheckClient:
             if len(systems) > 1
             else systems[0].model_dump(mode="json")
         )
-        result = self._service.water_heater_efficiency(swh_data, energy_code, water_heater_name)
+        result = self._service.water_heater_efficiency(
+            swh_data, energy_code, water_heater_name
+        )
         data = result.get("data") or {}
         return {
             desc: WaterHeaterEfficiency.model_validate(eff)
