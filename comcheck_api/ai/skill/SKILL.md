@@ -237,6 +237,7 @@ from comcheck_api.types import OrientationOptions, WallTypeOptions
 # 1. Add the building area (no areas exist by default).
 area = get_default_building_area_template()
 area.areaDescription = "Open office"
+# Set wholeBldgType and floorArea. powerDensity is given by the backend; leave it at 0.
 project = ba_ops.add_building_area_to_project(project, area)
 
 # 2. Look up its key.

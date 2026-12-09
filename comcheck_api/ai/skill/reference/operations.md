@@ -32,7 +32,7 @@ from comcheck_api import project_building_area_operations as ba_ops
 
 | Function | Purpose |
 |---|---|
-| `add_building_area_to_project(project, new_building_area)` | Add a `WholeBldgUse` building area to the project. A missing `key` gets a UUID. Raises `ValueError` if `key` or `areaDescription` already exists. |
+| `add_building_area_to_project(project, new_building_area)` | Add a `WholeBldgUse` building area to the project. A missing `key` gets a UUID. Raises `ValueError` if `key` or `areaDescription` already exists. Set `wholeBldgType` and `floorArea`; `powerDensity` is given by the backend, so leave it at 0. |
 | `update_building_area_in_project(project, building_area_key, updates)` | Update fields of an existing building area by key. Raises `ValueError` if the new `areaDescription` collides with another area, or if `key` changes while envelope components or energy credits still use it. |
 | `remove_building_area_from_project(project, building_area_key, cascade=False)` | Remove a building area by key, with its interior lighting spaces, their fixtures, and its energy credits. Raises `ValueError` listing the envelope components that still use it, unless `cascade=True`, which removes them too. |
 | `get_building_area_keys_from_project(project)` | List `[{key, areaDescription}, …]` for the project. |

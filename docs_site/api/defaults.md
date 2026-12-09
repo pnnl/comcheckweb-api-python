@@ -45,6 +45,10 @@ project = project_envelope_operations.add_roof_to_project(
 
 Pass to `add_building_area_to_project`. Each call gets a fresh `key` and a unique `areaDescription`.
 
+Set `wholeBldgType` and `floorArea` (ft²). Leave `powerDensity` at 0: the
+backend gives the lighting power density (W/ft²) from the building type and
+the energy code, so you don't need to set it.
+
 See [Building Area operations](operations/building-area.md).
 
 ::: comcheck_api.defaults.get_default_building_area_template
