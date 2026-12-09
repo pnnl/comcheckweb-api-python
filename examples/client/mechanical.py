@@ -162,8 +162,9 @@ project.hvac = HVAC(
     ],
 )
 
-# Brake HP method: set each fan's brakeHp and maxNameplateHp first, since
-# compliance fails until brakeHp is set.
+# Brake HP method: the engine calculates each fan's brakeHp (maximum bhp) and
+# maxNameplateHp from designBrakeHp, so don't enter them. Run this before the
+# compliance check, which fails until brakeHp is filled in.
 project = client.update_fan_maximum_allowable_hp(project, "Main Supply Fan System")
 fs = project.hvac.fanSystem[0]
 fan = fs.fan[0]

@@ -158,15 +158,42 @@ FIXED_PRESSURE_DROP_DESIGN_CREDITS: dict[PressureDropTypeOptions, float] = {
     PressureDropTypeOptions.HEAT_RECOVERY_DEVICE_OTHER_THAN_COIL_RUNAROUND_LOOP: 0.5,
 }
 
-# Pressure drop credit types whose designCredit the user enters (the device's
-# pressure drop). They start at 0.0; the credit is 0 until it's set.
-VARIABLE_PRESSURE_DROP_CREDIT_TYPES: frozenset[PressureDropTypeOptions] = frozenset(
-    {
-        PressureDropTypeOptions.EXHAUST_FILTERS_SCRUBBERS_OR_OTHER_EXHAUST_TREATMENT,
-        PressureDropTypeOptions.PARTICULATE_FILTRATION_CREDIT_MERV_16_AND_GREATER_AND_ELECTRONICALLY_ENHANCED_FILTERS,
-        PressureDropTypeOptions.CARBON_AND_OTHER_GAS_PHASE_AIR_CLEANERS,
-        PressureDropTypeOptions.BIOSAFETY_CABINET,
-        PressureDropTypeOptions.EVAPORATIVE_HUMIDIFIER_COOLER_IN_SERIES_WITH_ANOTHER_COOLING_COIL,
-        PressureDropTypeOptions.HEAT_RECOVERY_DEVICE_PRESSURE_DROP_OF_DEVICE,
-    }
-)
+# The input the user enters for each pressure drop credit type, besides cfm,
+# and what it is, as COMcheck Web asks for it (front-end-ui
+# credit-logic-util.ts labelChoice). Types not listed only need cfm.
+# designCredit is the device's pressure drop in in. w.c.; for the types that
+# take it, it isn't in FIXED_PRESSURE_DROP_DESIGN_CREDITS.
+PRESSURE_DROP_CREDIT_INPUTS: dict[PressureDropTypeOptions, tuple[str, str]] = {
+    PressureDropTypeOptions.EXHAUST_FILTERS_SCRUBBERS_OR_OTHER_EXHAUST_TREATMENT: (
+        "designCredit",
+        "pressure drop at design conditions, in. w.c.",
+    ),
+    PressureDropTypeOptions.EVAPORATIVE_HUMIDIFIER_COOLER_IN_SERIES_WITH_ANOTHER_COOLING_COIL: (
+        "designCredit",
+        "pressure drop at design conditions, in. w.c.",
+    ),
+    PressureDropTypeOptions.BIOSAFETY_CABINET: (
+        "designCredit",
+        "pressure drop at design conditions, in. w.c.",
+    ),
+    PressureDropTypeOptions.PARTICULATE_FILTRATION_CREDIT_MERV_16_AND_GREATER_AND_ELECTRONICALLY_ENHANCED_FILTERS: (
+        "designCredit",
+        "clean filter pressure drop, in. w.c.",
+    ),
+    PressureDropTypeOptions.CARBON_AND_OTHER_GAS_PHASE_AIR_CLEANERS: (
+        "designCredit",
+        "clean filter pressure drop, in. w.c.",
+    ),
+    PressureDropTypeOptions.LABORATORY_AND_VIVARIUM_EXHAUST_SYSTEMS_IN_HIGH_RISE_BUILDINGS: (
+        "verticalDuctLength",
+        "vertical duct length, ft",
+    ),
+    PressureDropTypeOptions.HEAT_RECOVERY_DEVICE_OTHER_THAN_COIL_RUNAROUND_LOOP: (
+        "recoveryEffectiveness",
+        "energy recovery effectiveness, a fraction from 0 to 1",
+    ),
+    PressureDropTypeOptions.HEAT_RECOVERY_DEVICE_PRESSURE_DROP_OF_DEVICE: (
+        "recoveryEffectiveness",
+        "energy recovery effectiveness, a fraction from 0 to 1",
+    ),
+}

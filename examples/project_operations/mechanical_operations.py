@@ -112,7 +112,6 @@ fan.description = "Supply Fan 1"
 fan.fanType = FanTypeOptions.FAN_TYPE_SUPPLY
 fan.fanVolumeType = FanVolumeTypeOptions.FAN_VOLUME_TYPE_CONSTANT
 fan.volume = 4000.0  # cfm
-fan.brakeHp = 3.5  # HP
 fan.designBrakeHp = 3.5  # HP
 fan.nameplateHp = 5.0  # HP
 fan.fanEfficiency = 1.1  # FEI

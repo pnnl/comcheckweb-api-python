@@ -1,5 +1,7 @@
 """Tests for project_mechanical_operations."""
 
+import warnings
+
 import pytest
 from uuid import UUID
 from pydantic.experimental.missing_sentinel import MISSING
@@ -884,6 +886,93 @@ def test_add_pressure_drop_credit_warns_without_variable_design_credit(
         )
 
     assert result.hvac.fanSystem[0].pressureDropCredits[0].designCredit == 0.0
+
+
+@pytest.mark.parametrize(
+    "credit_type, field, design_credit",
+    [
+        (
+            PressureDropTypeOptions.HEAT_RECOVERY_DEVICE_PRESSURE_DROP_OF_DEVICE,
+            "recoveryEffectiveness",
+            0.0,
+        ),
+        (
+            PressureDropTypeOptions.HEAT_RECOVERY_DEVICE_OTHER_THAN_COIL_RUNAROUND_LOOP,
+            "recoveryEffectiveness",
+            0.5,
+        ),
+        (
+            PressureDropTypeOptions.LABORATORY_AND_VIVARIUM_EXHAUST_SYSTEMS_IN_HIGH_RISE_BUILDINGS,
+            "verticalDuctLength",
+            0.25,
+        ),
+    ],
+)
+def test_add_pressure_drop_credit_warns_about_the_type_input(
+    project: ComBuilding, credit_type, field, design_credit
+):
+    """The warning names the input COMcheck Web asks for, not designCredit."""
+    proj = _with_brake_hp_fan_system(project)
+
+    with pytest.warns(UserWarning, match=field) as record:
+        result = mech_ops.add_pressure_drop_credit_to_fan_system(
+            proj,
+            "Supply Fans",
+            FanSystemPressureDropCredits(type=credit_type, cfm=1000),
+        )
+
+    assert not any("designCredit (" in str(w.message) for w in record)
+    credit = result.hvac.fanSystem[0].pressureDropCredits[0]
+    assert getattr(credit, field) == 0.0
+    assert credit.designCredit == design_credit
+
+
+def test_add_pressure_drop_credit_no_warning_when_input_given(project: ComBuilding):
+    proj = _with_brake_hp_fan_system(project)
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        result = mech_ops.add_pressure_drop_credit_to_fan_system(
+            proj,
+            "Supply Fans",
+            FanSystemPressureDropCredits(
+                type=PressureDropTypeOptions.HEAT_RECOVERY_DEVICE_PRESSURE_DROP_OF_DEVICE,
+                cfm=1000,
+                recoveryEffectiveness=0.7,
+            ),
+        )
+
+    assert result.hvac.fanSystem[0].pressureDropCredits[0].recoveryEffectiveness == 0.7
+
+
+def test_add_pressure_drop_credit_no_warning_for_cfm_only_type(project: ComBuilding):
+    proj = _with_brake_hp_fan_system(project)
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        result = mech_ops.add_pressure_drop_credit_to_fan_system(
+            proj, "Supply Fans", FanSystemPressureDropCredits(type=SOUND, cfm=1000)
+        )
+
+    credit = result.hvac.fanSystem[0].pressureDropCredits[0]
+    assert credit.recoveryEffectiveness is MISSING
+    assert credit.verticalDuctLength is MISSING
+
+
+def test_pressure_drop_credit_inputs_cover_every_non_fixed_type():
+    """Every type without a fixed designCredit must say which input it takes."""
+    from comcheck_api.constants.mechanical_constants import (
+        FIXED_PRESSURE_DROP_DESIGN_CREDITS,
+        PRESSURE_DROP_CREDIT_INPUTS,
+    )
+
+    for credit_type in PressureDropTypeOptions:
+        if credit_type == PressureDropTypeOptions.PRESSURE_DROP_CREDIT_TYPE_UNSPECIFIED:
+            continue
+        assert (
+            credit_type in FIXED_PRESSURE_DROP_DESIGN_CREDITS
+            or credit_type in PRESSURE_DROP_CREDIT_INPUTS
+        ), credit_type
 
 
 def test_add_pressure_drop_credit_rejects_duplicate_type(project: ComBuilding):
