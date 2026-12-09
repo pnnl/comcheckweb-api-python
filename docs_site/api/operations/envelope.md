@@ -22,13 +22,75 @@ from comcheck_api import project_envelope_operations as env_ops
   `envelope.window[]`, `envelope.door[]`, or `envelope.skylight[]`.
 - **Thermal bridges belong to an above-grade wall.** They can't exist
   without a parent.
-- **Components are identified by `assemblyType`.** Update and remove
-  operations find a component by its `assemblyType`. If it's missing or
-  already used, a unique value is generated (e.g. `"Roof:Roof 1"`,
-  `"AgWall:Ext Wall 1"`, `"Window:Window 1"`). Window, door, and skylight
-  operations search every wall or roof, so you don't pass the parent.
+- **Components are identified by `assemblyType`.** It's the component's
+  name, written as `"<category>:<name>"` (e.g. `"Ext Wall:North Wall"`).
+  Update and remove operations find a component by it. Window, door, and
+  skylight operations search every wall or roof, so you don't pass the
+  parent. See [Naming components](#naming-components-assemblytype).
 - **A building area must exist first.** Add one with
   [`add_building_area_to_project`](building-area.md).
+
+## Naming components (`assemblyType`)
+
+Every roof, wall, floor, window, door and skylight has an `assemblyType`.
+It's the component's name and its ID. It has two parts, separated by the
+first colon:
+
+```text
+Ext Wall:North Wall
+└──┬───┘ └───┬────┘
+category    name
+```
+
+The **category** says what kind of component it is, and it's fixed for
+each list. The **name** is yours to choose.
+
+| Component | List | Category | Example | Generated |
+|---|---|---|---|---|
+| Roof | `envelope.roof` | `Roof` | `"Roof:Main Roof"` | `"Roof:Roof 1"` |
+| Above-grade wall | `envelope.agWall` | `Ext Wall` | `"Ext Wall:North Wall"` | `"Ext Wall:Ext Wall 1"` |
+| Below-grade wall | `envelope.bgWall` | `Basement` | `"Basement:East Basement"` | `"Basement:Basement 1"` |
+| Floor | `envelope.floor` | `Floor` | `"Floor:Slab"` | `"Floor:Floor 1"` |
+| Window | on a wall | `Window` | `"Window:North Window"` | `"Window:Window 1"` |
+| Door | on a wall | `Door` | `"Door:Main Entrance"` | `"Door:Door 1"` |
+| Skylight | on a roof | `Skylight` | `"Skylight:Atrium"` | `"Skylight:Skylight 1"` |
+
+You don't have to write the category yourself. When you add a component:
+
+- **Leave `assemblyType` empty** (the templates do) and a name is
+  generated: the category, then a number (the "Generated" column).
+- **Give just the name** (`"North Wall"`) and the category is added:
+  `"Ext Wall:North Wall"`.
+- **Give the full value** (`"Ext Wall:North Wall"`) and it's kept as is.
+- **A value with another category** (`"Roof:North Wall"` on a wall) raises
+  `ValueError`. So does a name that contains a colon, unless you write the
+  category in front of it: `"Ext Wall:North: Upper"`.
+
+Renaming works the same way:
+`update_ag_wall_in_project(project, "Ext Wall:North Wall", {"assemblyType": "South Wall"})`
+renames the wall to `"Ext Wall:South Wall"`.
+
+An `assemblyType` must be unique. Roofs, walls and floors must be unique
+within their own list. Windows, doors and skylights must be unique across
+the whole project, because their operations look for them on every wall
+and roof. Adding or renaming to a name that's already used raises
+`ValueError`.
+
+Update and remove operations take the **full** value, category included:
+
+```python
+wall = get_default_ag_wall_template()
+wall.assemblyType = "North Wall"
+project = env_ops.add_ag_wall_to_project(project, area_key, wall)
+
+print(project.envelope.agWall[-1].assemblyType)  # Ext Wall:North Wall
+project = env_ops.update_ag_wall_in_project(
+    project, "Ext Wall:North Wall", {"grossArea": 2000.0}
+)
+```
+
+To find a generated name, read it from the returned project, e.g.
+`project.envelope.roof[-1].assemblyType`.
 
 ## Operations
 
@@ -59,9 +121,10 @@ from comcheck_api import project_envelope_operations as env_ops
 
 ## Adding roofs, walls, and floors
 
-The templates start blank: no area, no insulation and no U-factor. Each has
-an assembly type (for example `WOOD_FRAME_16_AG_WALL` and `ABOVE_DECK_ROOF`);
-change it to the project's. Set the type, area and
+The templates start blank: no name, no area, no insulation and no U-factor.
+Each has a construction type (`roofType`, `wallType` or `floorType`, for
+example `WOOD_FRAME_16_AG_WALL` and `ABOVE_DECK_ROOF`); change it to the
+project's. Set the type, area and
 R-values, then let `client.update_uvalues(project)` calculate the U-factors.
 It raises a `ValueError` for a wall, roof or floor with no type, a
 below-grade wall with a `wallHeight` of 0, and a slab-on-grade floor with no
@@ -84,14 +147,14 @@ from comcheck_api.types import (
 area_key = project.lighting.wholeBldgUse[0].key
 
 roof = get_default_roof_template()
-roof.assemblyType = "Roof:Main Roof"
+roof.assemblyType = "Main Roof"  # stored as "Roof:Main Roof"
 roof.roofType = RoofTypeOptions.ABOVE_DECK_ROOF
 roof.grossArea = 10000.0  # ft2
 roof.continuousRValue = 30.0
 project = env_ops.add_roof_to_project(project, area_key, roof)
 
 wall = get_default_ag_wall_template()
-wall.assemblyType = "AgWall:North Wall"
+wall.assemblyType = "North Wall"  # stored as "Ext Wall:North Wall"
 wall.wallType = WallTypeOptions.METAL_FRAME_16_AG_WALL
 wall.orientation = OrientationOptions.NORTH
 wall.grossArea = 2400.0  # ft2, including windows and doors
@@ -100,6 +163,7 @@ wall.continuousRValue = 7.5
 project = env_ops.add_ag_wall_to_project(project, area_key, wall)
 
 floor = get_default_floor_template()
+# no assemblyType: the name is generated, e.g. "Floor:Floor 1"
 floor.floorType = FloorTypeOptions.UNHEATED_SLAB_ON_GRADE
 floor.grossArea = 400.0  # slab perimeter in ft
 project = env_ops.add_floor_to_project(project, area_key, floor)
@@ -123,14 +187,14 @@ from comcheck_api.defaults import (
 from comcheck_api.types import FenestrationFrameTypeOptions, OrientationOptions
 
 north_wall = next(
-    w for w in project.envelope.agWall if w.assemblyType == "AgWall:North Wall"
+    w for w in project.envelope.agWall if w.assemblyType == "Ext Wall:North Wall"
 )
 main_roof = next(
     r for r in project.envelope.roof if r.assemblyType == "Roof:Main Roof"
 )
 
 window = get_default_window_template()
-window.assemblyType = "Window:North Window"
+window.assemblyType = "North Window"  # stored as "Window:North Window"
 window.frameType = FenestrationFrameTypeOptions.METAL_W_THERMAL_BREAK
 window.orientation = OrientationOptions.NORTH
 window.grossArea = 480.0  # ft2
@@ -199,7 +263,7 @@ that `assemblyType` is found.
 
 ```python
 project = env_ops.remove_window_from_project(project, "Window:North Window")
-project = env_ops.remove_ag_wall_from_project(project, "AgWall:North Wall")
+project = env_ops.remove_ag_wall_from_project(project, "Ext Wall:North Wall")
 ```
 
 Removing a wall or roof also removes the windows, doors, skylights, and

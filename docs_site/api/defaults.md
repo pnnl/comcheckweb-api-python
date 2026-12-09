@@ -57,12 +57,12 @@ Pass to the matching `add_*_to_project` function in `project_envelope_operations
 
 See [Envelope operations](operations/envelope.md).
 
-The envelope templates start **blank**, apart from an assembly type:
+The envelope templates start **blank**, apart from a construction type:
 
 - Almost every field is `None`, including the area and R-values, with an
   unspecified orientation.
-- The roof, wall, floor and door templates start with a common assembly
-  type:
+- The roof, wall, floor and door templates start with a common
+  construction type:
 
   | Template | Type |
   |---|---|
@@ -76,6 +76,10 @@ The envelope templates start **blank**, apart from an assembly type:
   calculated U-factors are those of uninsulated assemblies. The window and
   skylight templates have no frame or glazing type: their U-factor, SHGC and
   VT are the product's ratings, which you enter.
+- No name: `assemblyType` is `""`, so each `add_*_to_project` call
+  generates a unique one (`"Roof:Roof 1"`, `"Roof:Roof 2"`, …). Set a name
+  yourself, with or without the category in front; see
+  [Naming components](operations/envelope.md#naming-components-assemblytype).
 - No building area: `bldgUseKey` is `""`, and the `add_*_to_project`
   operations set it to the building area you pass.
 - The basement wall's `grossArea`, `wallHeight` and `wallHeightBelowGrade`

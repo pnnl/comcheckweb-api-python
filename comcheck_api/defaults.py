@@ -103,6 +103,10 @@ def get_default_roof_template() -> Roof:
     exemption is chosen; set it, and the solar reflectance and thermal
     emittance it needs, for the actual roof.
 
+    ``assemblyType`` is empty, so the ``add_*_to_project`` operation
+    generates a name; set one to name it yourself (see
+    ``project_envelope_operations``).
+
     Returns:
         A new ``Roof`` instance.
     """
@@ -120,6 +124,10 @@ def get_default_ag_wall_template() -> AgWall:
     :meth:`~comcheck_api.client.COMcheckClient.update_uvalues`. For an
     ``OTHER_AG_WALL``, enter ``propUValue`` yourself: ``update_uvalues``
     doesn't calculate it for "other" types.
+
+    ``assemblyType`` is empty, so the ``add_*_to_project`` operation
+    generates a name; set one to name it yourself (see
+    ``project_envelope_operations``).
 
     Returns:
         A new ``AgWall`` instance.
@@ -139,6 +147,10 @@ def get_default_floor_template() -> Floor:
     floors ``grossArea`` is the slab perimeter in ft, not an area, and
     ``propUValue`` is an F-factor.
 
+    ``assemblyType`` is empty, so the ``add_*_to_project`` operation
+    generates a name; set one to name it yourself (see
+    ``project_envelope_operations``).
+
     Returns:
         A new ``Floor`` instance.
     """
@@ -157,6 +169,10 @@ def get_default_bg_wall_template() -> BgWall:
     U-factor of 0, so
     :meth:`~comcheck_api.client.COMcheckClient.update_uvalues` raises.
 
+    ``assemblyType`` is empty, so the ``add_*_to_project`` operation
+    generates a name; set one to name it yourself (see
+    ``project_envelope_operations``).
+
     Returns:
         A new ``BgWall`` instance.
     """
@@ -168,6 +184,10 @@ def get_default_skylight_template() -> Skylight:
 
     Starts blank: no frame, glazing or curb type, 0 sq ft gross area, and no ``propUValue``, ``propShgc`` or
     ``propVt``. Enter the product's rated values.
+
+    ``assemblyType`` is empty, so the ``add_*_to_project`` operation
+    generates a name; set one to name it yourself (see
+    ``project_envelope_operations``).
 
     Returns:
         A new ``Skylight`` instance.
@@ -182,6 +202,10 @@ def get_default_window_template() -> Window:
     ``propUValue``, ``propShgc`` or ``propVt``. Enter the product's rated
     values.
 
+    ``assemblyType`` is empty, so the ``add_*_to_project`` operation
+    generates a name; set one to name it yourself (see
+    ``project_envelope_operations``).
+
     Returns:
         A new ``Window`` instance.
     """
@@ -195,6 +219,10 @@ def get_default_door_template() -> Door:
     ``PERF_TYPE_OTHER``. The
     area, ``propUValue`` and every other field are ``None`` except an
     unspecified orientation.
+
+    ``assemblyType`` is empty, so the ``add_*_to_project`` operation
+    generates a name; set one to name it yourself (see
+    ``project_envelope_operations``).
 
     Returns:
         A new ``Door`` instance.

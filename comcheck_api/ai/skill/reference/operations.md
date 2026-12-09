@@ -71,13 +71,29 @@ The `update_*_in_project` and `remove_*_from_project` functions take
 the component's `assemblyType` string, e.g.
 `update_ag_wall_in_project(project, ag_wall_assembly_type, updates)`.
 
+An envelope `assemblyType` is `"<category>:<name>"`, e.g.
+`"Ext Wall:North Wall"`. The categories are `Roof`, `Ext Wall` (above-grade
+walls), `Basement` (below-grade walls), `Floor`, `Window`, `Door` and
+`Skylight`. On an add or a rename:
+
+- empty (the templates' value): a name is generated, e.g. `"Roof:Roof 1"`;
+- just a name (`"North Wall"`): the category is added
+  (`"Ext Wall:North Wall"`);
+- the full value with the right category: kept;
+- another category (`"Roof:North Wall"` on a wall): `ValueError`.
+
+Update and remove calls need the full value. Read generated names back from
+the returned project.
+
 ## Nesting rules
 
 - Skylights live inside a `Roof`. Pass `roof=` to
-  `add_skylight_to_project` to attach to a specific roof; otherwise
-  it goes on the first one in the area.
+  `add_skylight_to_project`; it's required except in alteration projects.
 - Windows and doors live inside an above-grade or below-grade wall.
-  Pass `wall=` to target a specific wall.
+  Pass `wall=`; it's required except in alteration projects.
+- `wall=` / `roof=` only identifies the parent by its `assemblyType`: the
+  item is added to the project's own wall or roof, and other changes on the
+  object you pass are not saved.
 - Thermal bridges always require an `ag_wall=` argument.
 - Floors and walls live directly under the building area.
 
@@ -101,9 +117,9 @@ from comcheck_api.defaults import (
 ```
 
 Each returns a new Pydantic model. The envelope templates start **blank**,
-apart from an assembly type (`ABOVE_DECK_ROOF`, `WOOD_FRAME_16_AG_WALL`,
+apart from a construction type (`ABOVE_DECK_ROOF`, `WOOD_FRAME_16_AG_WALL`,
 `CONCRETE_BG_WALL`, `UNHEATED_SLAB_ON_GRADE` with `NO_INSULATION`,
-`INSUL_METAL_DOOR`; windows and skylights have no type): `bldgUseKey` of `""`
+`INSUL_METAL_DOOR`; windows and skylights have no type): `assemblyType` of `""` (a name is generated on add), `bldgUseKey` of `""`
 (the `add_*` operations set it), no area or insulation, and U-factor, SHGC
 and VT of `None` (a 0 would describe a perfect assembly). Set the type, area
 and insulation, then attach to a building area. `client.update_uvalues`

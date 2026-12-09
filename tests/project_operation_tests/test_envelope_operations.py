@@ -247,3 +247,78 @@ def test_add_window_to_wall_not_in_project_raises():
         project_envelope_operations.add_window_to_project(
             project, area_key, get_default_window_template(), wall=other_wall
         )
+
+
+ASSEMBLY_CATEGORIES = [
+    ("roof", get_default_roof_template, "Roof"),
+    ("ag_wall", get_default_ag_wall_template, "Ext Wall"),
+    ("bg_wall", get_default_bg_wall_template, "Basement"),
+    ("floor", get_default_floor_template, "Floor"),
+]
+
+
+@pytest.mark.parametrize("name, template, category", ASSEMBLY_CATEGORIES)
+def test_unedited_templates_get_generated_assembly_types(name, template, category):
+    """Two unedited templates don't clash: each add generates '<category>:<category> <n>'."""
+    project, area_key = _project_with_ag_wall()
+    add = getattr(project_envelope_operations, f"add_{name}_to_project")
+    project = add(project, area_key, template())
+    project = add(project, area_key, template())
+
+    names = [item.assemblyType for item in getattr(project.envelope, template().json_key())]
+    assert len(set(names)) == len(names)
+    assert all(n.startswith(f"{category}:{category} ") for n in names)
+
+
+@pytest.mark.parametrize("name, template, category", ASSEMBLY_CATEGORIES)
+def test_assembly_name_gets_category_prefix(name, template, category):
+    project, area_key = _project_with_ag_wall()
+    item = template()
+    item.assemblyType = "Main"
+    project = getattr(project_envelope_operations, f"add_{name}_to_project")(
+        project, area_key, item
+    )
+
+    names = [i.assemblyType for i in getattr(project.envelope, item.json_key())]
+    assert f"{category}:Main" in names
+
+
+def test_window_door_skylight_names_get_category_prefix():
+    project, area_key = _project_with_ag_wall()
+    project = project_envelope_operations.add_roof_to_project(
+        project, area_key, get_default_roof_template()
+    )
+    window, door, skylight = (
+        get_default_window_template(),
+        get_default_door_template(),
+        get_default_skylight_template(),
+    )
+    window.assemblyType, door.assemblyType, skylight.assemblyType = "W1", "D1", "S1"
+
+    wall = project.envelope.agWall[0]
+    project = project_envelope_operations.add_window_to_project(project, area_key, window, wall=wall)
+    project = project_envelope_operations.add_door_to_project(project, area_key, door, wall=wall)
+    project = project_envelope_operations.add_skylight_to_project(
+        project, area_key, skylight, roof=project.envelope.roof[0]
+    )
+
+    assert project.envelope.agWall[0].window[0].assemblyType == "Window:W1"
+    assert project.envelope.agWall[0].door[0].assemblyType == "Door:D1"
+    assert project.envelope.roof[0].skylight[0].assemblyType == "Skylight:S1"
+
+
+def test_rename_with_name_only_gets_category_prefix():
+    project, area_key = _project_with_ag_wall()
+    old = project.envelope.agWall[0].assemblyType
+    project = project_envelope_operations.update_ag_wall_in_project(
+        project, old, {"assemblyType": "South Wall"}
+    )
+    assert project.envelope.agWall[0].assemblyType == "Ext Wall:South Wall"
+
+
+def test_assembly_type_with_wrong_category_raises():
+    project, area_key = _project_with_ag_wall()
+    wall = get_default_ag_wall_template()
+    wall.assemblyType = "Roof:North"
+    with pytest.raises(ValueError, match="must start with 'Ext Wall:'"):
+        project_envelope_operations.add_ag_wall_to_project(project, area_key, wall)

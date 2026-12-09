@@ -1,4 +1,19 @@
-"""Project Envelope Operations."""
+"""Project Envelope Operations.
+
+Envelope components are identified by ``assemblyType``, written as
+``"<category>:<name>"`` (e.g. ``"Ext Wall:North Wall"``). The categories are
+``Roof``, ``Ext Wall`` (above-grade walls), ``Basement`` (below-grade walls),
+``Floor``, ``Window``, ``Door`` and ``Skylight``. When a component is added or
+renamed, an empty ``assemblyType`` gets a generated name (``"Roof:Roof 1"``),
+a name without a category gets the right one (``"North Wall"`` becomes
+``"Ext Wall:North Wall"``), and a value with another category raises
+``ValueError``. Update and remove operations take the full value.
+
+The ``wall=`` / ``roof=`` argument of the window, door and skylight adds only
+identifies the parent by its ``assemblyType``: the item is added to the
+project's own wall or roof, and other changes on the object passed are not
+saved.
+"""
 
 from typing import Any, Union
 

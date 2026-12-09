@@ -31,7 +31,7 @@ DEFAULT_WINDOW: Window = Window.model_validate(
         "adjacentSpaceType": None,
         "allowanceType": "ENV_ALLOWANCE_NONE",
         "altExemptType": None,
-        "assemblyType": "Window:Default Window",
+        "assemblyType": "",
         "bldgUseKey": "",
         "constructionType": None,
         "description": "",
@@ -63,7 +63,7 @@ DEFAULT_DOOR: Door = Door.model_validate(
         "adjacentSpaceType": None,
         "allowanceType": None,
         "altExemptType": None,
-        "assemblyType": "Door:Default Door",
+        "assemblyType": "",
         "bldgUseKey": "",
         "cavityRValue": None,
         "continuousRValue": None,
@@ -96,7 +96,7 @@ DEFAULT_SKYLIGHT: Skylight = Skylight.model_validate(
     {
         "adjacentSpaceType": None,
         "allowanceType": "ENV_ALLOWANCE_NONE",
-        "assemblyType": "Skylight:Default Skylight",
+        "assemblyType": "",
         "bldgUseKey": "",
         "curbType": None,
         "description": "",
@@ -125,7 +125,7 @@ DEFAULT_ROOF: Roof = Roof.model_validate(
         "adjacentSpaceType": None,
         "allowanceType": None,
         "altExemptType": None,
-        "assemblyType": "Roof:Default Roof",
+        "assemblyType": "",
         "bldgUseKey": "",
         "cavityRValue": None,  # h·ft2·°F/Btu
         "constructionType": None,
@@ -152,7 +152,7 @@ DEFAULT_FLOOR: Floor = Floor.model_validate(
         "adjacentSpaceType": None,
         "allowanceType": None,
         "altExemptType": None,
-        "assemblyType": "Floor:Default Floor",
+        "assemblyType": "",
         "bldgUseKey": "",
         "cavityRValue": None,  # h·ft2·°F/Btu
         "constructionType": None,
@@ -178,7 +178,7 @@ DEFAULT_AG_WALL: AgWall = AgWall.model_validate(
         "agWallExteriorFinishDetailsType": None,
         "allowanceType": None,
         "altExemptType": None,
-        "assemblyType": "Ext Wall:Default Exterior Wall",
+        "assemblyType": "",
         "bldgUseKey": "",
         "cavityRValue": None,  # h·ft2·°F/Btu
         "cmuType": None,
@@ -224,7 +224,7 @@ DEFAULT_BG_WALL: BgWall = BgWall.model_validate(
         "adjacentSpaceType": None,
         "allowanceType": None,
         "altExemptType": None,
-        "assemblyType": "Basement:Default Basement",
+        "assemblyType": "",
         "bldgUseKey": "",
         "cavityRValue": None,  # h·ft2·°F/Btu
         "cmuType": None,
