@@ -23,7 +23,7 @@ Mechanical requirements (`requirementAnswer` on HVAC systems, plants, and water 
 
 - **Type-safe** --- Pydantic models for all API inputs and outputs
 - **Envelope management** --- Roofs, walls, floors, windows, doors, skylights, and thermal bridges
-- **Lighting management** --- Interior lighting (activity uses + fixtures) and exterior lighting (uses, zone type + fixtures)
+- **Lighting management** --- Interior lighting (interior spaces + fixtures) and exterior lighting (exterior areas, zone type + fixtures)
 - **Compliance simulation** --- Start simulations and retrieve results programmatically
 - **Validation** --- JSON schema validation and Pydantic type checking at every boundary
 
