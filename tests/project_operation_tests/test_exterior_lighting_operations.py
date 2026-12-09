@@ -433,3 +433,30 @@ def test_get_exterior_area_keys_returns_all(project: ComBuilding):
     descriptions = [k["areaDescription"] for k in keys]
     assert "Entry A" in descriptions
     assert "Entry B" in descriptions
+
+
+def test_batch_fixtures_without_lighting_space_adds_default(project: ComBuilding):
+    """An area saved with exteriorLightingSpace null gets the default one."""
+    proj = el_ops.set_exterior_lighting_zone_type_in_project(
+        _fresh(project), ExteriorLightingZoneTypeOptions.EXT_ZONE_RURAL
+    )
+    proj = _add_area_with_fixtures(proj, "Canopy", [])
+    area = next(a for a in proj.lighting.exteriorUse if a.areaDescription == "Canopy")
+    area.exteriorLightingSpace = None
+
+    new_fixture = get_default_fixture_template()
+    new_fixture.fixtureType = "Fixture A"
+    result = el_ops.update_fixtures_in_exterior_area(
+        proj, "Canopy", upserts=[new_fixture]
+    )
+
+    assert _fixture_types(result, "Canopy") == {"Fixture A"}
+    lighting_space = next(
+        a for a in result.lighting.exteriorUse if a.areaDescription == "Canopy"
+    ).exteriorLightingSpace
+    # The rest of the lighting space is the default one.
+    actual = lighting_space.model_dump()
+    expected = el_ops._default_exterior_lighting_space().model_dump()
+    actual.pop("fixture")
+    expected.pop("fixture")
+    assert actual == expected
