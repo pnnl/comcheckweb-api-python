@@ -1,7 +1,23 @@
-"""Project Envelope Operations."""
+"""Project Envelope Operations.
+
+Envelope components are identified by ``assemblyType``, written as
+``"<category>:<name>"`` (e.g. ``"Ext Wall:North Wall"``). The categories are
+``Roof``, ``Ext Wall`` (above-grade walls), ``Basement`` (below-grade walls),
+``Floor``, ``Window``, ``Door`` and ``Skylight``. When a component is added or
+renamed, an empty ``assemblyType`` gets a generated name (``"Roof:Roof 1"``),
+a name without a category gets the right one (``"North Wall"`` becomes
+``"Ext Wall:North Wall"``), and a value with another category raises
+``ValueError``. Update and remove operations take the full value.
+
+The ``wall=`` / ``roof=`` argument of the window, door and skylight adds only
+identifies the parent by its ``assemblyType``: the item is added to the
+project's own wall or roof, and other changes on the object passed are not
+saved.
+"""
 
 from typing import Any, Union
 
+from comcheck_api.utilities.identifier_guard import guard_project_ids
 from comcheck_api.managers.components.envelope.ag_wall import AgWallListManager
 from comcheck_api.types.core_types import (
     AgWall,
@@ -22,6 +38,7 @@ from comcheck_api.utilities.project_utilities import _require_building_area
 # *********** Roof, agWall, bgWall and floor add/update operations ***********
 
 
+@guard_project_ids
 def add_roof_to_project(
     project: ComBuilding, building_area_key: str, new_roof: Roof
 ) -> ComBuilding:
@@ -49,6 +66,7 @@ def add_roof_to_project(
     return updated_project
 
 
+@guard_project_ids
 def update_roof_in_project(
     project: ComBuilding, roof_assembly_type: str, updates: dict[str, Any] | Roof
 ) -> ComBuilding:
@@ -61,7 +79,13 @@ def update_roof_in_project(
 
     Returns:
         Updated project object with the roof added
+
+    Raises:
+        ValueError: If ``updates`` sets ``bldgUseKey`` to a building area
+            key that is not in ``lighting.wholeBldgUse``.
     """
+    _require_building_area_of_updates(project, updates)
+
     updated_project = project.model_copy(deep=True)
 
     updated_project.envelope.update_subcomponent_list(
@@ -97,6 +121,7 @@ def remove_roof_from_project(
     return updated_project
 
 
+@guard_project_ids
 def add_ag_wall_to_project(
     project: ComBuilding, building_area_key: str, new_ag_wall: AgWall
 ) -> ComBuilding:
@@ -124,6 +149,7 @@ def add_ag_wall_to_project(
     return updated_project
 
 
+@guard_project_ids
 def update_ag_wall_in_project(
     project: ComBuilding, ag_wall_assembly_type: str, updates: dict[str, Any] | AgWall
 ) -> ComBuilding:
@@ -136,7 +162,13 @@ def update_ag_wall_in_project(
 
     Returns:
         Updated project object with the agWall updated
+
+    Raises:
+        ValueError: If ``updates`` sets ``bldgUseKey`` to a building area
+            key that is not in ``lighting.wholeBldgUse``.
     """
+    _require_building_area_of_updates(project, updates)
+
     updated_project = project.model_copy(deep=True)
 
     updated_project.envelope.update_subcomponent_list(
@@ -172,6 +204,7 @@ def remove_ag_wall_from_project(
     return updated_project
 
 
+@guard_project_ids
 def add_bg_wall_to_project(
     project: ComBuilding, building_area_key: str, new_bg_wall: BgWall
 ) -> ComBuilding:
@@ -198,10 +231,11 @@ def add_bg_wall_to_project(
     return updated_project
 
 
+@guard_project_ids
 def update_bg_wall_in_project(
     project: ComBuilding, bg_wall_assembly_type: str, updates: dict[str, Any] | BgWall
 ) -> ComBuilding:
-    """Update an bgWall in the project's envelope.
+    """Update a bgWall in the project's envelope.
 
     Args:
         project: The project object to modify
@@ -210,7 +244,13 @@ def update_bg_wall_in_project(
 
     Returns:
         Updated project object with the bgWall updated
+
+    Raises:
+        ValueError: If ``updates`` sets ``bldgUseKey`` to a building area
+            key that is not in ``lighting.wholeBldgUse``.
     """
+    _require_building_area_of_updates(project, updates)
+
     updated_project = project.model_copy(deep=True)
 
     updated_project.envelope.update_subcomponent_list(
@@ -225,7 +265,7 @@ def update_bg_wall_in_project(
 def remove_bg_wall_from_project(
     project: ComBuilding, bg_wall_assembly_type: str
 ) -> ComBuilding:
-    """Remove an bgWall from the envelope in any project object.
+    """Remove a bgWall from the envelope in any project object.
 
     Args:
         project: The project object to modify
@@ -246,6 +286,7 @@ def remove_bg_wall_from_project(
     return updated_project
 
 
+@guard_project_ids
 def add_floor_to_project(
     project: ComBuilding, building_area_key: str, new_floor: Floor
 ) -> ComBuilding:
@@ -272,10 +313,11 @@ def add_floor_to_project(
     return updated_project
 
 
+@guard_project_ids
 def update_floor_in_project(
     project: ComBuilding, floor_assembly_type: str, updates: dict[str, Any] | Floor
 ) -> ComBuilding:
-    """Update an floor in the project's envelope.
+    """Update a floor in the project's envelope.
 
     Args:
         project: The project object to modify
@@ -284,7 +326,13 @@ def update_floor_in_project(
 
     Returns:
         Updated project object with the floor updated
+
+    Raises:
+        ValueError: If ``updates`` sets ``bldgUseKey`` to a building area
+            key that is not in ``lighting.wholeBldgUse``.
     """
+    _require_building_area_of_updates(project, updates)
+
     updated_project = project.model_copy(deep=True)
 
     updated_project.envelope.update_subcomponent_list(
@@ -299,7 +347,7 @@ def update_floor_in_project(
 def remove_floor_from_project(
     project: ComBuilding, floor_assembly_type: str
 ) -> ComBuilding:
-    """Remove an bgWall from the envelope in any project object.
+    """Remove a floor from the envelope in any project object.
 
     Args:
         project: The project object to modify
@@ -323,6 +371,7 @@ def remove_floor_from_project(
 # *********** Assemblies or Components attached to wall or roof ***********
 
 
+@guard_project_ids
 def add_skylight_to_project(
     project: ComBuilding,
     building_area_key: str,
@@ -360,11 +409,10 @@ def add_skylight_to_project(
                 f"Roof's bldgUseKey '{roof_use_key}' does not match buildingAreaKey '{building_area_key}'."
             )
 
-        roof.append_subcomponent(new_skylight, "skylight")
-        updated_project.envelope.update_subcomponent_list(
-            subcomponent_updates=roof,
-            subcomponent_id=getattr(roof, "assemblyType"),
-            subcomponent_name=roof.json_key(),
+        # Add to the project's own roof, so a stale ``roof`` object doesn't
+        # overwrite skylights added since it was fetched.
+        _find_parent_in_project(updated_project, roof).append_subcomponent(
+            new_skylight, "skylight"
         )
 
         return updated_project
@@ -378,17 +426,20 @@ def remove_skylight_from_project(
     project: ComBuilding,
     skylight_assembly_type: str,
 ) -> ComBuilding:
-    """Add a new skylight to a specific roof in the envelope.
+    """Remove a skylight from the project.
+
+    Looks for the skylight on the roofs, or in the orphaned
+    ``envelope.skylight`` list for alteration projects.
 
     Args:
-        project: ComBuilding,
-        skylight_assembly_type: str
+        project: The project object to modify
+        skylight_assembly_type: The assemblyType of the skylight to remove
 
     Returns:
-        Updated project object with the skylight added to the specified roof
+        Updated project object with the skylight removed
 
     Raises:
-        ValueError: If buildingAreaKey is not found or if roof's bldgUseKey doesn't match buildingAreaKey
+        ValueError: If no skylight with the given assemblyType is found
     """
     updated_project = project.model_copy(deep=True)
 
@@ -409,6 +460,7 @@ def remove_skylight_from_project(
     return updated_project
 
 
+@guard_project_ids
 def update_skylight_in_project(
     project: ComBuilding,
     skylight_assembly_type: str,
@@ -429,8 +481,12 @@ def update_skylight_in_project(
         Updated project object with the skylight updated
 
     Raises:
+        ValueError: If ``updates`` sets ``bldgUseKey`` to a building area
+            key that is not in ``lighting.wholeBldgUse``.
         ValueError: If the skylight is not found in any location
     """
+    _require_building_area_of_updates(project, updates)
+
     updated_project = project.model_copy(deep=True)
 
     # Find where the skylight is located
@@ -452,6 +508,7 @@ def update_skylight_in_project(
     return updated_project
 
 
+@guard_project_ids
 def add_window_to_project(
     project: ComBuilding,
     building_area_key: str,
@@ -490,11 +547,10 @@ def add_window_to_project(
                 f"Wall's bldgUseKey '{wall_use_key}' does not match buildingAreaKey '{building_area_key}'."
             )
 
-        wall.append_subcomponent(new_window, "window")
-        updated_project.envelope.update_subcomponent_list(
-            subcomponent_updates=wall,
-            subcomponent_id=getattr(wall, "assemblyType"),
-            subcomponent_name=wall.json_key(),
+        # Add to the project's own wall, so a stale ``wall`` object doesn't
+        # overwrite doors or windows added since it was fetched.
+        _find_parent_in_project(updated_project, wall).append_subcomponent(
+            new_window, "window"
         )
         return updated_project
     else:
@@ -535,6 +591,7 @@ def remove_window_from_project(
     return updated_project
 
 
+@guard_project_ids
 def update_window_in_project(
     project: ComBuilding, window_assembly_type: str, updates: dict[str, Any] | Window
 ) -> ComBuilding:
@@ -554,8 +611,12 @@ def update_window_in_project(
         Updated project object with the window updated
 
     Raises:
+        ValueError: If ``updates`` sets ``bldgUseKey`` to a building area
+            key that is not in ``lighting.wholeBldgUse``.
         ValueError: If the window is not found in any location
     """
+    _require_building_area_of_updates(project, updates)
+
     updated_project = project.model_copy(deep=True)
 
     # Find where the window is located
@@ -577,6 +638,7 @@ def update_window_in_project(
     return updated_project
 
 
+@guard_project_ids
 def add_door_to_project(
     project: ComBuilding,
     building_area_key: str,
@@ -616,11 +678,10 @@ def add_door_to_project(
             raise ValueError(
                 f"Wall's bldgUseKey '{wall_use_key}' does not match buildingAreaKey '{building_area_key}'."
             )
-        wall.append_subcomponent(new_door, "door")
-        updated_project.envelope.update_subcomponent_list(
-            subcomponent_updates=wall,
-            subcomponent_id=getattr(wall, "assemblyType"),
-            subcomponent_name=wall.json_key(),
+        # Add to the project's own wall, so a stale ``wall`` object doesn't
+        # overwrite windows or doors added since it was fetched.
+        _find_parent_in_project(updated_project, wall).append_subcomponent(
+            new_door, "door"
         )
         return updated_project
     else:
@@ -661,6 +722,7 @@ def remove_door_from_project(
     return updated_project
 
 
+@guard_project_ids
 def update_door_in_project(
     project: ComBuilding, door_assembly_type: str, updates: dict[str, Any] | Door
 ) -> ComBuilding:
@@ -680,8 +742,12 @@ def update_door_in_project(
         Updated project object with the door updated
 
     Raises:
+        ValueError: If ``updates`` sets ``bldgUseKey`` to a building area
+            key that is not in ``lighting.wholeBldgUse``.
         ValueError: If the door is not found in any location
     """
+    _require_building_area_of_updates(project, updates)
+
     updated_project = project.model_copy(deep=True)
 
     # Find where the door is located
@@ -806,6 +872,53 @@ def add_thermal_bridge_to_project(
 
 
 # *********** Helper Functions ***********
+
+
+def _find_parent_in_project(
+    project: ComBuilding, parent: AgWall | BgWall | Roof
+) -> AgWall | BgWall | Roof:
+    """Return the project's own wall or roof with the same ``assemblyType`` as ``parent``.
+
+    Args:
+        project: The project to search (changed in place by the caller).
+        parent: The wall or roof the caller passed in.
+
+    Returns:
+        The matching object in ``project.envelope``.
+
+    Raises:
+        ValueError: If the project has no wall or roof with that ``assemblyType``.
+    """
+    list_name = parent.json_key()
+    assembly_type = getattr(parent, "assemblyType", None)
+    for item in getattr(project.envelope, list_name, None) or []:
+        if getattr(item, "assemblyType", None) == assembly_type:
+            return item
+    raise ValueError(
+        f"{list_name} with assemblyType '{assembly_type}' not found in the project."
+    )
+
+
+def _require_building_area_of_updates(
+    project: ComBuilding, updates: dict[str, Any] | Any
+) -> None:
+    """Raise if ``updates`` sets ``bldgUseKey`` to a building area that doesn't exist.
+
+    Args:
+        project: The project being updated.
+        updates: Partial updates (dict) or a full model.
+
+    Raises:
+        ValueError: If ``updates`` carries a ``bldgUseKey`` that matches no
+            ``lighting.wholeBldgUse[].key``.
+    """
+    if isinstance(updates, dict):
+        if "bldgUseKey" not in updates:
+            return
+        key = updates["bldgUseKey"]
+    else:
+        key = getattr(updates, "bldgUseKey", None)
+    _require_building_area(project, key)
 
 
 def _find_component_location(
