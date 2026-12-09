@@ -1,14 +1,20 @@
 # Exterior Lighting Operations
 
-Exterior lighting is managed at the **`ExteriorArea`** granularity. In the
-COMcheck API schema, an exterior lighting area is represented by the
-`ExteriorUse` model, aliased as `ExteriorArea`. Each `ExteriorArea` lives
-directly under `lighting.exteriorUse[]` (no parent building area needed) and
-carries exactly one singleton `ExteriorLightingSpace` whose `fixture[]` holds
-the fixtures.
+Exterior lighting areas are stored in `lighting.exteriorUse[]`, one
+`ExteriorArea` per area. They don't need a parent building area. Each area
+holds one `ExteriorLightingSpace`, whose `fixture[]` list holds its fixtures.
+The project-wide zone type is `lighting.exteriorLightingZoneType`.
+
+```python
+from comcheck_api import project_exterior_lighting_operations as el_ops
+```
 
 ## Key concepts
 
+- **`ExteriorArea` is an alias of `ExteriorUse`.** The schema name is
+  `ExteriorUse`. These operations use the `ExteriorArea` alias so it isn't
+  confused with `InteriorSpace` (see the
+  [Types Guide](../../types-guide.md#exterior-lighting)).
 - **Fixtures are batch-edited by `fixtureType`.** Use
   `update_fixtures_in_exterior_area` to add, update, and/or remove fixtures
   on an area in one call — fixtures are matched by `fixtureType` (the
@@ -16,27 +22,19 @@ the fixtures.
   not `id`. You can still edit `exteriorLightingSpace.fixture[]` directly
   and pass the whole `ExteriorArea` through `update_exterior_area_in_project`
   if you prefer.
-
-## Zone type
-
-Exterior compliance requires a real zone type on
-`lighting.exteriorLightingZoneType`.  Set it with
-`set_exterior_lighting_zone_type_in_project` **before** exterior compliance
-can be evaluated.  Adding an `ExteriorArea` while the zone is still
-`EXT_ZONE_UNSPECIFIED` emits a `UserWarning` (not an error) so you can build
-up a project incrementally.
-
-## areaDescription uniqueness
-
-`areaDescription` must be unique within `lighting.exteriorUse[]`. It is the
-identifier used by update and remove operations. If missing, a unique value is
-auto-generated with the prefix `"Ext Area"`.
+- **`areaDescription` must be unique** within `lighting.exteriorUse[]`. It is
+  the identifier used by update and remove operations. Adding or renaming to
+  a value already in use raises `ValueError`. The template is named
+  `"Ext Area 1"`, so give each area its own name; adding the template twice
+  unchanged raises. If the value is empty, a unique one is generated with the
+  prefix `"Ext Area"`.
+- **Set the zone type before checking compliance.** Exterior compliance
+  requires a real zone type on `lighting.exteriorLightingZoneType`. Set it
+  with `set_exterior_lighting_zone_type_in_project`. Adding an `ExteriorArea`
+  while the zone is still `EXT_ZONE_UNSPECIFIED` emits a `UserWarning` (not an
+  error), so you can build up a project incrementally.
 
 ## Operations
-
-```python
-from comcheck_api import project_exterior_lighting_operations as el_ops
-```
 
 | Function | Description |
 |---|---|
@@ -50,8 +48,7 @@ from comcheck_api import project_exterior_lighting_operations as el_ops
 ## Setting the zone type
 
 ```python
-from comcheck_api import project_exterior_lighting_operations as el_ops
-from comcheck_api.types.core_types import ExteriorLightingZoneTypeOptions
+from comcheck_api.types import ExteriorLightingZoneTypeOptions
 
 project = el_ops.set_exterior_lighting_zone_type_in_project(
     project, ExteriorLightingZoneTypeOptions.EXT_ZONE_NEIGHBORHOOD_BUS_DISTRICT
@@ -65,7 +62,7 @@ a `TypeError` — always use the enum.
 
 ```python
 from comcheck_api.defaults import get_default_exterior_area_template, get_default_fixture_template
-from comcheck_api.types.core_types import ExteriorUseTypeOptions
+from comcheck_api.types import ExteriorUseTypeOptions
 
 # fixtureType is the required identifier (a description string); lightingType
 # is optional and marked for deprecation.
@@ -120,12 +117,17 @@ project = el_ops.update_fixtures_in_exterior_area(
 )
 ```
 
-Update one fixture and remove another in the same call:
+Update one fixture and remove another in the same call. An upsert replaces
+the whole fixture, so set every field you want to keep: any field you leave
+out gets the template's value (for example, `description` becomes `""` and
+`quantity` goes back to 1).
 
 ```python
 updated_fixture = get_default_fixture_template()
+updated_fixture.description = "Parking LED"
 updated_fixture.fixtureType = "Parking LED"  # matches an existing fixture
 updated_fixture.fixtureWattage = 120.0
+updated_fixture.quantity = 12
 
 project = el_ops.update_fixtures_in_exterior_area(
     project,
@@ -138,17 +140,22 @@ project = el_ops.update_fixtures_in_exterior_area(
 Raises `ValueError` if two upserts share a `fixtureType`, or if a
 `remove_fixture_types` entry doesn't match any current fixture.
 
-You can still edit `exteriorLightingSpace.fixture[]` directly and pass the
-whole `ExteriorArea` through `update_exterior_area_in_project` — e.g. to
-clear all fixtures at once:
+To clear all fixtures, list every `fixtureType` in `remove_fixture_types`:
 
 ```python
-project = el_ops.update_exterior_area_in_project(
+project = el_ops.update_fixtures_in_exterior_area(
     project,
     "Main Parking Area",
-    {"exteriorLightingSpace": {"fixture": []}},  # removes all fixtures
+    remove_fixture_types=["Parking LED"],  # the remaining fixture
 )
 ```
+
+!!! warning "Dict updates replace nested objects"
+    `update_exterior_area_in_project` merges only the top level of a dict
+    update. `{"exteriorLightingSpace": {"fixture": []}}` replaces the whole
+    lighting space, so its `description` and other fields are lost. To
+    change a nested field this way, pass the full `exteriorLightingSpace`
+    with your change.
 
 ## Removing an ExteriorArea
 
@@ -162,3 +169,10 @@ project = el_ops.remove_exterior_area_from_project(project, "Main Parking Area")
 keys = el_ops.get_exterior_area_keys_from_project(project)
 # [{"areaDescription": "Main Parking Area", "exteriorType": "EXTERIOR_PARKING_AREA"}, ...]
 ```
+
+See `examples/project_operations/exterior_lighting_operations.py` for a full walkthrough.
+
+## Related
+
+- [Types Guide — Exterior Lighting](../../types-guide.md#exterior-lighting) — `ExteriorArea` (`ExteriorUse`), `Fixture`, `ExteriorLightingZoneTypeOptions`
+- [Project Defaults](../defaults.md) — `get_default_exterior_area_template`, `get_default_fixture_template`
