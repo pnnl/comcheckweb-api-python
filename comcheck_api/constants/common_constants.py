@@ -5,7 +5,10 @@ instance pre-populated with sensible defaults for all required sections
 (envelope, lighting, HVAC, location, etc.).
 """
 
+from copy import deepcopy
+
 from comcheck_api.types.core_types import ComBuilding
+from comcheck_api.types.null_section_defaults import DEFAULT_RENEWABLE
 
 PROJECT_TEMPLATE = ComBuilding.model_validate(
     {
@@ -73,18 +76,7 @@ PROJECT_TEMPLATE = ComBuilding.model_validate(
             "wholeBldgUse": [],
             "fixtureSchedule": [],
         },
-        "renewable": {
-            "renewableException": "RENEWABLE_ONSITE_EXCEPTION_NONE",
-            "numberOfFloors": 1,
-            "largestThreeFloorArea": 0,
-            "requiredCapacity": 0,
-            "proposedCapacity": 0,
-            "roofAreaForRenewable": 0,
-            "requiredOffsiteRenewableEnergy": 0,
-            "proposedOffsiteRenewableEnergy": 0,
-            "renewableSystem": [],
-            "offsiteRenewableProcurement": [],
-        },
+        "renewable": deepcopy(DEFAULT_RENEWABLE),
         "location": {"state": "Colorado", "city": "Boulder", "climateZone": 5},
         "semiheated": None,
         "hvac": {"hvacPlant": [], "hvacSystem": [], "fanSystem": []},
