@@ -1,0 +1,119 @@
+"""Legacy projects that store required sections as null still load."""
+
+import pytest
+from pydantic import ValidationError
+
+from comcheck_api.defaults import get_default_project_template
+from comcheck_api.types.core_types import (
+    MISSING,
+    ComBuilding,
+    FanSystemPressureDropCredits,
+    Renewable,
+)
+from comcheck_api.types.null_section_defaults import DEFAULT_RENEWABLE
+
+
+def _project_dict() -> dict:
+    return get_default_project_template().model_dump(mode="json")
+
+
+def test_null_renewable_gets_default():
+    data = _project_dict()
+    data["renewable"] = None
+
+    project = ComBuilding.model_validate(data)
+
+    assert isinstance(project.renewable, Renewable)
+    assert project.renewable.model_dump(mode="json") == Renewable.model_validate(
+        DEFAULT_RENEWABLE
+    ).model_dump(mode="json")
+
+
+def test_null_renewable_does_not_mutate_input_or_default():
+    data = _project_dict()
+    data["renewable"] = None
+
+    first = ComBuilding.model_validate(data)
+    first.renewable.numberOfFloors = 7
+    second = ComBuilding.model_validate(data)
+
+    assert data["renewable"] is None
+    assert second.renewable.numberOfFloors == DEFAULT_RENEWABLE["numberOfFloors"]
+
+
+def test_existing_renewable_is_kept():
+    data = _project_dict()
+    data["renewable"]["numberOfFloors"] = 4
+
+    assert ComBuilding.model_validate(data).renewable.numberOfFloors == 4
+
+
+def test_absent_renewable_is_still_required():
+    data = _project_dict()
+    data.pop("renewable")
+
+    with pytest.raises(ValidationError, match="renewable"):
+        ComBuilding.model_validate(data)
+
+
+# The API returns null for inputs that were never set, including fields the
+# schema types as non-nullable. Optional fields treat that null as "not set".
+
+
+def _project_with_pressure_drop_credit(credit: dict) -> dict:
+    data = _project_dict()
+    data["hvac"] = {
+        "hvacSystem": [],
+        "hvacPlant": [],
+        "fanSystem": [
+            {
+                "description": "Supply Fans",
+                "fanSystemKey": "key-1",
+                "fan": [],
+                "pressureDropCredits": [credit],
+            }
+        ],
+    }
+    return data
+
+
+def test_null_optional_non_nullable_field_loads_as_unset():
+    # Shape the API returns for a credit saved without designCredit: the
+    # backend stores it as null but rejects null on input (it must be a number
+    # or left out), so it must not be sent back.
+    data = _project_with_pressure_drop_credit(
+        {
+            "cfm": 4000,
+            "designCredit": None,
+            "recoveryEffectiveness": None,
+            "type": "PARTICULATE_FILTRATION_CREDIT_MERV_9_THRU_12",
+            "verticalDuctLength": None,
+        }
+    )
+
+    project = ComBuilding.model_validate(data)
+
+    credit = project.hvac.fanSystem[0].pressureDropCredits[0]
+    assert credit.designCredit is MISSING
+    assert credit.cfm == 4000
+    # Nullable fields keep their explicit None.
+    assert credit.recoveryEffectiveness is None
+    dumped = credit.model_dump(mode="json")
+    assert "designCredit" not in dumped
+    assert dumped["recoveryEffectiveness"] is None
+
+
+def test_null_optional_field_does_not_mutate_input():
+    credit = {"designCredit": None, "type": "PARTICULATE_FILTRATION_CREDIT_MERV_9_THRU_12"}
+
+    FanSystemPressureDropCredits.model_validate(credit)
+
+    assert credit == {
+        "designCredit": None,
+        "type": "PARTICULATE_FILTRATION_CREDIT_MERV_9_THRU_12",
+    }
+
+
+def test_null_for_required_field_still_fails():
+    with pytest.raises(ValidationError):
+        FanSystemPressureDropCredits.model_validate({"type": None})

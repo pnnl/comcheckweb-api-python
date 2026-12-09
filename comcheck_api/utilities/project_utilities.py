@@ -6,35 +6,6 @@ from comcheck_api.types.core_types import ComBuilding, Fixture
 from comcheck_api.managers.data_manager import DataManager, get_model_info
 
 
-def _require_unique_area_description(
-    project: ComBuilding,
-    area_description: str,
-    exclude_key: str | float | None = None,
-) -> None:
-    """Raise if area_description already exists in wholeBldgUse (case-sensitive).
-
-    Args:
-        project: The project to check.
-        area_description: The description to validate for uniqueness.
-        exclude_key: Skip the WholeBldgUse item with this key (used during updates
-            so the item being edited doesn't conflict with itself).
-
-    Raises:
-        ValueError: If another WholeBldgUse item has the same areaDescription.
-    """
-    whole_use = project.get_by_path("lighting.wholeBldgUse")
-    if not isinstance(whole_use, list):
-        return
-
-    for area in whole_use:
-        if exclude_key is not None and getattr(area, "key", None) == exclude_key:
-            continue
-        if getattr(area, "areaDescription", None) == area_description:
-            raise ValueError(
-                f"areaDescription '{area_description}' already exists in wholeBldgUse."
-            )
-
-
 def _require_building_area(project: ComBuilding, building_area_key: str) -> None:
     """
     Ensure that project.lighting.wholeBldgUse exists and contains the given key.
@@ -166,7 +137,7 @@ def merge_fixtures(
     duplicate_types = {t for t in upserted_types if upserted_types.count(t) > 1}
     if duplicate_types:
         raise ValueError(
-            f"Duplicate fixtureType(s) in upserts: {sorted(duplicate_types)}."
+            f"Duplicate fixtureType(s) in upserts: {sorted(duplicate_types, key=str)}."
         )
 
     current_types = {fixture.fixtureType for fixture in current_fixtures}
@@ -184,3 +155,192 @@ def merge_fixtures(
     ]
 
     return remaining_fixtures + upserted_fixtures
+
+
+def _require_renewable_system(project: ComBuilding, description: str) -> None:
+    """Ensure project.renewable.renewableSystem contains a system with the given description.
+
+    Args:
+        project: The project to check.
+        description: The description of the renewable system to find.
+
+    Raises:
+        ValueError: If no renewable system with the given description is found.
+    """
+    renewable_systems = project.get_by_path("renewable.renewableSystem")
+    if not isinstance(renewable_systems, list):
+        raise ValueError(
+            "No renewable systems (renewable.renewableSystem) found in project."
+        )
+
+    if not any(
+        getattr(system, "description", None) == description
+        for system in renewable_systems
+    ):
+        raise ValueError(
+            f"RenewableSystem with description '{description}' "
+            f"not found in renewable.renewableSystem."
+        )
+
+
+def _require_offsite_renewable_procurement(
+    project: ComBuilding, description: str
+) -> None:
+    """Ensure project.renewable.offsiteRenewableProcurement contains a procurement with the given description.
+
+    Args:
+        project: The project to check.
+        description: The description of the offsite renewable procurement to find.
+
+    Raises:
+        ValueError: If no offsite renewable procurement with the given description is found.
+    """
+    from pydantic.experimental.missing_sentinel import MISSING
+
+    offsite_procurements = project.get_by_path("renewable.offsiteRenewableProcurement")
+    if offsite_procurements is MISSING or not isinstance(offsite_procurements, list):
+        raise ValueError(
+            "No offsite renewable procurement (renewable.offsiteRenewableProcurement) found in project."
+        )
+
+    if not any(
+        getattr(procurement, "description", None) == description
+        for procurement in offsite_procurements
+    ):
+        raise ValueError(
+            f"OffsiteRenewableProcurement with description '{description}' "
+            f"not found in renewable.offsiteRenewableProcurement."
+        )
+
+
+def _ensure_hvac(project: ComBuilding):
+    """Create the hvac singleton if it is MISSING, and normalize fanSystem=None to [].
+
+    Args:
+        project: The project to check.
+
+    Returns:
+        The HVAC object (created if needed).
+    """
+    from pydantic.experimental.missing_sentinel import MISSING
+    from comcheck_api.types.core_types import HVAC
+
+    if project.hvac is MISSING:
+        project.hvac = HVAC(hvacSystem=[], hvacPlant=[], fanSystem=[])
+
+    # Normalize fanSystem=None to []
+    if project.hvac.fanSystem is None:
+        project.hvac.fanSystem = []
+
+    return project.hvac
+
+
+def _require_hvac_system(project: ComBuilding, description: str) -> None:
+    """Ensure project.hvac.hvacSystem contains a system with the given description.
+
+    Args:
+        project: The project to check.
+        description: The description of the HVAC system to find.
+
+    Raises:
+        ValueError: If no HVAC system with the given description is found.
+    """
+    from pydantic.experimental.missing_sentinel import MISSING
+
+    if project.hvac is MISSING:
+        raise ValueError("No HVAC data (hvac) found in project.")
+
+    hvac_systems = getattr(project.hvac, "hvacSystem", None)
+    if not isinstance(hvac_systems, list):
+        raise ValueError("No HVAC systems (hvac.hvacSystem) found in project.")
+
+    if not any(
+        getattr(system, "description", None) == description for system in hvac_systems
+    ):
+        raise ValueError(
+            f"HVACSystem with description '{description}' not found in hvac.hvacSystem."
+        )
+
+
+def _require_fan_system(project: ComBuilding, description: str) -> None:
+    """Ensure project.hvac.fanSystem contains a system with the given description.
+
+    Args:
+        project: The project to check.
+        description: The description of the fan system to find.
+
+    Raises:
+        ValueError: If no fan system with the given description is found.
+    """
+    from pydantic.experimental.missing_sentinel import MISSING
+
+    if project.hvac is MISSING:
+        raise ValueError("No HVAC data (hvac) found in project.")
+
+    fan_systems = getattr(project.hvac, "fanSystem", None)
+    # fanSystem can be None, normalize to empty list for checking
+    if fan_systems is None:
+        fan_systems = []
+    if not isinstance(fan_systems, list):
+        raise ValueError("No fan systems (hvac.fanSystem) found in project.")
+
+    if not any(
+        getattr(system, "description", None) == description for system in fan_systems
+    ):
+        raise ValueError(
+            f"FanSystem with description '{description}' not found in hvac.fanSystem."
+        )
+
+
+def _require_hvac_plant(project: ComBuilding, description: str) -> None:
+    """Ensure project.hvac.hvacPlant contains a plant with the given description.
+
+    Args:
+        project: The project to check.
+        description: The description of the HVAC plant to find.
+
+    Raises:
+        ValueError: If no HVAC plant with the given description is found.
+    """
+    from pydantic.experimental.missing_sentinel import MISSING
+
+    if project.hvac is MISSING:
+        raise ValueError("No HVAC data (hvac) found in project.")
+
+    hvac_plants = getattr(project.hvac, "hvacPlant", None)
+    if not isinstance(hvac_plants, list):
+        raise ValueError("No HVAC plants (hvac.hvacPlant) found in project.")
+
+    if not any(
+        getattr(plant, "description", None) == description for plant in hvac_plants
+    ):
+        raise ValueError(
+            f"HVACPlant with description '{description}' not found in hvac.hvacPlant."
+        )
+
+
+def _require_water_heater(project: ComBuilding, description: str) -> None:
+    """Ensure project.swhSystem contains a system with the given description.
+
+    Args:
+        project: The project to check.
+        description: The description of the water heater to find.
+
+    Raises:
+        ValueError: If no water heater with the given description is found.
+    """
+    from pydantic.experimental.missing_sentinel import MISSING
+
+    water_heaters = project.swhSystem
+    if water_heaters is MISSING or not isinstance(water_heaters, list):
+        raise ValueError(
+            "No water heaters (swhSystem) found in project."
+        )
+
+    if not any(
+        getattr(system, "description", None) == description for system in water_heaters
+    ):
+        raise ValueError(
+            f"ServiceWaterHeatingSystem with description '{description}' "
+            f"not found in swhSystem."
+        )
