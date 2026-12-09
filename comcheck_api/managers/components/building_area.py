@@ -55,9 +55,11 @@ class BuildingAreaListManager(DataManager[WholeBldgUse]):
         new_desc = (
             updates.get("areaDescription")
             if isinstance(updates, dict)
-            else getattr(updates, "areaDescription", None)
-            if isinstance(updates, BaseModel)
-            else None
+            else (
+                getattr(updates, "areaDescription", None)
+                if isinstance(updates, BaseModel)
+                else None
+            )
         )
         self._require_unique_description(new_desc, exclude_key=id_value)
         return super().modify_one(id_value, updates)

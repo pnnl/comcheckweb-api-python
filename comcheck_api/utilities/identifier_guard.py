@@ -109,9 +109,7 @@ def _problems(project: BaseModel) -> dict[tuple[Any, ...], str]:
     return problems
 
 
-def require_no_new_identifier_problems(
-    before: BaseModel, after: BaseModel
-) -> None:
+def require_no_new_identifier_problems(before: BaseModel, after: BaseModel) -> None:
     """Raise if ``after`` has duplicate or empty identifiers ``before`` didn't.
 
     Args:
@@ -122,9 +120,7 @@ def require_no_new_identifier_problems(
         ValueError: Listing every new problem.
     """
     old = _problems(before)
-    new = sorted(
-        message for key, message in _problems(after).items() if key not in old
-    )
+    new = sorted(message for key, message in _problems(after).items() if key not in old)
     if new:
         raise ValueError("Change rejected: " + "; ".join(new))
 

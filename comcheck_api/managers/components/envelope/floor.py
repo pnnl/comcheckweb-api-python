@@ -8,4 +8,5 @@ from comcheck_api.managers.data_manager import DataManager
 
 class FloorListManager(DataManager[Floor]):
     """Manager for Floor assemblies."""
+
     model_type = Floor

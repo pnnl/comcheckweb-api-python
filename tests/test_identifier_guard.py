@@ -126,7 +126,9 @@ def test_wall_update_cannot_bring_a_duplicate_window(project):
 @pytest.mark.parametrize("empty", [None, "", "   "])
 def test_wall_id_cannot_be_cleared(project, empty):
     project, _ = project
-    with pytest.raises(ValueError, match=r"envelope.agWall.1 \(AgWall\) has no assemblyType"):
+    with pytest.raises(
+        ValueError, match=r"envelope.agWall.1 \(AgWall\) has no assemblyType"
+    ):
         env_ops.update_ag_wall_in_project(
             project, "Ext Wall:Ext Wall 2", {"assemblyType": empty}
         )
@@ -154,7 +156,9 @@ def test_exterior_area_description_cannot_duplicate(project):
 def test_exterior_area_description_cannot_be_cleared(project):
     project, _ = project
     with pytest.raises(ValueError, match="has no areaDescription"):
-        ext_ops.update_exterior_area_in_project(project, "Lot 2", {"areaDescription": ""})
+        ext_ops.update_exterior_area_in_project(
+            project, "Lot 2", {"areaDescription": ""}
+        )
 
 
 def test_interior_space_description_is_unique_within_its_area_only(project):
@@ -205,7 +209,9 @@ def test_rejected_update_leaves_the_project_unchanged(project):
     project, _ = project
     before = project.model_dump_json()
     with pytest.raises(ValueError):
-        ext_ops.update_exterior_area_in_project(project, "Lot 2", {"areaDescription": "Lot 1"})
+        ext_ops.update_exterior_area_in_project(
+            project, "Lot 2", {"areaDescription": "Lot 1"}
+        )
     assert project.model_dump_json() == before
 
 
@@ -259,7 +265,10 @@ def test_add_wall_bringing_a_duplicate_nested_window_is_rejected(project):
 def test_add_with_generated_ids_still_works(project):
     project, (key, _) = project
     updated = env_ops.add_window_to_project(
-        project, key, _unnamed(get_default_window_template()), project.envelope.agWall[1]
+        project,
+        key,
+        _unnamed(get_default_window_template()),
+        project.envelope.agWall[1],
     )
     assert [w.assemblyType for w in updated.envelope.agWall[1].window] == [
         "Window:Window 2",
@@ -298,13 +307,19 @@ def test_adding_nested_items_leaves_the_input_project_unchanged(project):
     before = project.model_dump_json()
 
     env_ops.add_window_to_project(
-        project, key, _unnamed(get_default_window_template()), project.envelope.agWall[0]
+        project,
+        key,
+        _unnamed(get_default_window_template()),
+        project.envelope.agWall[0],
     )
     env_ops.add_door_to_project(
         project, key, _unnamed(get_default_door_template()), project.envelope.agWall[0]
     )
     env_ops.add_skylight_to_project(
-        project, key, _unnamed(get_default_skylight_template()), project.envelope.roof[0]
+        project,
+        key,
+        _unnamed(get_default_skylight_template()),
+        project.envelope.roof[0],
     )
 
     assert project.model_dump_json() == before

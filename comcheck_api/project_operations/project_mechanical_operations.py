@@ -118,7 +118,9 @@ def add_hvac_system_to_project(
     if fan_system_key:
         _validate_fan_system_key(updated_project, fan_system_key)
 
-    updated_project.hvac.append_subcomponent(new_hvac_system, subcomponent_name="hvacSystem")
+    updated_project.hvac.append_subcomponent(
+        new_hvac_system, subcomponent_name="hvacSystem"
+    )
     return updated_project
 
 
@@ -280,7 +282,9 @@ def get_hvac_system_keys_from_project(project: ComBuilding) -> list[dict]:
                 "systemType": _field_value(system, "systemType"),
                 "quantity": _field_value(system, "quantity"),
                 "fanSystemKey": fan_system_key,
-                "fanSystemDescription": fan_system_map.get(fan_system_key) if fan_system_key else None,
+                "fanSystemDescription": (
+                    fan_system_map.get(fan_system_key) if fan_system_key else None
+                ),
             }
         )
     return result
@@ -326,7 +330,9 @@ def add_fan_system_to_project(
         new_key = str(uuid4())
         new_fan_system.fanSystemKey = new_key
 
-    updated_project.hvac.append_subcomponent(new_fan_system, subcomponent_name="fanSystem")
+    updated_project.hvac.append_subcomponent(
+        new_fan_system, subcomponent_name="fanSystem"
+    )
     return updated_project
 
 
@@ -514,9 +520,13 @@ def update_fan_in_fan_system(
 
     updates = _updates_to_dict(updates)
     fans = _find_by_description(project.hvac.fanSystem, fan_system_description).fan
-    current_fan = _find_by_description(fans if fans is not MISSING else [], fan_description)
+    current_fan = _find_by_description(
+        fans if fans is not MISSING else [], fan_description
+    )
     updated_project = project.model_copy(deep=True)
-    fan_system = _find_by_description(updated_project.hvac.fanSystem, fan_system_description)
+    fan_system = _find_by_description(
+        updated_project.hvac.fanSystem, fan_system_description
+    )
     fan_system.update_subcomponent_list(
         subcomponent_updates=updates,
         subcomponent_id=fan_description,
@@ -530,7 +540,9 @@ def update_fan_in_fan_system(
             fan_system.fan, updates.get("description", fan_description)
         )
         after = updated_fan.model_dump(mode="json")
-        changed = {field for field in hp_fields if after.get(field) != before.get(field)}
+        changed = {
+            field for field in hp_fields if after.get(field) != before.get(field)
+        }
         if "designBrakeHp" in changed:
             # brakeHp was calculated from the old designBrakeHp.
             updated_fan.brakeHp = 0.0
@@ -619,7 +631,9 @@ def add_pressure_drop_credit_to_fan_system(
         )
 
     updated_project = project.model_copy(deep=True)
-    fan_system = _find_by_description(updated_project.hvac.fanSystem, fan_system_description)
+    fan_system = _find_by_description(
+        updated_project.hvac.fanSystem, fan_system_description
+    )
     credits = fan_system.pressureDropCredits
     if credits is MISSING or credits is None:
         credits = []
@@ -630,7 +644,10 @@ def add_pressure_drop_credit_to_fan_system(
             f"{new_credit.type} pressure drop credit."
         )
 
-    if fan_system.complyMethod != FanSystemComplianceMethodOptions.FAN_SYSTEM_MOTOR_BRAKE_HP:
+    if (
+        fan_system.complyMethod
+        != FanSystemComplianceMethodOptions.FAN_SYSTEM_MOTOR_BRAKE_HP
+    ):
         warnings.warn(
             f"Fan system '{fan_system_description}' does not use the "
             "FAN_SYSTEM_MOTOR_BRAKE_HP compliance method, so pressure drop "
@@ -688,7 +705,9 @@ def update_pressure_drop_credit_in_fan_system(
     _require_fan_system(project, fan_system_description)
 
     updated_project = project.model_copy(deep=True)
-    fan_system = _find_by_description(updated_project.hvac.fanSystem, fan_system_description)
+    fan_system = _find_by_description(
+        updated_project.hvac.fanSystem, fan_system_description
+    )
     credits = fan_system.pressureDropCredits
     if credits is MISSING or credits is None:
         credits = []
@@ -740,7 +759,9 @@ def remove_pressure_drop_credit_from_fan_system(
     _require_fan_system(project, fan_system_description)
 
     updated_project = project.model_copy(deep=True)
-    fan_system = _find_by_description(updated_project.hvac.fanSystem, fan_system_description)
+    fan_system = _find_by_description(
+        updated_project.hvac.fanSystem, fan_system_description
+    )
     credits = fan_system.pressureDropCredits
     if credits is MISSING or credits is None:
         credits = []
@@ -780,7 +801,9 @@ def add_hvac_plant_to_project(
     # Ensure hvac exists
     _ensure_hvac(updated_project)
 
-    updated_project.hvac.append_subcomponent(new_hvac_plant, subcomponent_name="hvacPlant")
+    updated_project.hvac.append_subcomponent(
+        new_hvac_plant, subcomponent_name="hvacPlant"
+    )
     return updated_project
 
 
@@ -1015,7 +1038,11 @@ def _field_value(item, field: str) -> Any:
 def _find_by_description(items, description: str):
     """Return the item in items with the given description (None if not found)."""
     return next(
-        (item for item in items or [] if getattr(item, "description", None) == description),
+        (
+            item
+            for item in items or []
+            if getattr(item, "description", None) == description
+        ),
         None,
     )
 

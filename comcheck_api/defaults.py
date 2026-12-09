@@ -76,7 +76,9 @@ def get_default_building_area_template() -> WholeBldgUse:
     """Return a deep copy of the default :class:`~comcheck_api.types.core_types.WholeBldgUse` template.
 
     Defaults to an *Automotive Facility* with 1 000 sq ft floor area and
-    interior lighting space initialized.  Each call gets a fresh unique ``key``
+    interior lighting space initialized. ``powerDensity`` is 0: the backend
+    gives the lighting power density from ``wholeBldgType`` and the energy
+    code, so you don't need to set it.  Each call gets a fresh unique ``key``
     and a unique ``areaDescription`` (UUID suffix appended) so multiple areas
     can be added to a project without colliding on either field.
 

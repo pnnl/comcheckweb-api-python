@@ -277,7 +277,9 @@ def test_templates_match_ui_defaults():
     )
 
     hvac_system = get_default_hvac_system_template()
-    assert hvac_system.coolingEquipment == CoolingEquipmentTypeOptions.NO_COOLING_EQUIPMENT
+    assert (
+        hvac_system.coolingEquipment == CoolingEquipmentTypeOptions.NO_COOLING_EQUIPMENT
+    )
     assert hvac_system.propCoolingEquipEfficiency == 0.0
 
     water_heater = get_default_water_heater_template()

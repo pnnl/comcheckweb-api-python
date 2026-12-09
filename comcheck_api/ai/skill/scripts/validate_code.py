@@ -155,8 +155,13 @@ def validate(code: str) -> dict:
 
     for node in ast.walk(tree):
         # Check for unsupported project attrs (currently none — hvac and swhSystem now have operations)
-        if UNSUPPORTED_PROJECT_ATTRS and isinstance(node, ast.Attribute) and any(
-            _is_attr_chain(node, "project", attr) for attr in UNSUPPORTED_PROJECT_ATTRS
+        if (
+            UNSUPPORTED_PROJECT_ATTRS
+            and isinstance(node, ast.Attribute)
+            and any(
+                _is_attr_chain(node, "project", attr)
+                for attr in UNSUPPORTED_PROJECT_ATTRS
+            )
         ):
             errors.append(
                 {

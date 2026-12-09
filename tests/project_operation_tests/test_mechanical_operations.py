@@ -44,6 +44,7 @@ def _get_test_water_heater():
     """Create a minimal test water heater."""
     return ServiceWaterHeatingSystem(description="")
 
+
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
@@ -110,7 +111,9 @@ def test_update_hvac_system_rejects_engine_fields(project: ComBuilding):
     proj = mech_ops.add_hvac_system_to_project(proj, hvac_system)
 
     with pytest.raises(ValueError, match="engine-calculated"):
-        mech_ops.update_hvac_system_in_project(proj, "Test HVAC", {"requirementAnswer": "test"})
+        mech_ops.update_hvac_system_in_project(
+            proj, "Test HVAC", {"requirementAnswer": "test"}
+        )
 
 
 def test_update_hvac_system_not_found(project: ComBuilding):
@@ -206,7 +209,9 @@ def test_add_fan_system_replaces_duplicate_uuid(project: ComBuilding):
     result = mech_ops.add_fan_system_to_project(proj, fan2)
 
     # UUIDs should be different
-    assert result.hvac.fanSystem[0].fanSystemKey != result.hvac.fanSystem[1].fanSystemKey
+    assert (
+        result.hvac.fanSystem[0].fanSystemKey != result.hvac.fanSystem[1].fanSystemKey
+    )
 
 
 def test_update_fan_system_in_project(project: ComBuilding):
@@ -215,7 +220,9 @@ def test_update_fan_system_in_project(project: ComBuilding):
     fan_system.description = "Test Fan"
     proj = mech_ops.add_fan_system_to_project(proj, fan_system)
 
-    result = mech_ops.update_fan_system_in_project(proj, "Test Fan", {"description": "Updated Fan"})
+    result = mech_ops.update_fan_system_in_project(
+        proj, "Test Fan", {"description": "Updated Fan"}
+    )
 
     assert result.hvac.fanSystem[0].description == "Updated Fan"
 
@@ -227,8 +234,9 @@ def test_update_fan_system_rejects_fan_system_key(project: ComBuilding):
     proj = mech_ops.add_fan_system_to_project(proj, fan_system)
 
     with pytest.raises(ValueError, match="identity fields"):
-        mech_ops.update_fan_system_in_project(proj, "Test Fan", {"fanSystemKey": "new-uuid"})
-
+        mech_ops.update_fan_system_in_project(
+            proj, "Test Fan", {"fanSystemKey": "new-uuid"}
+        )
 
 
 def test_update_fan_system_rejects_fan_system_key_in_model(project: ComBuilding):
@@ -255,7 +263,9 @@ def test_update_fan_system_accepts_unchanged_copy(project: ComBuilding):
     assert proj.hvac.fanSystem[0].description2 == "3 areas"
 
 
-def test_update_hvac_system_rejects_unknown_fan_system_key_in_model(project: ComBuilding):
+def test_update_hvac_system_rejects_unknown_fan_system_key_in_model(
+    project: ComBuilding,
+):
     proj = mech_ops.add_hvac_system_to_project(
         _fresh(project), HVACSystem(description="RTU 1")
     )
@@ -276,6 +286,7 @@ def test_assign_fan_system_without_key_raises(project: ComBuilding):
     with pytest.raises(ValueError, match="has no fanSystemKey"):
         mech_ops.assign_fan_system_to_hvac_system(proj, "RTU 1", "Fan Sys")
 
+
 def test_update_fan_system_rejects_engine_fields(project: ComBuilding):
     proj = _fresh(project)
     fan_system = _get_test_fan_system()
@@ -286,7 +297,9 @@ def test_update_fan_system_rejects_engine_fields(project: ComBuilding):
         mech_ops.update_fan_system_in_project(proj, "Test Fan", {"complies": True})
 
     with pytest.raises(ValueError, match="engine-calculated"):
-        mech_ops.update_fan_system_in_project(proj, "Test Fan", {"complianceMessage": "test"})
+        mech_ops.update_fan_system_in_project(
+            proj, "Test Fan", {"complianceMessage": "test"}
+        )
 
 
 def test_remove_fan_system_clears_hvac_references(project: ComBuilding):
@@ -447,12 +460,17 @@ def _with_sized_fan(project: ComBuilding) -> ComBuilding:
 def test_update_fan_design_brake_hp_clears_max_nameplate_hp(project: ComBuilding):
     proj = _with_sized_fan(project)
 
-    result = mech_ops.update_fan_in_fan_system(proj, "FS", "Fan 1", {"designBrakeHp": 10.0})
+    result = mech_ops.update_fan_in_fan_system(
+        proj, "FS", "Fan 1", {"designBrakeHp": 10.0}
+    )
 
     fan = result.hvac.fanSystem[0].fan[0]
     assert fan.designBrakeHp == 10.0
     assert fan.maxNameplateHp is MISSING
-    assert "maxNameplateHp" not in result.model_dump(mode="json")["hvac"]["fanSystem"][0]["fan"][0]
+    assert (
+        "maxNameplateHp"
+        not in result.model_dump(mode="json")["hvac"]["fanSystem"][0]["fan"][0]
+    )
     # The input project is not modified.
     assert proj.hvac.fanSystem[0].fan[0].maxNameplateHp == 7.5
 
@@ -489,7 +507,9 @@ def test_update_fan_design_brake_hp_resets_brake_hp(project: ComBuilding):
     proj.hvac.fanSystem[0].fan[0].designBrakeHp = 10.0
     proj.hvac.fanSystem[0].fan[0].brakeHp = 10.0  # as written back by the client
 
-    result = mech_ops.update_fan_in_fan_system(proj, "FS", "Fan 1", {"designBrakeHp": 5.0})
+    result = mech_ops.update_fan_in_fan_system(
+        proj, "FS", "Fan 1", {"designBrakeHp": 5.0}
+    )
 
     fan = result.hvac.fanSystem[0].fan[0]
     assert fan.designBrakeHp == 5.0
@@ -542,7 +562,9 @@ def test_update_fan_allows_max_nameplate_hp(project: ComBuilding):
     """Engine-calculated fan fields can be set; compliance recalculates them."""
     proj = _with_sized_fan(project)
 
-    result = mech_ops.update_fan_in_fan_system(proj, "FS", "Fan 1", {"maxNameplateHp": 100.0})
+    result = mech_ops.update_fan_in_fan_system(
+        proj, "FS", "Fan 1", {"maxNameplateHp": 100.0}
+    )
 
     assert result.hvac.fanSystem[0].fan[0].maxNameplateHp == 100.0
 
@@ -622,7 +644,9 @@ def test_update_hvac_plant_rejects_engine_fields(project: ComBuilding):
     proj = mech_ops.add_hvac_plant_to_project(proj, plant)
 
     with pytest.raises(ValueError, match="engine-calculated"):
-        mech_ops.update_hvac_plant_in_project(proj, "Test Plant", {"requirementAnswer": "test"})
+        mech_ops.update_hvac_plant_in_project(
+            proj, "Test Plant", {"requirementAnswer": "test"}
+        )
 
 
 def test_remove_hvac_plant_from_project(project: ComBuilding):
@@ -688,7 +712,9 @@ def test_update_water_heater_in_project(project: ComBuilding):
     swh.description = "Test Water Heater"
     proj = mech_ops.add_water_heater_to_project(proj, swh)
 
-    result = mech_ops.update_water_heater_in_project(proj, "Test Water Heater", {"quantity": 2})
+    result = mech_ops.update_water_heater_in_project(
+        proj, "Test Water Heater", {"quantity": 2}
+    )
 
     assert result.swhSystem[0].quantity == 2
 
@@ -700,7 +726,9 @@ def test_update_water_heater_rejects_engine_fields(project: ComBuilding):
     proj = mech_ops.add_water_heater_to_project(proj, swh)
 
     with pytest.raises(ValueError, match="engine-calculated"):
-        mech_ops.update_water_heater_in_project(proj, "Test Water Heater", {"requirementAnswer": "test"})
+        mech_ops.update_water_heater_in_project(
+            proj, "Test Water Heater", {"requirementAnswer": "test"}
+        )
 
 
 def test_remove_water_heater_from_project(project: ComBuilding):
@@ -833,13 +861,17 @@ def test_add_pressure_drop_credit_keeps_given_design_credit(project: ComBuilding
     proj = _with_brake_hp_fan_system(project)
     credit = FanSystemPressureDropCredits(type=MERV_9, cfm=1000, designCredit=0.4)
 
-    result = mech_ops.add_pressure_drop_credit_to_fan_system(proj, "Supply Fans", credit)
+    result = mech_ops.add_pressure_drop_credit_to_fan_system(
+        proj, "Supply Fans", credit
+    )
 
     assert result.hvac.fanSystem[0].pressureDropCredits[0].designCredit == 0.4
     assert credit.designCredit == 0.4
 
 
-def test_add_pressure_drop_credit_warns_without_variable_design_credit(project: ComBuilding):
+def test_add_pressure_drop_credit_warns_without_variable_design_credit(
+    project: ComBuilding,
+):
     proj = _with_brake_hp_fan_system(project)
 
     with pytest.warns(UserWarning, match="designCredit"):
@@ -953,13 +985,20 @@ def test_keys_report_unset_fields_as_none(project: ComBuilding):
     keys = mech_ops.get_hvac_plant_keys_from_project(proj)
 
     assert keys == [
-        {"description": "Boiler Plant", "plantType": None, "systemType": None, "quantity": None}
+        {
+            "description": "Boiler Plant",
+            "plantType": None,
+            "systemType": None,
+            "quantity": None,
+        }
     ]
 
 
 def test_update_fan_system_rejects_requirement_answer(project: ComBuilding):
     """Fan systems have no requirementAnswer field, so it's an invalid update."""
-    proj = mech_ops.add_fan_system_to_project(_fresh(project), FanSystem(description="FS"))
+    proj = mech_ops.add_fan_system_to_project(
+        _fresh(project), FanSystem(description="FS")
+    )
 
     with pytest.raises(ValueError, match="Invalid fields in updates"):
         mech_ops.update_fan_system_in_project(proj, "FS", {"requirementAnswer": "x"})

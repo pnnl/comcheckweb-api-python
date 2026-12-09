@@ -333,9 +333,7 @@ def _require_water_heater(project: ComBuilding, description: str) -> None:
 
     water_heaters = project.swhSystem
     if water_heaters is MISSING or not isinstance(water_heaters, list):
-        raise ValueError(
-            "No water heaters (swhSystem) found in project."
-        )
+        raise ValueError("No water heaters (swhSystem) found in project.")
 
     if not any(
         getattr(system, "description", None) == description for system in water_heaters

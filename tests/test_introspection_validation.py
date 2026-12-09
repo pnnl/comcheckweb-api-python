@@ -105,7 +105,9 @@ def test_lookup_type_reports_missing_default_as_none():
     assert fields["altExemptType"].default is None
     assert fields["altExemptType"].required is False
     assert fields["altExemptType"].type == "Union[AltExemptTypeOptions, None]"
-    assert {f.name: f for f in cc.lookup_type("FanSystem").fields}["fan"].type == "list[Fan]"
+    assert {f.name: f for f in cc.lookup_type("FanSystem").fields}[
+        "fan"
+    ].type == "list[Fan]"
 
 
 def test_lookup_type_types_do_not_mention_missing():
@@ -122,7 +124,10 @@ def test_project_json_still_leaves_missing_fields_out():
     assert window.id is MISSING  # unset in the template
     window.altExemptType = MISSING  # explicitly set to None in the template
 
-    for dumped in (window.model_dump(mode="json"), json.loads(window.model_dump_json())):
+    for dumped in (
+        window.model_dump(mode="json"),
+        json.loads(window.model_dump_json()),
+    ):
         assert "id" not in dumped
         assert "altExemptType" not in dumped
     # Introspection reports both as None, but that's only its description.

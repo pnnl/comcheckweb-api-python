@@ -160,11 +160,13 @@ FIXED_PRESSURE_DROP_DESIGN_CREDITS: dict[PressureDropTypeOptions, float] = {
 
 # Pressure drop credit types whose designCredit the user enters (the device's
 # pressure drop). They start at 0.0; the credit is 0 until it's set.
-VARIABLE_PRESSURE_DROP_CREDIT_TYPES: frozenset[PressureDropTypeOptions] = frozenset({
-    PressureDropTypeOptions.EXHAUST_FILTERS_SCRUBBERS_OR_OTHER_EXHAUST_TREATMENT,
-    PressureDropTypeOptions.PARTICULATE_FILTRATION_CREDIT_MERV_16_AND_GREATER_AND_ELECTRONICALLY_ENHANCED_FILTERS,
-    PressureDropTypeOptions.CARBON_AND_OTHER_GAS_PHASE_AIR_CLEANERS,
-    PressureDropTypeOptions.BIOSAFETY_CABINET,
-    PressureDropTypeOptions.EVAPORATIVE_HUMIDIFIER_COOLER_IN_SERIES_WITH_ANOTHER_COOLING_COIL,
-    PressureDropTypeOptions.HEAT_RECOVERY_DEVICE_PRESSURE_DROP_OF_DEVICE,
-})
+VARIABLE_PRESSURE_DROP_CREDIT_TYPES: frozenset[PressureDropTypeOptions] = frozenset(
+    {
+        PressureDropTypeOptions.EXHAUST_FILTERS_SCRUBBERS_OR_OTHER_EXHAUST_TREATMENT,
+        PressureDropTypeOptions.PARTICULATE_FILTRATION_CREDIT_MERV_16_AND_GREATER_AND_ELECTRONICALLY_ENHANCED_FILTERS,
+        PressureDropTypeOptions.CARBON_AND_OTHER_GAS_PHASE_AIR_CLEANERS,
+        PressureDropTypeOptions.BIOSAFETY_CABINET,
+        PressureDropTypeOptions.EVAPORATIVE_HUMIDIFIER_COOLER_IN_SERIES_WITH_ANOTHER_COOLING_COIL,
+        PressureDropTypeOptions.HEAT_RECOVERY_DEVICE_PRESSURE_DROP_OF_DEVICE,
+    }
+)

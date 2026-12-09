@@ -495,7 +495,10 @@ class COMCheckApiService:
             self._handle_api_error(error)
 
     def water_heater_efficiency(
-        self, swh_data: Dict[str, Any] | List[Dict[str, Any]], energy_code: str, water_heater_name: Optional[str] = None
+        self,
+        swh_data: Dict[str, Any] | List[Dict[str, Any]],
+        energy_code: str,
+        water_heater_name: Optional[str] = None,
     ) -> Dict[str, Any]:
         """Calculate efficiency for water heater systems.
 
@@ -515,7 +518,9 @@ class COMCheckApiService:
         """
         try:
             client = self._get_client()
-            params = {"waterHeaterName": water_heater_name} if water_heater_name else None
+            params = (
+                {"waterHeaterName": water_heater_name} if water_heater_name else None
+            )
             response = client.post(
                 f"/{energy_code}/mechanical/water-heaters/efficiency",
                 json=swh_data,
@@ -527,7 +532,10 @@ class COMCheckApiService:
             self._handle_api_error(error)
 
     def hvac_system_efficiency(
-        self, hvac_data: Dict[str, Any] | List[Dict[str, Any]], energy_code: str, hvac_name: Optional[str] = None
+        self,
+        hvac_data: Dict[str, Any] | List[Dict[str, Any]],
+        energy_code: str,
+        hvac_name: Optional[str] = None,
     ) -> Dict[str, Any]:
         """Calculate efficiency for HVAC systems.
 
@@ -587,7 +595,10 @@ class COMCheckApiService:
             self._handle_api_error(error)
 
     def plant_efficiency(
-        self, plant_data: Dict[str, Any] | List[Dict[str, Any]], energy_code: str, plant_name: Optional[str] = None
+        self,
+        plant_data: Dict[str, Any] | List[Dict[str, Any]],
+        energy_code: str,
+        plant_name: Optional[str] = None,
     ) -> Dict[str, Any]:
         """Calculate efficiency for HVAC plants.
 
@@ -618,7 +629,10 @@ class COMCheckApiService:
             self._handle_api_error(error)
 
     def fan_pressure_drop_credit(
-        self, credit_data: Dict[str, Any], energy_code: str, fan_pressure_credit_type: str
+        self,
+        credit_data: Dict[str, Any],
+        energy_code: str,
+        fan_pressure_credit_type: str,
     ) -> Dict[str, Any]:
         """Calculate pressure drop credit for a fan system.
 

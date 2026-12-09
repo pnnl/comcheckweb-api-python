@@ -131,9 +131,7 @@ print(f"Offsite renewable procurements: {offsite_keys}")
 # With more than 3 floors, largestThreeFloorArea is user-provided and can't
 # exceed the total building area floor area. (With 3 floors or fewer it is
 # calculated by client.area_for_renewable and can't be set here.)
-total_floor_area = sum(
-    area.floorArea or 0.0 for area in project.lighting.wholeBldgUse
-)
+total_floor_area = sum(area.floorArea or 0.0 for area in project.lighting.wholeBldgUse)
 project = rn_ops.update_renewable_in_project(
     project,
     {"numberOfFloors": 5, "largestThreeFloorArea": total_floor_area * 0.6},
