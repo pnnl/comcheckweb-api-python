@@ -298,20 +298,24 @@ from comcheck_api import (
     COMcheckClient,
     COMCheckHTTPError,
     COMCheckConnectionError,
-    COMCheckProjectNotFoundError,
 )
 
 client = COMcheckClient(api_key="your-key")
 
 try:
-    project = client.get_project("nonexistent-id")
-except COMCheckProjectNotFoundError as e:
-    print(f"Project not found: {e.project_id}")
+    project = client.get_project("999999")
 except COMCheckHTTPError as e:
-    print(f"HTTP {e.status_code}: {e}")
+    if e.status_code == 403:
+        print("Project not found or you don't have access to it")
+    else:
+        print(f"HTTP {e.status_code}: {e}")
 except COMCheckConnectionError:
     print("Cannot reach the COMcheck API")
 ```
+
+A project that doesn't exist and a project you don't have access to both
+return `403`, so the API doesn't reveal which project IDs exist. A project ID
+that isn't a positive integer returns `400`.
 
 ## Exporting Data
 

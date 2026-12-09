@@ -176,7 +176,8 @@ print(result["performanceRating"])
   for the full walkthrough.
 - Wrap network calls in try/except and catch `COMCheckHTTPError`,
   `COMCheckConnectionError`, `COMCheckValidationError`,
-  `COMCheckSimulationError`, `COMCheckProjectNotFoundError`.
+  `COMCheckSimulationError`. A project ID that doesn't exist, or that the
+  user can't access, raises `COMCheckHTTPError` with status `403`.
 - The package uses `httpx`, not `requests`.
 
 ## Conventions (don't)

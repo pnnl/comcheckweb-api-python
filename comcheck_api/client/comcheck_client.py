@@ -241,7 +241,13 @@ class COMcheckClient:
             mode: ``"python"`` returns a ``ComBuilding`` model; ``"json"`` returns a raw dict.
 
         Returns:
-            The project as a ``ComBuilding`` or dict, or ``None`` if not found.
+            The project as a ``ComBuilding`` or dict.
+
+        Raises:
+            COMCheckHTTPError: With status ``403`` if the project doesn't exist
+                or you don't have access to it (the API doesn't tell them
+                apart), or ``400`` if the project ID isn't a positive integer.
+            COMCheckConnectionError: If the API can't be reached.
         """
         resp = self._service.get_project(project_id)
         data = resp.get("data")
@@ -294,7 +300,9 @@ class COMcheckClient:
             The refreshed project after the update, in the requested format.
 
         Raises:
-            COMCheckProjectNotFoundError: If the project does not exist.
+            COMCheckHTTPError: With status ``403`` if the project doesn't exist
+                or you don't have access to it, as for :meth:`get_project`.
+            COMCheckConnectionError: If the API can't be reached.
         """
         # Get existing project
         old_project = self.get_project(project_id, mode="json")
