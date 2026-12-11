@@ -91,8 +91,11 @@ print(f"ExteriorArea added: {exterior_area.areaDescription!r}")
 
 # ── Step 2b: Add an entrance, whose units differ from the template's ────────
 # A main entry is measured in feet of door width, not square feet.
-# isTradable and quantityUnits aren't set: the backend works them out from
-# exteriorType.
+# A main entry is tradable, like the template's parking area, so isTradable
+# stays True. Set it to False for a non-tradable type (an ATM, a building
+# facade, ...): compliance and the report use the right value anyway, but
+# COMcheck Web's exterior lighting page uses the saved one. quantityUnits isn't
+# set: the backend works it out from exteriorType.
 entry_fixture = get_default_fixture_template()
 entry_fixture.description = "LED downlight in entry canopy"
 entry_fixture.fixtureType = "Entry downlight"

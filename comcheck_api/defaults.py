@@ -290,12 +290,16 @@ def get_default_exterior_area_template() -> ExteriorArea:
     :class:`~comcheck_api.types.common_types.ExteriorArea`.  This corresponds
     to what the COMcheck web app calls an *Exterior Lighting Area*.
 
-    Starts as a parking area with a ``useQuantity`` of 0 and an empty
+    Starts as a parking area with ``isTradable`` ``True``, a ``useQuantity``
+    of 0 and an empty
     :class:`~comcheck_api.types.core_types.ExteriorLightingSpace`. Set
-    ``exteriorType``, then ``useQuantity`` in that type's unit. Leave out
-    ``isTradable`` and ``quantityUnits``: the backend works them out from the
-    type (see "Fields that depend on each other" under Exterior Lighting in
-    the Project Defaults docs).
+    ``exteriorType``, then ``useQuantity`` in that type's unit, and set
+    ``isTradable`` to whether that type is tradable. If you don't, it stays
+    ``True``: compliance checks and the report still use the right value for
+    the type, but the exterior lighting page in COMcheck Web shows the area
+    under the wrong total. Leave out ``quantityUnits``: the backend works it
+    out from the type (see "Fields that depend on each other" under Exterior
+    Lighting in the Project Defaults docs).
 
     Returns:
         A new :class:`~comcheck_api.types.common_types.ExteriorArea` instance.

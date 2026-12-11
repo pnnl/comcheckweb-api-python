@@ -210,13 +210,14 @@ See [Exterior Lighting operations](operations/exterior-lighting.md).
 | Component | When you set… | Also set or check |
 |---|---|---|
 | Project | — | `lighting.exteriorLightingZoneType` with `set_exterior_lighting_zone_type_in_project` (a warning is raised while it's unspecified). The allowances depend on the zone. |
-| Exterior area | `exteriorType` | `useQuantity`, in that type's unit — e.g. ft² for a parking area, ft of door width for a main entry, machines for an ATM. Don't fill in `isTradable` or `quantityUnits`: the COMcheck backend works them out from `exteriorType`, so the template leaves them out. `powerDensity` (the allowance per unit) is calculated from the type, code and zone — leave it at 0. |
+| Exterior area | `exteriorType` | `useQuantity`, in that type's unit — e.g. ft² for a parking area, ft of door width for a main entry, machines for an ATM. Set `isTradable` to whether that type is tradable; the template's is `True`, which is right for its parking area. Compliance checks and the report use the right value for the type whatever you set, but COMcheck Web's exterior lighting page splits its tradable and non-tradable totals by the saved value. Don't fill in `quantityUnits`: the backend works it out from `exteriorType`. `powerDensity` (the allowance per unit) is calculated from the type, code and zone — leave it at 0. |
 | Fixture | `fixtureType` | Unique within the area; then `fixtureWattage` (W per fixture) and `quantity`. |
 
 !!! note
     An exterior-use API call that returns `isTradable` and `quantityUnits`
-    for each exterior type is planned but not released yet. You don't need it
-    to build a project: the backend works both out from `exteriorType`.
+    for each exterior type is planned but not released yet. Until then, set
+    `isTradable` yourself. Don't save `None`: COMcheck Web can't open a
+    project whose `isTradable` is null.
 
 !!! note
     There is no API call for exterior allowed wattage yet; one is planned.
