@@ -106,7 +106,8 @@ fan_system.hasPressureDropCredits = True
 project = mech_ops.add_fan_system_to_project(project, fan_system)
 
 # A constant-volume supply fan. The brake HP method checks the nameplate HP
-# against the brake HP, so set both brakeHp and designBrakeHp.
+# against the maximum brake HP, which the engine calculates from
+# designBrakeHp (client.update_fan_maximum_allowable_hp fills in brakeHp).
 fan = get_default_fan_template()
 fan.description = "Supply Fan 1"
 fan.fanType = FanTypeOptions.FAN_TYPE_SUPPLY
