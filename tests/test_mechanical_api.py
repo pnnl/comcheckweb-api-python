@@ -695,3 +695,76 @@ def test_validate_hvac_system_economizer_string_capacity(requests):
     )
 
     assert result.coolCapLimitNoEconomizer == "54,000 Btu/h"
+
+
+def _saving_client(project, fan_hp_response):
+    """A client whose API holds ``project`` and records each request.
+
+    GET returns the saved project (with section ids, which update_project
+    copies), PUT accepts the save, and the maximum-allowable-hp endpoint
+    returns ``fan_hp_response`` (a status code, or a ``data`` dict).
+    """
+    saved = project.model_dump(mode="json")
+    for section in ("envelope", "lighting", "hvac", "control", "project"):
+        saved[section]["id"] = 1
+    for section in ("location", "renewable"):
+        saved.setdefault(section, {})["id"] = 1
+    saved["id"] = 1
+    saved["userProject"] = {"id": 1}
+    calls = {"put": [], "fan_hp": []}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path.endswith("/maximum-allowable-hp"):
+            calls["fan_hp"].append(json.loads(request.content))
+            if isinstance(fan_hp_response, int):
+                return httpx.Response(fan_hp_response, json={"message": "error"})
+            return httpx.Response(200, json={"message": "ok", "data": fan_hp_response})
+        if request.method == "PUT":
+            calls["put"].append(json.loads(request.content))
+        return httpx.Response(200, json={"message": "ok", "data": saved})
+
+    return _make_client(handler), calls
+
+
+def _saved_fan(calls):
+    (body,) = calls["put"]
+    return body["hvac"]["fanSystem"][0]["fan"][0]
+
+
+def test_update_project_calculates_brake_hp_fan_values(project):
+    project = _fan_project(project, [Fan(description="Fan 1", designBrakeHp=3.5)])
+    client, calls = _saving_client(project, {"maxNameplateHp": 7.5, "brakeHp": 3.5})
+
+    client.update_project("1", project)
+
+    assert calls["fan_hp"] == [{"designBrakeHp": 3.5, "brakeHp": 0.0}]
+    saved_fan = _saved_fan(calls)
+    assert saved_fan["brakeHp"] == 3.5
+    assert saved_fan["maxNameplateHp"] == 7.5
+    # The caller's project isn't changed.
+    assert project.hvac.fanSystem[0].fan[0].maxNameplateHp is MISSING
+
+
+def test_update_project_skips_other_fan_compliance_methods(project):
+    project = _fan_project(
+        project,
+        [Fan(description="Fan 1", designBrakeHp=3.5)],
+        comply_method="FAN_SYSTEM_MOTOR_NAMEPLATE_HP",
+    )
+    client, calls = _saving_client(project, {"maxNameplateHp": 7.5, "brakeHp": 3.5})
+
+    client.update_project("1", project)
+
+    assert calls["fan_hp"] == []
+    assert "maxNameplateHp" not in _saved_fan(calls)
+
+
+def test_update_project_saves_when_fan_calculation_fails(project):
+    project = _fan_project(project, [Fan(description="Fan 1", designBrakeHp=3.5)])
+    client, calls = _saving_client(project, 500)
+
+    with pytest.warns(UserWarning, match="saved without them"):
+        client.update_project("1", project)
+
+    assert len(calls["put"]) == 1
+    assert "maxNameplateHp" not in _saved_fan(calls)
