@@ -65,8 +65,8 @@ The envelope templates start **blank**, apart from a construction type:
 
 - Almost every field is `None`, including the area and R-values, with an
   unspecified orientation.
-- The roof, wall, floor and door templates start with a common
-  construction type:
+- Each template starts with the most common construction type in
+  submitted projects:
 
   | Template | Type |
   |---|---|
@@ -74,12 +74,14 @@ The envelope templates start **blank**, apart from a construction type:
   | Above-grade wall | `WOOD_FRAME_16_AG_WALL` |
   | Below-grade wall | `CONCRETE_BG_WALL`, with `concreteDensity` 95 (medium weight) and `concreteThickness` 6 |
   | Floor | `UNHEATED_SLAB_ON_GRADE`, with `insulationPosition` `NO_INSULATION` |
-  | Door | `INSUL_METAL_DOOR`, with `perfDataType` `PERF_TYPE_OTHER` |
+  | Door | `INSUL_METAL_DOOR` |
+  | Window | `METAL` frame, `windowOpenType` `NON_OPERABLE_WINDOW` |
+  | Skylight | `METAL` frame, `curbType` `CURB_SKYLIGHT` |
 
   Change it to the project's type. With no insulation entered, the
   calculated U-factors are those of uninsulated assemblies. The window and
-  skylight templates have no frame or glazing type: their U-factor, SHGC and
-  VT are the product's ratings, which you enter.
+  skylight templates have no glazing type: their U-factor, SHGC and VT are
+  the product's ratings, which you enter. VT must be greater than 0.
 - No name: `assemblyType` is `""`, so each `add_*_to_project` call
   generates a unique one (`"Roof:Roof 1"`, `"Roof:Roof 2"`, …). Set a name
   yourself, with or without the category in front; see

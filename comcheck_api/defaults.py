@@ -101,9 +101,12 @@ def get_default_roof_template() -> Roof:
     Set the actual roof type, ``grossArea`` and R-values, then calculate the
     U-factor with :meth:`~comcheck_api.client.COMcheckClient.update_uvalues`.
     Left uninsulated, the calculated U-factor is that of an uninsulated roof.
-    ``highAlbedoRoofReqType`` is ``None``, so no cool-roof requirement or
-    exemption is chosen; set it, and the solar reflectance and thermal
-    emittance it needs, for the actual roof.
+    ``highAlbedoRoofReqType`` is ``None``: whether a cool roof applies depends
+    on the energy code, climate zone and roof type. Where it's required (under
+    ASHRAE 90.1, insulation entirely above deck in climate zones 0-3), set it,
+    or the engine reports "Invalid Assembly Type(s)": the roof's cool-roof
+    option (with its solar reflectance or index and thermal emittance), an
+    exemption, or ``HA_ROOF_DATA_NOT_AVAILABLE``.
 
     ``assemblyType`` is empty, so the ``add_*_to_project`` operation
     generates a name; set one to name it yourself (see
@@ -184,8 +187,10 @@ def get_default_bg_wall_template() -> BgWall:
 def get_default_skylight_template() -> Skylight:
     """Return a deep copy of the default :class:`~comcheck_api.types.core_types.Skylight` template.
 
-    Starts blank: no frame, glazing or curb type, 0 sq ft gross area, and no ``propUValue``, ``propShgc`` or
-    ``propVt``. Enter the product's rated values.
+    Starts as a curbed skylight (``CURB_SKYLIGHT``) with a ``METAL`` frame,
+    no glazing type, 0 sq ft gross area, and no ``propUValue``, ``propShgc``
+    or ``propVt``. Set ``frameType`` and ``curbType`` to match the skylight, and
+    enter the product's rated values; ``propVt`` must be greater than 0.
 
     ``assemblyType`` is empty, so the ``add_*_to_project`` operation
     generates a name; set one to name it yourself (see
@@ -204,7 +209,8 @@ def get_default_window_template() -> Window:
     ``NON_OPERABLE_WINDOW``) with a ``METAL`` frame, no glazing type, an
     unspecified orientation, 0 sq ft gross area, and no ``propUValue``,
     ``propShgc`` or ``propVt``. Set ``frameType`` and ``windowOpenType`` to
-    match the window, and enter the product's rated values.
+    match the window, and enter the product's rated values; ``propVt`` must
+    be greater than 0.
 
     ``assemblyType`` is empty, so the ``add_*_to_project`` operation
     generates a name; set one to name it yourself (see
@@ -219,10 +225,8 @@ def get_default_window_template() -> Window:
 def get_default_door_template() -> Door:
     """Return a deep copy of the default :class:`~comcheck_api.types.core_types.Door` template.
 
-    An insulated metal door (``INSUL_METAL_DOOR``) with ``perfDataType``
-    ``PERF_TYPE_OTHER``. The
-    area, ``propUValue`` and every other field are ``None`` except an
-    unspecified orientation.
+    An insulated metal door (``INSUL_METAL_DOOR``). The area, ``propUValue``
+    and every other field are ``None`` except an unspecified orientation.
 
     ``assemblyType`` is empty, so the ``add_*_to_project`` operation
     generates a name; set one to name it yourself (see

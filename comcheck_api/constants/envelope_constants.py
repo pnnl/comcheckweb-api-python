@@ -42,7 +42,7 @@ DEFAULT_WINDOW: Window = Window.model_validate(
         "grossArea": 0,  # ft2
         "isSiteShading": None,
         "orientation": "UNSPECIFIED_ORIENTATION",
-        "perfDataType": None,
+        "perfDataType": "PERF_TYPE_OTHER",  # what COMcheck Web saves
         "preAltPropShgc": None,  # SHGC before the alteration
         "preAltPropUval": None,  # Btu/(h·ft2·°F) before the alteration
         "productId": None,
@@ -98,16 +98,16 @@ DEFAULT_SKYLIGHT: Skylight = Skylight.model_validate(
         "allowanceType": "ENV_ALLOWANCE_NONE",
         "assemblyType": "",
         "bldgUseKey": "",
-        "curbType": None,
+        "curbType": "CURB_SKYLIGHT",
         "description": "",
         "exemptionType": None,
-        "frameType": None,
+        "frameType": "METAL",
         "glazingMaterialType": None,
         "glazingType": None,
         "grossArea": 0,  # ft2
         "isSiteShading": None,
         "orientation": "UNSPECIFIED_ORIENTATION",
-        "perfDataType": None,
+        "perfDataType": "PERF_TYPE_OTHER",  # what COMcheck Web saves
         "preAltPropShgc": None,  # SHGC before the alteration
         "preAltPropUval": None,  # Btu/(h·ft2·°F) before the alteration
         "productId": None,
@@ -133,7 +133,7 @@ DEFAULT_ROOF: Roof = Roof.model_validate(
         "description": "",
         "exemptionType": None,
         "grossArea": None,  # ft2
-        "highAlbedoRoofReqType": None,  # no cool-roof requirement or exemption chosen
+        "highAlbedoRoofReqType": None,  # depends on code, climate zone and roof
         "orientation": "UNSPECIFIED_ORIENTATION",
         "otherRoofType": None,
         "propUValue": None,  # Btu/(h·ft2·°F), calculated by client.update_uvalues
