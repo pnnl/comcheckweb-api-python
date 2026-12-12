@@ -86,10 +86,14 @@ hvac_system.coolingEquipment = CoolingEquipmentTypeOptions.ROOFTOP_PACKAGE_UNIT
 hvac_system.condenser = CondenserTypeOptions.AIR_COOLED
 hvac_system.coolingEquipCapacity = 90.0  # kBtu/h
 hvac_system.propCoolingEquipEfficiency = 12.1  # rated efficiency (EER)
+# Part-load efficiency (IEER). Under 90.1-2022 it's the only cooling
+# efficiency checked for this unit, so it must be greater than 0;
+# client.calculate_hvac_system_efficiency gives the minimum and units.
+hvac_system.propCoolingEquipEfficiencyPartial = 15.0  # rated efficiency (IEER)
 hvac_system.heatingEquipment = HeatingEquipmentTypeOptions.CENTRAL_FURNACE
 hvac_system.fuel = FuelTypeOptions.GAS
 hvac_system.heatingEquipCapacity = 150.0  # kBtu/h
-hvac_system.propHeatingEquipEfficiency = 81.0  # rated efficiency (% Et)
+hvac_system.propHeatingEquipEfficiency = 81.0  # rated efficiency (% AFUE)
 hvac_system.economizer = EconomizerTypeOptions.AIR_ECONOMIZER
 hvac_system.zone = ZoneLayoutOptions.SINGLE_ZONE
 project = mech_ops.add_hvac_system_to_project(project, hvac_system)
