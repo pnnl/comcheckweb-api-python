@@ -93,8 +93,10 @@ PROJECT_TEMPLATE = ComBuilding.model_validate(
         "projectMechanicalType": "PROJECT_HVAC_WITH_CENTRAL",
         "projectCoreAndShellCredit": 0,
         "efficiencyPackages": [],
-        "performanceRating": 0,
-        "energyCreditPerformanceRating": 0,
+        # Set from the envelope simulation (client.get_simulation_result). A 0
+        # would be reported as "Envelope PASSES: Design 0% better than code".
+        "performanceRating": None,
+        "energyCreditPerformanceRating": None,
         "buildingUseType": "ACTIVITY",
         "conditioningType": "HEATING_AND_COOLING",
         "heatingFuelType": "UNKNOWN_FUEL",

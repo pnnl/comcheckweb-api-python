@@ -23,6 +23,7 @@ from comcheck_api.project_operations.project_credit_operations import (
 from comcheck_api.project_operations.project_renewable_operations import (
     set_renewable_exception_in_project,
 )
+from comcheck_api.utilities.energy_codes import is_code_based_on
 from comcheck_api.types.api_types import (
     EnergyCreditResult,
     WaterHeaterEfficiency,
@@ -92,29 +93,76 @@ def _enum_value(value: Any) -> Any:
     return getattr(value, "value", value)
 
 
-# IECC-based codes that don't ask for the air barrier compliance option.
-NO_AIR_BARRIER_IECC_CODES = frozenset({"CEZ_CO_DENVER_IECC2021"})
+# Codes that COMcheck Web doesn't ask for the air barrier compliance option
+# for, besides those based on 90.1-2013 (ComEngineServiceImpl
+# .isAirBarrierComplianceSupported).
+NO_AIR_BARRIER_CODES = frozenset({"CEZ_NC", "CEZ_CO_DENVER_IECC2021"})
 
 
 def _needs_air_barrier(code: Any) -> bool:
     """Return whether COMcheck Web asks for an air barrier option for ``code``.
 
-    True for IECC-based codes, except Denver IECC 2021. The supported 90.1
-    codes (2013 and later) don't ask for it. COMcheck Web also skips it in
-    climate zone 2B, which the
-    project's location can't tell apart from 2A, so this doesn't. State codes
-    whose name doesn't say which code they're based on return False.
+    True for IECC-based codes, including state codes such as ``CEZ_VT``,
+    except North Carolina and Denver IECC 2021. The supported 90.1 codes (2013
+    and later) don't ask for it. COMcheck Web also skips it in climate zone 2B,
+    which the project's location can't tell apart from 2A, so this doesn't.
     """
     code = str(_enum_value(code) or "")
-    if code in NO_AIR_BARRIER_IECC_CODES:
+    if code in NO_AIR_BARRIER_CODES:
         return False
-    return "IECC" in code
+    return is_code_based_on("CEZ_IECC2009", code)
 
 
 def _has_envelope_assemblies(project: ComBuilding) -> bool:
     envelope = project.envelope
     return envelope is not None and any(
         getattr(envelope, name, None) for name in UVALUE_ASSEMBLY_LISTS
+    )
+
+
+# Project types whose 90.1 envelope compliance comes from the simulation.
+SIMULATED_ENVELOPE_PROJECT_TYPES = frozenset({"NEW_CONSTRUCTION", "ADDITION"})
+
+
+def _needs_envelope_simulation(project: ComBuilding) -> bool:
+    """Return whether the report's envelope result comes from the simulation.
+
+    For 90.1-based codes, new construction and additions are rated by the
+    envelope simulation (``performanceRating``), unless the compliance mode is
+    prescriptive. COMcheck Web runs it before generating the report.
+    """
+    if not _has_envelope_assemblies(project) or project.control is None:
+        return False
+    if not is_code_based_on("CEZ_90_1_2013", project.control.code):
+        return False
+    if _enum_value(project.projectType) not in SIMULATED_ENVELOPE_PROJECT_TYPES:
+        return False
+    mode = _enum_value(getattr(project.control, "complianceMode", None))
+    return mode != "PRESCRIPTIVE"
+
+
+def _warn_if_simulation_not_run(project: ComBuilding) -> None:
+    """Warn when the report needs the envelope simulation's rating and it's unset.
+
+    The report reads ``performanceRating`` and doesn't run the simulation:
+    without it the envelope is "TBD: Compliance results are out of date". A
+    rating of 0 is a real result (the simulation gives 0 for shortfalls under
+    0.5%), so only ``None`` counts as not run.
+    """
+    if not _needs_envelope_simulation(project) or project.performanceRating is not None:
+        return
+    warnings.warn(
+        f"The report's envelope result for {_enum_value(project.control.code)} "
+        "comes from the envelope simulation, but performanceRating isn't set, "
+        "so the envelope will show as TBD. Run the simulation first: "
+        "client.start_run_simulation(project), wait until "
+        "client.get_simulation_status(session_id)['status'] is 'SUCCESS' or "
+        "'FAILED' ('FAILED' is also given when the project doesn't comply), then "
+        "copy performanceRating and energyCreditPerformanceRating from "
+        "client.get_simulation_result(session_id) onto the project. A result "
+        "without a baselineBpf is a simulation error, not a rating.",
+        UserWarning,
+        stacklevel=3,
     )
 
 
@@ -1371,8 +1419,18 @@ class COMcheckClient:
         Emits a :class:`UserWarning`, like :meth:`check_UA_compliance`, when
         the project's energy code needs an air barrier compliance option that
         isn't set.
+
+        For 90.1-based codes, the envelope result of a new construction or
+        addition comes from the envelope simulation, which this call doesn't
+        run: it reads the project's ``performanceRating``. Without it, the
+        report shows "Envelope TBD: Compliance results are out of date", and
+        a :class:`UserWarning` says so. Run the simulation first
+        (:meth:`start_run_simulation`, :meth:`get_simulation_status`,
+        :meth:`get_simulation_result`) and copy ``performanceRating`` and
+        ``energyCreditPerformanceRating`` onto the project.
         """
         _warn_if_air_barrier_unset(project)
+        _warn_if_simulation_not_run(project)
         report_data = {
             "building": project.model_dump(mode="json"),
             "envelope": envelope,
