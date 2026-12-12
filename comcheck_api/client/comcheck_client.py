@@ -33,6 +33,7 @@ from comcheck_api.types.api_types import (
 )
 from comcheck_api.types.core_types import (
     MISSING,
+    AirBarrierComplianceTypeOptions,
     ComBuilding,
     FanSystemComplianceMethodOptions,
     EfficiencyPackage,
@@ -89,6 +90,59 @@ SLAB_ON_GRADE_FLOOR_TYPES = frozenset(
 
 def _enum_value(value: Any) -> Any:
     return getattr(value, "value", value)
+
+
+# IECC-based codes that don't ask for the air barrier compliance option.
+NO_AIR_BARRIER_IECC_CODES = frozenset({"CEZ_CO_DENVER_IECC2021"})
+
+
+def _needs_air_barrier(code: Any) -> bool:
+    """Return whether COMcheck Web asks for an air barrier option for ``code``.
+
+    True for IECC-based codes, except Denver IECC 2021. The supported 90.1
+    codes (2013 and later) don't ask for it. COMcheck Web also skips it in
+    climate zone 2B, which the
+    project's location can't tell apart from 2A, so this doesn't. State codes
+    whose name doesn't say which code they're based on return False.
+    """
+    code = str(_enum_value(code) or "")
+    if code in NO_AIR_BARRIER_IECC_CODES:
+        return False
+    return "IECC" in code
+
+
+def _has_envelope_assemblies(project: ComBuilding) -> bool:
+    envelope = project.envelope
+    return envelope is not None and any(
+        getattr(envelope, name, None) for name in UVALUE_ASSEMBLY_LISTS
+    )
+
+
+def _warn_if_air_barrier_unset(project: ComBuilding) -> None:
+    """Warn when the project's code needs an air barrier option that isn't set.
+
+    Under IECC 2024 the engine doesn't evaluate the envelope without one: the
+    compliance check returns an empty envelope result.
+    """
+    if not _has_envelope_assemblies(project):
+        return
+    code = project.control.code if project.control else None
+    if not _needs_air_barrier(code):
+        return
+    air_barrier = _enum_value(project.envelope.airBarrierComplianceType)
+    unknown = AirBarrierComplianceTypeOptions.AIR_BARRIER_OPTION_UNKNOWN.value
+    if air_barrier not in (None, unknown):
+        return
+    warnings.warn(
+        f"envelope.airBarrierComplianceType is unset (AIR_BARRIER_OPTION_UNKNOWN), "
+        f"but {_enum_value(code)} needs an air barrier compliance option unless "
+        "the project is in climate zone 2B. Set it to "
+        "AIR_BARRIER_OPTION_MATERIAL_PERM, AIR_BARRIER_OPTION_ASSEMBLY_PERM or "
+        "AIR_BARRIER_OPTION_LEAKAGE_TEST. Without it, IECC 2024 returns an "
+        "empty envelope result.",
+        UserWarning,
+        stacklevel=3,
+    )
 
 
 def _require_uvalue_inputs(project: ComBuilding) -> None:
@@ -1191,12 +1245,19 @@ class COMcheckClient:
     def check_UA_compliance(self, project: ComBuilding) -> Any:
         """Check UA path compliance for a project.
 
+        Emits a :class:`UserWarning` when the project has envelope
+        assemblies and its energy code needs an air barrier compliance option
+        (IECC-based codes) but
+        ``envelope.airBarrierComplianceType`` is unset. Under IECC 2024 the
+        envelope isn't evaluated without it.
+
         Args:
             project: The project data to evaluate.
 
         Returns:
             The compliance results payload returned by the API.
         """
+        _warn_if_air_barrier_unset(project)
         project_data = project.model_dump(mode="json")
         response = self._service.check_UA_compliance(project_data)
         return response.get("data")
@@ -1251,7 +1312,12 @@ class COMcheckClient:
         Returns:
             The report metadata dict with ``url`` (the presigned S3 URL),
             ``expires``, and ``fileName``.
+
+        Emits a :class:`UserWarning`, like :meth:`check_UA_compliance`, when
+        the project's energy code needs an air barrier compliance option that
+        isn't set.
         """
+        _warn_if_air_barrier_unset(project)
         report_data = {
             "building": project.model_dump(mode="json"),
             "envelope": envelope,
