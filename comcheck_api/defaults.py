@@ -200,9 +200,11 @@ def get_default_skylight_template() -> Skylight:
 def get_default_window_template() -> Window:
     """Return a deep copy of the default :class:`~comcheck_api.types.core_types.Window` template.
 
-    Starts blank: no frame or glazing type, an unspecified orientation, 0 sq ft gross area, and no
-    ``propUValue``, ``propShgc`` or ``propVt``. Enter the product's rated
-    values.
+    Starts as a non-operable window (``windowOpenType``
+    ``NON_OPERABLE_WINDOW``) with a ``METAL`` frame, no glazing type, an
+    unspecified orientation, 0 sq ft gross area, and no ``propUValue``,
+    ``propShgc`` or ``propVt``. Set ``frameType`` and ``windowOpenType`` to
+    match the window, and enter the product's rated values.
 
     ``assemblyType`` is empty, so the ``add_*_to_project`` operation
     generates a name; set one to name it yourself (see

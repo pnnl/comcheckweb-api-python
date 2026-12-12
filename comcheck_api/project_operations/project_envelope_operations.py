@@ -528,7 +528,9 @@ def add_window_to_project(
 
     Raises:
         ValueError: If buildingAreaKey is not found or if wall's bldgUseKey doesn't match buildingAreaKey
+        ValueError: If ``new_window.windowOpenType`` is ``None``.
     """
+    _require_window_open_type(new_window.windowOpenType)
     updated_project = project.model_copy(deep=True)
 
     _require_building_area(project, building_area_key)
@@ -613,9 +615,15 @@ def update_window_in_project(
     Raises:
         ValueError: If ``updates`` sets ``bldgUseKey`` to a building area
             key that is not in ``lighting.wholeBldgUse``.
+        ValueError: If ``updates`` sets ``windowOpenType`` to ``None``.
         ValueError: If the window is not found in any location
     """
     _require_building_area_of_updates(project, updates)
+    if isinstance(updates, dict):
+        if "windowOpenType" in updates:
+            _require_window_open_type(updates["windowOpenType"])
+    else:
+        _require_window_open_type(updates.windowOpenType)
 
     updated_project = project.model_copy(deep=True)
 
@@ -919,6 +927,22 @@ def _require_building_area_of_updates(
     else:
         key = getattr(updates, "bldgUseKey", None)
     _require_building_area(project, key)
+
+
+def _require_window_open_type(window_open_type: Any) -> None:
+    """Raise if a window's ``windowOpenType`` is ``None``.
+
+    The engine needs it for most codes, so a window without one can't be
+    checked. Use ``NON_OPERABLE_WINDOW`` or ``OPERABLE_WINDOW``.
+
+    Raises:
+        ValueError: If ``window_open_type`` is ``None``.
+    """
+    if window_open_type is None:
+        raise ValueError(
+            "A window needs a windowOpenType: NON_OPERABLE_WINDOW or "
+            "OPERABLE_WINDOW."
+        )
 
 
 def _find_component_location(

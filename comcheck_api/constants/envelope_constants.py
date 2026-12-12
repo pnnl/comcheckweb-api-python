@@ -36,7 +36,7 @@ DEFAULT_WINDOW: Window = Window.model_validate(
         "constructionType": None,
         "description": "",
         "exemptionType": None,
-        "frameType": None,
+        "frameType": "METAL",
         "glazingMaterialType": None,
         "glazingType": None,
         "grossArea": 0,  # ft2
@@ -52,7 +52,7 @@ DEFAULT_WINDOW: Window = Window.model_validate(
         "propUValue": None,  # Btu/(h·ft2·°F)
         "propVt": None,  # visible transmittance
         "solarType": None,
-        "windowOpenType": None,
+        "windowOpenType": "NON_OPERABLE_WINDOW",  # most codes need one
         "cavityRValue": 0,
         "continuousRValue": 0,
     }

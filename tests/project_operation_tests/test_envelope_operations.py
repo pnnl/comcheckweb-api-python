@@ -223,6 +223,41 @@ def test_add_door_with_stale_wall_keeps_windows():
     assert wall.window == [] and wall.door == []  # caller's object is untouched
 
 
+def test_add_window_without_open_type_raises():
+    project, area_key = _project_with_ag_wall()
+    window = get_default_window_template()
+    window.windowOpenType = None
+
+    with pytest.raises(ValueError, match="windowOpenType"):
+        project_envelope_operations.add_window_to_project(
+            project, area_key, window, wall=project.envelope.agWall[0]
+        )
+
+
+def test_update_window_open_type_to_none_raises():
+    project, area_key = _project_with_ag_wall()
+    project = project_envelope_operations.add_window_to_project(
+        project,
+        area_key,
+        get_default_window_template(),
+        wall=project.envelope.agWall[0],
+    )
+    name = project.envelope.agWall[0].window[0].assemblyType
+
+    with pytest.raises(ValueError, match="windowOpenType"):
+        project_envelope_operations.update_window_in_project(
+            project, name, {"windowOpenType": None}
+        )
+
+    # Updates that leave windowOpenType out keep the window's value.
+    project = project_envelope_operations.update_window_in_project(
+        project, name, {"grossArea": 40.0}
+    )
+    window = project.envelope.agWall[0].window[0]
+    assert window.grossArea == 40.0
+    assert window.windowOpenType == WindowOpenTypeOptions.NON_OPERABLE_WINDOW
+
+
 def test_add_skylight_with_stale_roof_keeps_skylights():
     project, area_key = _project_with_ag_wall()
     project = project_envelope_operations.add_roof_to_project(

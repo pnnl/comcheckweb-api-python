@@ -47,13 +47,20 @@ def _unset(value) -> bool:
     return value is None or value is MISSING or getattr(value, "value", "") is None
 
 
-@pytest.mark.parametrize("name", ["window", "skylight"])
-def test_glazing_template_has_no_frame_type(name):
-    # Window and skylight performance values are the product's ratings, so
-    # they start without a frame type; the other templates have a common type
-    # (see TEMPLATE_SET_FIELDS).
-    template, type_field = ASSEMBLY_TEMPLATES[name]
-    assert _unset(getattr(template(), type_field))
+def test_skylight_template_has_no_frame_type():
+    # Skylight performance values are the product's ratings, so it starts
+    # without a frame type; the other templates have a common type (see
+    # TEMPLATE_SET_FIELDS).
+    assert _unset(get_default_skylight_template().frameType)
+
+
+def test_window_template_is_a_non_operable_metal_window():
+    # The engine needs windowOpenType for most codes, so the window starts
+    # with one rather than None.
+    window = get_default_window_template().model_dump(mode="json")
+    assert window["frameType"] == "METAL"
+    assert window["windowOpenType"] == "NON_OPERABLE_WINDOW"
+    assert window["glazingType"] is None
 
 
 @pytest.mark.parametrize("name", ASSEMBLY_TEMPLATES)
