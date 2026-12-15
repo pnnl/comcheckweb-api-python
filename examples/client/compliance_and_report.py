@@ -6,7 +6,7 @@ ASHRAE 90.1-based codes (and state codes derived from them) have two envelope
 checks. Both cover the envelope only:
 
   1. UA path (check_UA_compliance) — envelope trade-off check.  The
-     aggregate UA of proposed assemblies must not exceed the prescriptive
+     aggregate UA of proposed assemblies must not exceed the code's
      baseline.  This is fast and synchronous.
 
   2. Envelope simulation (start_run_simulation / get_simulation_result) —
@@ -15,9 +15,8 @@ checks. Both cover the envelope only:
      IECC 2024 it only calculates energyCreditPerformanceRating.
 
 If your project only needs to verify the envelope trade-off path, Example 1 is
-sufficient.  For a 90.1 report on a new construction or addition (unless the
-compliance mode is prescriptive), the report's envelope result comes from the
-simulation: run Example 7 and copy the ratings onto the project before
+sufficient.  For a 90.1 report on a new construction or addition, the
+report's envelope result comes from the simulation: run Example 7 and copy the ratings onto the project before
 generating the report.
 """
 

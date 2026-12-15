@@ -38,6 +38,7 @@ from comcheck_api.types.core_types import (
     MISSING,
     AirBarrierComplianceTypeOptions,
     ComBuilding,
+    ComplianceModeOptions,
     FanSystemComplianceMethodOptions,
     EfficiencyPackage,
     RenewableExceptionOptions,
@@ -134,15 +135,12 @@ def _needs_envelope_simulation(project: ComBuilding, based_on: CodeBasedOn) -> b
     """Return whether the report's envelope result comes from the simulation.
 
     For 90.1-based codes, new construction and additions are rated by the
-    envelope simulation (``performanceRating``), unless the compliance mode is
-    prescriptive. COMcheck Web runs it before generating the report.
+    envelope simulation (``performanceRating``). COMcheck Web runs it before
+    generating the report.
     """
     if not _has_envelope_assemblies(project) or project.control is None:
         return False
     if _enum_value(project.projectType) not in SIMULATED_ENVELOPE_PROJECT_TYPES:
-        return False
-    mode = _enum_value(getattr(project.control, "complianceMode", None))
-    if mode == "PRESCRIPTIVE":
         return False
     code = str(_enum_value(project.control.code) or "")
     return bool(code) and based_on("CEZ_90_1_2013", code)
@@ -307,6 +305,18 @@ def _without_null_credit_inputs(credit: Dict[str, Any]) -> Dict[str, Any]:
     return {key: value for key, value in credit.items() if value is not None}
 
 
+def _project_payload(project: ComBuilding) -> Dict[str, Any]:
+    """Serialize ``project`` for the API, with ``control.complianceMode`` ``UA``.
+
+    COMcheck Web always saves and checks projects as ``UA``, so every project
+    the client sends is ``UA`` too, whatever ``project`` holds.
+    """
+    project_data = project.model_dump(mode="json")
+    if isinstance(project_data.get("control"), dict):
+        project_data["control"]["complianceMode"] = ComplianceModeOptions.UA.value
+    return project_data
+
+
 def _project_payload_with_string_id(project: ComBuilding) -> Dict[str, Any]:
     """Serialize ``project`` for the endpoints that need a string ``id``.
 
@@ -315,7 +325,7 @@ def _project_payload_with_string_id(project: ComBuilding) -> Dict[str, Any]:
     BigIntFromString at id``), which is what
     :meth:`COMcheckClient.get_project` returns for saved projects.
     """
-    project_data = project.model_dump(mode="json")
+    project_data = _project_payload(project)
     if isinstance(project_data.get("id"), int):
         project_data["id"] = str(project_data["id"])
     return project_data
@@ -489,7 +499,7 @@ class COMcheckClient:
             raise COMCheckProjectNotFoundError(project_id)
 
         project_data = self._with_fan_maximum_allowable_hp(project_data)
-        project_data_json = project_data.model_dump(mode="json")
+        project_data_json = _project_payload(project_data)
 
         # Preserve user project reference
         user_project = old_project["userProject"]
@@ -1184,7 +1194,7 @@ class COMcheckClient:
             The credits achieved per building area and credit type, the proposed
             and required totals, and any warnings and user alerts.
         """
-        project_data = project.model_dump(mode="json")
+        project_data = _project_payload(project)
         credits = self._service.update_energy_credits(project_data).get("data") or {}
         return EnergyCreditResult.model_validate(credits)
 
@@ -1359,7 +1369,7 @@ class COMcheckClient:
             # data, which doesn't happen after a successful save.
             project = self.update_project(str(project_id), project)  # type: ignore[assignment]
 
-        project_data = project.model_dump(mode="json")
+        project_data = _project_payload(project)
         run_result = self._service.start_run_simulation(project_data)
         if run_result.data is None:
             raise COMCheckSimulationError(
@@ -1544,7 +1554,7 @@ class COMcheckClient:
             The compliance results payload returned by the API.
         """
         _warn_if_air_barrier_unset(project, self.is_code_based_on)
-        project_data = project.model_dump(mode="json")
+        project_data = _project_payload(project)
         response = self._service.check_UA_compliance(project_data)
         return response.get("data")
 
@@ -1557,7 +1567,7 @@ class COMcheckClient:
         Returns:
             The requirements payload returned by the API.
         """
-        project_data = project.model_dump(mode="json")
+        project_data = _project_payload(project)
         response = self._service.check_requirements(project_data)
         return response.get("data")
 
@@ -1587,8 +1597,7 @@ class COMcheckClient:
         isn't set.
 
         For codes based on 90.1-2013, the envelope result of a new
-        construction or addition (unless the compliance mode is prescriptive)
-        comes from the envelope simulation, which this call doesn't run: it
+        construction or addition comes from the envelope simulation, which this call doesn't run: it
         reads the project's ``performanceRating``. While that is ``None``, the
         report shows "Envelope TBD: Compliance results are out of date", and
         a :class:`UserWarning` says so. Run the simulation first
@@ -1629,7 +1638,7 @@ class COMcheckClient:
         _warn_if_simulation_not_run(project, self.is_code_based_on)
         _warn_if_energy_credit_simulation_not_run(project, self.is_code_based_on)
         report_data = {
-            "building": project.model_dump(mode="json"),
+            "building": _project_payload(project),
             "envelope": envelope,
             "extlighting": extlighting,
             "intlighting": intlighting,

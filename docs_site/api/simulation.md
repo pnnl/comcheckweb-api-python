@@ -13,12 +13,11 @@ the project. Run the simulation first, and again after changing the envelope.
 Run it when either rating below is needed.
 
 **`performanceRating`: the envelope compliance result**, for projects that
-meet all of these:
+meet both of these:
 
 - the code is based on 90.1-2013 (90.1-2013 to 2022 and state codes based on
   them, such as `CEZ_MN` and `CEZ_NYC2025_9012022`)
 - `projectType` is `NEW_CONSTRUCTION` or `ADDITION`
-- `control.complianceMode` isn't `PRESCRIPTIVE`
 
 While it's `None`, `generate_report` emits a `UserWarning`, and the report
 shows "Envelope TBD: Compliance results are out of date".
@@ -40,8 +39,7 @@ Without the rating the credit is 0, and `generate_report` emits a
     2024 E02 (C406.2.1.2). It's calculated from the U-factors and doesn't use
     the simulation.
 
-Alterations, prescriptive projects and IECC codes before IECC 2024 don't use
-the simulation.
+Alterations and IECC codes before IECC 2024 don't use the simulation.
 
 ## Run the simulation
 

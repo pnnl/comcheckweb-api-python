@@ -97,7 +97,7 @@ The top-level model is `ComBuilding`, which contains all project data:
 | Attribute | Model | Description |
 |---|---|---|
 | — | `ComBuilding` | Top-level project model |
-| `control` | `Control` | Energy code and compliance mode (`code`, `complianceMode`) |
+| `control` | `Control` | Energy code (`code`) and compliance mode (`complianceMode`, always `UA`) |
 | `project` | `Project` | Project info (name, address) |
 | `location` | `Location` | Geographic location |
 | `envelope` | `Envelope` | Envelope assemblies (roofs, walls, floors, fenestration) and the air barrier option (`airBarrierComplianceType`) |

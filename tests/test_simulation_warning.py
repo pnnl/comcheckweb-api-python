@@ -48,12 +48,10 @@ def _project(
     code="CEZ_90_1_2022",
     rating=None,
     project_type="NEW_CONSTRUCTION",
-    mode="UA",
     wall=True,
 ):
     project = get_default_project_template()
     project.control.code = code
-    project.control.complianceMode = mode
     project.projectType = project_type
     project.performanceRating = rating
     area = get_default_building_area_template()
@@ -86,7 +84,6 @@ def test_report_warns_when_simulation_not_run(client):
         # The simulation gives 0 for shortfalls under 0.5%.
         pytest.param(_project(rating=0.0), id="zero rating set"),
         pytest.param(_project(project_type="ALTERATION"), id="alteration"),
-        pytest.param(_project(mode="PRESCRIPTIVE"), id="prescriptive"),
         pytest.param(_project(wall=False), id="no envelope"),
     ],
 )

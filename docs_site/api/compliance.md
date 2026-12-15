@@ -12,8 +12,7 @@ distinct compliance checks:
 
 Both cover the envelope only. Use `check_UA_compliance` when you only need
 to verify the envelope trade-off path. For a 90.1 report on a new
-construction or addition (unless the compliance mode is prescriptive), the
-envelope result comes from the simulation: run it and copy its ratings onto
+construction or addition, the envelope result comes from the simulation: run it and copy its ratings onto
 the project before calling `generate_report` (see
 [When to run the simulation](simulation.md#when-to-run-the-simulation)).
 
@@ -96,7 +95,7 @@ metadata and lets you decide what to do (e.g. `webbrowser.open(report["url"])`).
   unset (`AIR_BARRIER_OPTION_UNKNOWN`). `check_UA_compliance` warns about
   this too. Under IECC 2024 the envelope isn't evaluated without it.
 - the code is based on 90.1-2013, the project is a new construction or
-  addition (not prescriptive) with envelope assemblies, and
+  addition with envelope assemblies, and
   `performanceRating` is `None`. The report reads the envelope simulation's
   rating and doesn't run the simulation, so the envelope shows "TBD:
   Compliance results are out of date". Run the simulation and copy its

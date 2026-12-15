@@ -12,7 +12,7 @@ project; it never runs the simulation):
 
 - **Envelope compliance** — `performanceRating`: codes based on 90.1-2013
   (90.1-2013 to 2022 and state codes based on them), `projectType`
-  `NEW_CONSTRUCTION` or `ADDITION`, compliance mode not `PRESCRIPTIVE`.
+  `NEW_CONSTRUCTION` or `ADDITION`.
   The report passes the envelope at a rating of 0 or more; while it's
   `None` the envelope is "TBD: Compliance results are out of date".
 - **Envelope performance energy credit** —
