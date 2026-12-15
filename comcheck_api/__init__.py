@@ -10,11 +10,8 @@ Quick Start:
     >>> session_id = client.start_run_simulation(project)
 
 Basic Usage:
-    from comcheck_api import (
-        COMcheckClient,
-        COMCheckHTTPError,
-        export_to_json,
-    )
+    from comcheck_api import COMcheckClient, COMCheckHTTPError
+    from comcheck_api.utilities import export_to_json
 
     client = COMcheckClient(api_key="your-key")
 
@@ -57,9 +54,12 @@ from . import defaults
 # Project Operations
 from .project_operations import (
     project_building_area_operations,
+    project_credit_operations,
     project_envelope_operations,
     project_exterior_lighting_operations,
     project_interior_lighting_operations,
+    project_mechanical_operations,
+    project_renewable_operations,
 )
 
 # Introspection helpers
@@ -88,9 +88,12 @@ __all__ = [
     "defaults",
     # Project Operations
     "project_building_area_operations",
+    "project_credit_operations",
     "project_envelope_operations",
     "project_exterior_lighting_operations",
     "project_interior_lighting_operations",
+    "project_mechanical_operations",
+    "project_renewable_operations",
     # Introspection
     "list_operations",
     "lookup_type",

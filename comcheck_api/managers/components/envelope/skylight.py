@@ -8,4 +8,5 @@ from comcheck_api.managers.data_manager import DataManager
 
 class SkylightListManager(DataManager[Skylight]):
     """Manager for Skylight assemblies."""
+
     model_type = Skylight

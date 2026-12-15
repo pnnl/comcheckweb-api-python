@@ -8,4 +8,5 @@ from comcheck_api.managers.data_manager import DataManager
 
 class DoorListManager(DataManager[Door]):
     """Manager for Door assemblies."""
+
     model_type = Door

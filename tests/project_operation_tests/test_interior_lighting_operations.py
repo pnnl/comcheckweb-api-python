@@ -407,3 +407,30 @@ def test_get_interior_space_keys_returns_all(project: ComBuilding):
     descriptions = [k["areaDescription"] for k in keys]
     assert "Space A" in descriptions
     assert "Space B" in descriptions
+
+
+def test_batch_fixtures_without_lighting_space_adds_default(project: ComBuilding):
+    """A space saved with interiorLightingSpace null gets the default one."""
+    proj, area_key = _fresh_project_with_area(project)
+    proj = _add_space_with_fixtures(proj, area_key, "Office", [])
+    area = next(a for a in proj.lighting.wholeBldgUse if a.key == area_key)
+    space = next(s for s in area.activityUse if s.areaDescription == "Office")
+    space.interiorLightingSpace = None
+
+    new_fixture = get_default_fixture_template()
+    new_fixture.fixtureType = "Fixture A"
+    result = il_ops.update_fixtures_in_interior_space(
+        proj, area_key, "Office", upserts=[new_fixture]
+    )
+
+    assert _fixture_types(result, area_key, "Office") == {"Fixture A"}
+    area = next(a for a in result.lighting.wholeBldgUse if a.key == area_key)
+    lighting_space = next(
+        s for s in area.activityUse if s.areaDescription == "Office"
+    ).interiorLightingSpace
+    # The rest of the lighting space is the default one.
+    actual = lighting_space.model_dump()
+    expected = il_ops._default_interior_lighting_space().model_dump()
+    actual.pop("fixture")
+    expected.pop("fixture")
+    assert actual == expected

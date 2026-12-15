@@ -8,4 +8,5 @@ from comcheck_api.managers.data_manager import DataManager
 
 class WindowListManager(DataManager[Window]):
     """Manager for Window assemblies."""
+
     model_type = Window

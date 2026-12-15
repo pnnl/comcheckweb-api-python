@@ -2,6 +2,7 @@
 
 from comcheck_api.managers.components.envelope.window import WindowListManager
 
+
 class TestWindowListManager:
     """Test suite for WindowListManager."""
 

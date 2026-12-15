@@ -2,6 +2,50 @@
 
 All notable changes to this project are documented in this file.
 
+## [3.0.0] - 2026-12-15
+
+Changes since 2.1.0.
+
+### Breaking changes
+- **The COMcheck Web API requires comcheck-api 3.0.0 or later.** Older clients get HTTP 400 (`_tag` `OUTDATED_CLIENT`, raised as `COMCheckHTTPError`). Upgrade with `pip install --upgrade comcheck-api`
+- **Duplicate identifiers raise instead of being renamed.** Adding or renaming an item to an identifier (`assemblyType`, `areaDescription`, `description`, `key`) that's already used, `None` or `""` raises `ValueError`. Items without one still get a generated identifier. Windows, doors and skylights must be unique across the project; other items within their own list
+- **Building area references are checked.** `remove_building_area_from_project` raises `ValueError` if envelope components still use the area; pass `cascade=True` to remove them too. Changing the `key` of an area in use, or giving an envelope component a `bldgUseKey` that matches no area, also raises
+- **Envelope names (`assemblyType`)** are generated per category (`"Roof:Roof 1"`, `"Ext Wall:Ext Wall 1"`). A name without its category gets it added, and a name with another category raises `ValueError`
+- **Windows need a `windowOpenType`.** Adding or updating a window whose `windowOpenType` is `None` raises `ValueError`
+- **Templates start blank.** Envelope and lighting templates no longer hold sample values: most fields are `None` or 0, and the API fills in values such as lighting power density and exterior `quantityUnits`. The project template's `performanceRating` and `energyCreditPerformanceRating` are `None` (were 0). See [Defaults](docs_site/api/defaults.md)
+- **`update_uvalues`** sends only the location and assembly lists, and raises `ValueError` without calling the API when an assembly is missing an input the calculation needs. `start_run_simulation` raises the same way. `COMCheckApiService.assemblies_uvalue`'s first parameter is renamed `uvalue_data`
+- **Allowed wattage takes the whole project:** `calculate_interior_space_allowed_wattage(project, area_description, energy_code=None)` and `calculate_interior_spaces_allowed_wattage(project, energy_code=None)`. The energy code defaults to `project.control.code`
+- **Types:** `ServiceWaterHeatingSystem.heatPumpPoolHeater` and `FanSystem.hasPressureDropCredits` are `bool | None` (the `HeatPumpPoolHeater` and `HasPressureDropCredits` enums are removed). `ComBuilding.efficiencyPackages` is `list[EfficiencyPackage]`
+
+### Changed
+- `generate_report` warns when a project on a 90.1-2013-based code has envelope assemblies but no envelope simulation rating (`performanceRating`). See [Simulation](docs_site/api/simulation.md)
+- `generate_report` warns when the project claims an envelope performance energy credit but `energyCreditPerformanceRating` is `None`, so the credit is 0
+- `check_UA_compliance` and `generate_report` warn when an IECC-based project has envelope assemblies but `envelope.airBarrierComplianceType` is still `AIR_BARRIER_OPTION_UNKNOWN`
+- `update_project` calculates `brakeHp` and `maxNameplateHp` for brake HP fan systems before saving, as COMcheck Web does. If the calculation fails, it warns and saves without them
+- Projects are always sent with `control.complianceMode` set to `UA`, as COMcheck Web does. The project passed in isn't changed
+- Building areas added without a `key` get a UUID
+
+### Added
+- **Mechanical** (`project_mechanical_operations`): HVAC systems, fan systems, HVAC plants and water heaters, with templates, plus client calls for equipment efficiency, economizer validation, pressure drop credits, fan system compliance and maximum allowable fan HP. Mechanical requirements aren't supported yet; fill them out on COMcheck Web
+- **Energy credits** (`project_credit_operations`): building area energy credits, the multiplier exception and core and shell credit, with `calculate_energy_credits` and `calculate_single_energy_credit`. Includes Vermont 2024 credit types and IECC 2024 / Vermont 2024 credit inputs
+- **Renewable energy** (`project_renewable_operations`): the renewable exception, on-site systems and off-site procurement, with `area_for_renewable`, `renewable_capacity` and `set_renewable_exception`
+- `client.wait_for_simulation_result(session_id, timeout=900, interval=5)` waits for a simulation and returns its result, including when the envelope doesn't comply. Other failures raise `COMCheckSimulationError`, and a timeout raises `TimeoutError`
+- `COMcheckClient.is_code_based_on(base_code, code)` tells whether an energy code is based on another, so state codes follow their base code
+- `validate_project` reports envelope components and energy credits whose `bldgUseKey` matches no building area
+- Examples for mechanical, credits and renewables
+
+### Fixed
+- Adding a window, door or skylight no longer overwrites the project's wall or roof with the one passed in. A wall or roof that isn't in the project raises `ValueError`
+- Generated IDs are unique within each project and thread-safe; they were shared across all projects in the process
+- `update_uvalues` keeps the user's U-factor for `OTHER_*` assemblies and when the API returns `null`
+- `update_fixtures_in_interior_space` and `update_fixtures_in_exterior_area` work on a space whose lighting space is `null`
+- Projects with `null` or out-of-range values in older saved data (for example `renewable`, roof reflectance fields or credit ratios) now load
+- `BgWall.wallHeight` and `wallHeightBelowGrade` must be 0 or more
+- `lookup_type()` no longer shows pydantic's `MISSING` sentinel
+
+### Deprecated
+- `EfficiencyPackage.renewableCapacity`: use `onSiteRenewableCapacity`. The API still accepts it
+
 ## [2.1.0] - 2026-10-16
 
 ### Added

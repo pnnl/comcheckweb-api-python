@@ -14,15 +14,28 @@ update_interior_space_in_project.
 
 from typing import Any
 
+from comcheck_api.utilities.identifier_guard import guard_project_ids
 from comcheck_api.constants.interior_lighting_constants import (
     DEFAULT_INTERIOR_SPACE_AREA,
 )
 from comcheck_api.types.common_types import InteriorSpace
-from comcheck_api.types.core_types import ComBuilding, Fixture, WholeBldgUse
+from comcheck_api.types.core_types import (
+    ComBuilding,
+    Fixture,
+    InteriorLightingSpace,
+    WholeBldgUse,
+)
 from comcheck_api.utilities.project_utilities import (
     _require_activity_use,
     merge_fixtures,
 )
+
+
+def _default_interior_lighting_space() -> InteriorLightingSpace:
+    """Return a copy of the empty lighting space an interior space starts with."""
+    default_space = DEFAULT_INTERIOR_SPACE_AREA.interiorLightingSpace
+    assert default_space is not None  # the template always has one
+    return default_space.model_copy(deep=True)
 
 
 def _find_building_area(project: ComBuilding, building_area_key: str) -> WholeBldgUse:
@@ -39,6 +52,7 @@ def _find_building_area(project: ComBuilding, building_area_key: str) -> WholeBl
     return area
 
 
+@guard_project_ids
 def add_interior_space_to_project(
     project: ComBuilding,
     building_area_key: str,
@@ -65,6 +79,11 @@ def add_interior_space_to_project(
 
     Returns:
         Updated project with the new InteriorSpace added.
+
+    Raises:
+        ValueError: If ``building_area_key`` is not found, or if another
+            InteriorSpace in the building area already has the same
+            ``areaDescription``.
     """
     updated_project = project.model_copy(deep=True)
 
@@ -79,11 +98,7 @@ def add_interior_space_to_project(
     if new_interior_space.interiorLightingSpace is None:
         new_interior_space = new_interior_space.model_copy(
             deep=True,
-            update={
-                "interiorLightingSpace": DEFAULT_INTERIOR_SPACE_AREA.interiorLightingSpace.model_copy(
-                    deep=True
-                )
-            },
+            update={"interiorLightingSpace": _default_interior_lighting_space()},
         )
 
     area.append_subcomponent(new_interior_space)
@@ -91,6 +106,7 @@ def add_interior_space_to_project(
     return updated_project
 
 
+@guard_project_ids
 def update_interior_space_in_project(
     project: ComBuilding,
     building_area_key: str,
@@ -113,6 +129,10 @@ def update_interior_space_in_project(
 
     Returns:
         Updated project with the InteriorSpace modified.
+
+    Raises:
+        ValueError: If the building area or InteriorSpace is not found, or if
+            ``updates`` renames it to an ``areaDescription`` already in use.
     """
     _require_activity_use(project, building_area_key, area_description)
 
@@ -143,6 +163,9 @@ def remove_interior_space_from_project(
 
     Returns:
         Updated project with the InteriorSpace removed.
+
+    Raises:
+        ValueError: If the building area or InteriorSpace is not found.
     """
     _require_activity_use(project, building_area_key, area_description)
 
@@ -157,6 +180,7 @@ def remove_interior_space_from_project(
     return updated_project
 
 
+@guard_project_ids
 def update_fixtures_in_interior_space(
     project: ComBuilding,
     building_area_key: str,
@@ -179,11 +203,14 @@ def update_fixtures_in_interior_space(
         remove_fixture_types: fixtureType values of fixtures to remove.
 
     Returns:
-        Updated project with the InteriorSpace's fixture[] list modified.
+        Updated project with the InteriorSpace's fixture[] list modified. If
+        the space's ``interiorLightingSpace`` is ``None``, it is given the
+        default lighting space first.
 
     Raises:
-        ValueError: If two upserts share a fixtureType, or a
-            remove_fixture_types entry does not match any current fixture.
+        ValueError: If the building area or InteriorSpace is not found, if
+            two upserts share a fixtureType, or if a remove_fixture_types
+            entry does not match any current fixture.
     """
     _require_activity_use(project, building_area_key, area_description)
 
@@ -192,9 +219,14 @@ def update_fixtures_in_interior_space(
     interior_space = next(
         space for space in area.activityUse if space.areaDescription == area_description
     )
+    # A space saved without a lighting space gets the default one, as when
+    # the space is added.
+    lighting_space = interior_space.interiorLightingSpace
+    if lighting_space is None:
+        lighting_space = _default_interior_lighting_space()
 
     updated_fixtures = merge_fixtures(
-        current_fixtures=interior_space.interiorLightingSpace.fixture or [],
+        current_fixtures=lighting_space.fixture or [],
         upserts=upserts,
         remove_fixture_types=remove_fixture_types,
     )
@@ -202,7 +234,7 @@ def update_fixtures_in_interior_space(
     # interiorLightingSpace must be dumped in full — update_subcomponent_list
     # merges at the ActivityUse level, so a partial {"fixture": [...]} dict
     # would wholesale-replace interiorLightingSpace and wipe its other fields.
-    updated_space = interior_space.interiorLightingSpace.model_copy(
+    updated_space = lighting_space.model_copy(
         deep=True, update={"fixture": updated_fixtures}
     )
 

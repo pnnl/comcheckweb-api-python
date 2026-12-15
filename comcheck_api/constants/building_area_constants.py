@@ -13,8 +13,9 @@ DEFAULT_BUILDING_AREA: WholeBldgUse = WholeBldgUse.model_validate(
         "constructionType": "NON_RESIDENTIAL",
         "floorArea": 1000,
         "internalLoad": 0,
-        "powerDensity": 0.71,  # TODO: power density is automatically calculated based on wholeBldgType
-        "isTenantSpace": False,  # TODO: space conditioning is a list of enum, need to define the enum type
+        # powerDensity (W/ft²) is given by the backend from wholeBldgType and the code.
+        "powerDensity": 0,
+        "isTenantSpace": False,
         "activityUse": [],
         "interiorLightingSpace": {
             "altExemptType": "EXEMPT_NOT_SET",
@@ -29,7 +30,7 @@ DEFAULT_BUILDING_AREA: WholeBldgUse = WholeBldgUse.model_validate(
             "rcrFloorToWorkplaneHeight": 0,
             "rcrPerimeter": 0,
             "rcrWorkplaneToLuminaireHeight": 0,
-            "fixture": [],
-        },  # redundant data, but need it for backend call
+            "fixture": [],  # redundant data, but need it for backend call
+        },
     }
 )

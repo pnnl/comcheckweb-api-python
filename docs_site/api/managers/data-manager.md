@@ -1,6 +1,6 @@
 # DataManager
 
-Generic data manager providing CRUD operations with JSON schema validation
+Generic data manager providing CRUD operations with Pydantic model validation
 and unique identifier enforcement.
 
 ::: comcheck_api.managers.data_manager.DataManager

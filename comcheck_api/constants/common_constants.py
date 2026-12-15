@@ -5,7 +5,10 @@ instance pre-populated with sensible defaults for all required sections
 (envelope, lighting, HVAC, location, etc.).
 """
 
+from copy import deepcopy
+
 from comcheck_api.types.core_types import ComBuilding
+from comcheck_api.types.null_section_defaults import DEFAULT_RENEWABLE
 
 PROJECT_TEMPLATE = ComBuilding.model_validate(
     {
@@ -73,18 +76,7 @@ PROJECT_TEMPLATE = ComBuilding.model_validate(
             "wholeBldgUse": [],
             "fixtureSchedule": [],
         },
-        "renewable": {
-            "renewableException": "RENEWABLE_ONSITE_EXCEPTION_NONE",
-            "numberOfFloors": 1,
-            "largestThreeFloorArea": 0,
-            "requiredCapacity": 0,
-            "proposedCapacity": 0,
-            "roofAreaForRenewable": 0,
-            "requiredOffsiteRenewableEnergy": 0,
-            "proposedOffsiteRenewableEnergy": 0,
-            "renewableSystem": [],
-            "offsiteRenewableProcurement": [],
-        },
+        "renewable": deepcopy(DEFAULT_RENEWABLE),
         "location": {"state": "Colorado", "city": "Boulder", "climateZone": 5},
         "semiheated": None,
         "hvac": {"hvacPlant": [], "hvacSystem": [], "fanSystem": []},
@@ -101,8 +93,10 @@ PROJECT_TEMPLATE = ComBuilding.model_validate(
         "projectMechanicalType": "PROJECT_HVAC_WITH_CENTRAL",
         "projectCoreAndShellCredit": 0,
         "efficiencyPackages": [],
-        "performanceRating": 0,
-        "energyCreditPerformanceRating": 0,
+        # Set from the envelope simulation (client.get_simulation_result). A 0
+        # would be reported as "Envelope PASSES: Design 0% better than code".
+        "performanceRating": None,
+        "energyCreditPerformanceRating": None,
         "buildingUseType": "ACTIVITY",
         "conditioningType": "HEATING_AND_COOLING",
         "heatingFuelType": "UNKNOWN_FUEL",

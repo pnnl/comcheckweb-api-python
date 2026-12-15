@@ -39,25 +39,37 @@
                 },
                 "isNonresidentialConditioning": {
                     "description": "Flag to indicate the building has conditional type of non-resindetial conditioning.",
-                    "type": ["boolean", "null"],
+                    "type": [
+                        "boolean",
+                        "null"
+                    ],
                     "default": false,
                     "$comment": "true: non-residential conditioning, false: not non-residential conditioning"
                 },
                 "isResidentialConditioning": {
                     "description": "Flag to indicate the building has conditional type of resindetial conditioning.",
-                    "type": ["boolean", "null"],
+                    "type": [
+                        "boolean",
+                        "null"
+                    ],
                     "default": false,
                     "$comment": "true: residential conditioning, false: not residential conditioning"
                 },
                 "isSemiheatedConditioning": {
                     "description": "Flag to indicate the building has conditional type of semiheated conditioning.",
-                    "type": ["boolean", "null"],
+                    "type": [
+                        "boolean",
+                        "null"
+                    ],
                     "default": false,
                     "$comment": "true: semiheated conditioning, false: not semiheated conditioning."
                 },
                 "isHistoricBuilding": {
                     "description": "Flag to indicate if the building is historic.",
-                    "type": "boolean",
+                    "type": [
+                        "boolean",
+                        "null"
+                    ],
                     "default": false
                 },
                 "performanceRating": {
@@ -127,7 +139,7 @@
                 "efficiencyPackages": {
                     "description": "Efficiency Package or Energy Credits",
                     "type": "array",
-                    "item": {
+                    "items": {
                         "$ref": "comCheck.schema.json#/definitions/EfficiencyPackage"
                     },
                     "minItems": 0
@@ -196,7 +208,14 @@
                 },
                 "projectSubType": {
                     "description": "Project sub-type",
-                    "$ref": "comCheck.schema.json#/definitions/ProjectSubTypeOptions",
+                    "anyOf": [
+                        {
+                            "$ref": "comCheck.schema.json#/definitions/ProjectSubTypeOptions"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ],
                     "default": "CONSTRUCTION_COMPLETE",
                     "$comment": "The availability of sub-type is based on the project type selected.",
                     "effective_energy_codes": [
@@ -206,7 +225,14 @@
                 },
                 "projectMechanicalType": {
                     "description": "Project mechanical system type",
-                    "$ref": "comCheck.schema.json#/definitions/ProjectMechanicalTypeOptions",
+                    "anyOf": [
+                        {
+                            "$ref": "comCheck.schema.json#/definitions/ProjectMechanicalTypeOptions"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ],
                     "default": "PROJECT_HVAC_WITH_CENTRAL",
                     "$comment": "The availability of sub-type is based on the project sub-type selected.",
                     "effective_energy_codes": [
@@ -267,8 +293,13 @@
                     "description": "Energy Credit Multiplier Exception",
                     "enum": [
                         "NO_ENERGY_CREDIT_MULTIPLIER_EXCEPTION",
-                        "ENERGY_CREDIT_MULTIPLIER_EXCEPTION_LOW_ENERGY_BUILDINGS",
+                        "ENERGY_CREDIT_MULTIPLIER_EXCEPTION_PEAK_HEATING_LOAD",
                         "ENERGY_CREDIT_MULTIPLIER_EXCEPTION_PRIMARY_HEAT_PUMP",
+                        "ENERGY_CREDIT_MULTIPLIER_EXCEPTION_MEETING_LOAD",
+                        "ENERGY_CREDIT_MULTIPLIER_EXCEPTION_ELECTRIC_RESISTANCE_HEAT",
+                        "ENERGY_CREDIT_MULTIPLIER_EXCEPTION_LOW_ENERGY_BUILDINGS",
+                        "ENERGY_CREDIT_MULTIPLIER_EXCEPTION_UTILITY_MISC_GROUP",
+                        "ENERGY_CREDIT_MULTIPLIER_EXCEPTION_INDUSTRIAL_USE",
                         null
                     ]
                 }
@@ -732,14 +763,15 @@
                 "useVltDetails": {
                     "description": "use visible transmittance details in fenestration for calculation",
                     "type": "boolean",
-                    "default": true,
-                    "$comment": "This field shall always set to true"
+                    "default": false
                 },
                 "useCoolRoofPerformanceDetails": {
                     "description": "use cool roof / high albedo roof details for calculation",
-                    "type": "boolean",
-                    "default": true,
-                    "$comment": "This field shall always set to true"
+                    "type": [
+                        "boolean",
+                        "null"
+                    ],
+                    "default": false
                 },
                 "useCoolRoofDetails": {
                     "description": "cool roof details",
@@ -804,7 +836,14 @@
                 },
                 "airBarrierComplianceType": {
                     "description": "Air barrier compliance type",
-                    "$ref": "comCheck.schema.json#/definitions/AirBarrierComplianceTypeOptions",
+                    "anyOf": [
+                        {
+                            "$ref": "comCheck.schema.json#/definitions/AirBarrierComplianceTypeOptions"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ],
                     "default": "AIR_BARRIER_OPTION_UNKNOWN",
                     "$comment": "Applicable when $.projectType == ALTERATION"
                 },
@@ -900,10 +939,10 @@
                     "$comment": "This needs to be unique across all ag walls."
                 },
                 "assemblyType": {
-                    "description": "The type of the component",
+                    "description": "Name of the component, written as '<category>:<name>', for example 'Ext Wall:Exterior Wall'. Unique within the project",
                     "type": "string",
-                    "default": "Exterior Wall",
-                    "$comment": "This shall always be 'Exterior Wall'"
+                    "default": "Ext Wall:Exterior Wall",
+                    "$comment": "The category shall always be 'Ext Wall'"
                 },
                 "bldgUseKey": {
                     "description": "key reference of the building use area data group",
@@ -1250,10 +1289,10 @@
                     "default": ""
                 },
                 "assemblyType": {
-                    "description": "The type of the component",
+                    "description": "Name of the component, written as '<category>:<name>', for example 'Basement:Basement'. Unique within the project",
                     "type": "string",
-                    "default": "Basement",
-                    "$comment": "This shall always be 'Basement'"
+                    "default": "Basement:Basement",
+                    "$comment": "The category shall always be 'Basement'"
                 },
                 "bldgUseKey": {
                     "description": "key reference of the building use area data group",
@@ -1270,14 +1309,14 @@
                 "wallHeight": {
                     "description": "Total height of a below grade wall",
                     "type": "number",
-                    "min": 0.0,
+                    "minimum": 0.0,
                     "default": 0.0,
                     "unit": "ft"
                 },
                 "wallHeightBelowGrade": {
                     "description": "Wall height below grade",
                     "type": "number",
-                    "min": 0.0,
+                    "minimum": 0.0,
                     "default": 0.0,
                     "unit": "ft",
                     "$comment": "The wallHeightBelowGrade shall not be greater than the wallHeight"
@@ -1524,10 +1563,10 @@
                     "$comment": "This data is used for reference - no actual impact on calculations."
                 },
                 "assemblyType": {
-                    "description": "The type of the component",
+                    "description": "Name of the component, written as '<category>:<name>', for example 'Window:Window'. Unique within the project",
                     "type": "string",
-                    "default": "Window",
-                    "$comment": "This shall always be 'Window'"
+                    "default": "Window:Window",
+                    "$comment": "The category shall always be 'Window'"
                 },
                 "propUValue": {
                     "description": "Proposed thermal transmittance of the window.",
@@ -1575,7 +1614,6 @@
                         "number",
                         "null"
                     ],
-                    "minimum": 0.0,
                     "default": 0.0
                 },
                 "frameType": {
@@ -1814,10 +1852,10 @@
                     "default": ""
                 },
                 "assemblyType": {
-                    "description": "The type of the component",
+                    "description": "Name of the component, written as '<category>:<name>', for example 'Door:Door'. Unique within the project",
                     "type": "string",
-                    "default": "Door",
-                    "$comment": "This shall always be 'Door'"
+                    "default": "Door:Door",
+                    "$comment": "The category shall always be 'Door'"
                 },
                 "adjacentSpaceType": {
                     "description": "Space type of the adjacent space",
@@ -1882,7 +1920,6 @@
                         "number",
                         "null"
                     ],
-                    "minimum": 0.0,
                     "default": 0.0
                 },
                 "frameType": {
@@ -2158,10 +2195,10 @@
                     "default": ""
                 },
                 "assemblyType": {
-                    "description": "The type of the component",
+                    "description": "Name of the component, written as '<category>:<name>', for example 'Skylight:Skylight'. Unique within the project",
                     "type": "string",
-                    "default": "Skylight",
-                    "$comment": "This shall always be 'Skylight'"
+                    "default": "Skylight:Skylight",
+                    "$comment": "The category shall always be 'Skylight'"
                 },
                 "adjacentSpaceType": {
                     "description": "Space type of the adjacent space",
@@ -2232,7 +2269,6 @@
                         "number",
                         "null"
                     ],
-                    "minimum": 0.0,
                     "default": 0.0
                 },
                 "frameType": {
@@ -2430,10 +2466,10 @@
                     "$comment": "This needs to be unique across all ag walls."
                 },
                 "assemblyType": {
-                    "description": "The type of the component",
+                    "description": "Name of the component, written as '<category>:<name>', for example 'Roof:Roof'. Unique within the project",
                     "type": "string",
-                    "default": "Roof",
-                    "$comment": "This shall always be 'Roof'"
+                    "default": "Roof:Roof",
+                    "$comment": "The category shall always be 'Roof'"
                 },
                 "bldgUseKey": {
                     "description": "key reference of the building use area data group",
@@ -2602,21 +2638,30 @@
                 },
                 "solarReflectance": {
                     "description": "solar reflectance",
-                    "type": "number",
+                    "type": [
+                        "number",
+                        "null"
+                    ],
                     "minimum": 0.0,
                     "default": 0.0,
                     "$comment": "Primarily used by 90.1 code"
                 },
                 "solarReflectanceIndex": {
                     "description": "solar reflectance index",
-                    "type": "number",
+                    "type": [
+                        "number",
+                        "null"
+                    ],
                     "minimum": 0.0,
                     "default": 0.0,
                     "$comment": "Primarily used by IECC code"
                 },
                 "thermalEmittance": {
                     "description": "thermal emittance",
-                    "type": "number",
+                    "type": [
+                        "number",
+                        "null"
+                    ],
                     "minimum": 0.0,
                     "default": 0.0
                 },
@@ -2646,10 +2691,7 @@
                 "propUValue",
                 "purlinSpacing",
                 "roofInsulType",
-                "skylight",
-                "solarReflectance",
-                "solarReflectanceIndex",
-                "thermalEmittance"
+                "skylight"
             ],
             "additionalProperties": true
         },
@@ -2672,9 +2714,10 @@
                     ]
                 },
                 "assemblyType": {
-                    "description": "The type of the component",
+                    "description": "Name of the component, written as '<category>:<name>', for example 'Floor:Floor'. Unique within the project",
                     "type": "string",
-                    "$comment": "This shall always be 'Roof'"
+                    "default": "Floor:Floor",
+                    "$comment": "The category shall always be 'Floor'"
                 },
                 "bldgUseKey": {
                     "description": "key reference of the building use area data group",
@@ -3565,7 +3608,10 @@
                 },
                 "fixtureType": {
                     "description": "This field temporarily used to describe the fixture.",
-                    "type": ["string", "null"],
+                    "type": [
+                        "string",
+                        "null"
+                    ],
                     "$comment": "It shall be unique among all fixtures in the interior lighting space."
                 },
                 "fixtureWattage": {
@@ -4215,7 +4261,6 @@
                         "number",
                         "null"
                     ],
-                    "minimum": 0.0,
                     "unit": "F"
                 },
                 "heatingPlant": {
@@ -4406,10 +4451,9 @@
                 },
                 "hasPressureDropCredits": {
                     "description": "Flag indicates if the fan system has pressure drop credits",
-                    "enum": [
-                        0,
-                        1,
-                        null
+                    "type": [
+                        "boolean",
+                        "null"
                     ]
                 },
                 "fanSystemKey": {
@@ -4596,22 +4640,34 @@
                 },
                 "circulationPump": {
                     "description": "Flag identifies whether the SWH has a circulation pump",
-                    "type": "boolean",
+                    "type": [
+                        "boolean",
+                        "null"
+                    ],
                     "default": false
                 },
                 "heatTraceTapeInstalled": {
                     "description": "Flag identifies whether the SWH has heat trace tape installed",
-                    "type": "boolean",
+                    "type": [
+                        "boolean",
+                        "null"
+                    ],
                     "default": false
                 },
                 "combinedSystem": {
                     "description": "Flag identifies whether the SWH is a combined system",
-                    "type": "boolean",
+                    "type": [
+                        "boolean",
+                        "null"
+                    ],
                     "default": false
                 },
                 "poolSystem": {
                     "description": "Flag identifies whether the SWH is part of pool system",
-                    "type": "boolean",
+                    "type": [
+                        "boolean",
+                        "null"
+                    ],
                     "default": false
                 },
                 "heatPumpPoolHeater": {
@@ -4619,11 +4675,6 @@
                     "type": [
                         "boolean",
                         "null"
-                    ],
-                    "enum": [
-                        0,
-                        1,
-                        null
                     ],
                     "default": null
                 },
@@ -4760,7 +4811,7 @@
                         "null"
                     ],
                     "minimum": 0.0,
-                    "$comment": "Used when $.type is in [EFF_PACKAGE_ENERGY_CREDIT_ONSITE_RENEWABLES, EFF_PACKAGE_ENERGY_CREDIT_DENVER_ONSITE_RENEWABLES, EFF_PACKAGE_ENERGY_CREDIT_DENVER_ENHANCED_RENEWABLES, EFF_PACKAGE_ENERGY_CREDIT_MAS_ONSITE_RENEWABLES]"
+                    "$comment": "Deprecated, use onSiteRenewableCapacity. Still accepted and copied to onSiteRenewableCapacity by the API when that is not set."
                 },
                 "renewableType": {
                     "description": "Renewable system type",
@@ -4812,8 +4863,6 @@
                         "number",
                         "null"
                     ],
-                    "minimum": 0.0,
-                    "maximum": 1.0,
                     "$comment": "Used when $.type is in [EFF_PACKAGE_ENERGY_CREDIT_DEDICATED_OUTDOOR_AIR_SYSTEM, EFF_PACKAGE_ENERGY_CREDIT_IECC2024_DEDICATED_OUTDOOR_AIR_SYSTEM]"
                 },
                 "heatingEnergyRecoveryRatio": {
@@ -4822,8 +4871,6 @@
                         "number",
                         "null"
                     ],
-                    "minimum": 0.0,
-                    "maximum": 1.0,
                     "$comment": "Used when $.type is in [EFF_PACKAGE_ENERGY_CREDIT_DEDICATED_OUTDOOR_AIR_SYSTEM, EFF_PACKAGE_ENERGY_CREDIT_IECC2024_DEDICATED_OUTDOOR_AIR_SYSTEM]"
                 },
                 "percentageWaterPipingWithIncreasedInsulation": {
@@ -4890,8 +4937,6 @@
                         "number",
                         "null"
                     ],
-                    "minimum": 0.0,
-                    "maximum": 1.0,
                     "$comment": "Used when $.type is in [EFF_PACKAGE_ENERGY_CREDIT_LIGHT_LOAD_MANAGEMENT, EFF_PACKAGE_ENERGY_CREDIT_IECC2024_LIGHT_LOAD_MGMT]"
                 },
                 "installedElectricStorageCapacity": {
@@ -4910,8 +4955,6 @@
                         "number",
                         "null"
                     ],
-                    "minimum": 0.5,
-                    "maximum": 4.0,
                     "$comment": "Used when $.type is in [EFF_PACKAGE_ENERGY_CREDIT_HVAC_COOL_STORAGE_LOAD_MANAGEMENT, EFF_PACKAGE_ENERGY_CREDIT_IECC2024_COOLING_STORAGE]"
                 },
                 "sumOfFloorsServedByClassAElevators": {
@@ -4932,6 +4975,107 @@
                     "minimum": 0,
                     "$comment": "Used when $.type is in [EFF_PACKAGE_ENERGY_CREDIT_EFFICIENT_ELEVATOR, EFF_PACKAGE_ENERGY_CREDIT_IECC2024_EFFICIENT_ELEVATOR]"
                 },
+                "onSiteRenewableCapacity": {
+                    "description": "On-site renewable capacity, unit is Btu for thermal system and watts for electric system.",
+                    "type": [
+                        "number",
+                        "null"
+                    ],
+                    "minimum": 0.0,
+                    "$comment": "Read by the compliance engine for IECC 2021, IECC 2024 and VT 2024 on-site renewable energy credits. Supersedes renewableCapacity."
+                },
+                "airInfiltrationMeasurementType": {
+                    "description": "Pressure at which air infiltration was measured",
+                    "anyOf": [
+                        {
+                            "type": "null"
+                        },
+                        {
+                            "$ref": "comCheck.schema.json#/definitions/AirInfiltrationMeasurementTypeOptions"
+                        }
+                    ],
+                    "$comment": "Used when $.type is in [EFF_PACKAGE_ENERGY_CREDIT_IECC2024_REDUCE_AIR_INFILTRATION, ENERGY_CREDIT_VT_2024_REDUCE_AIR_INFILTRATION]"
+                },
+                "demandResponseSignal": {
+                    "description": "Flag indicates the load management system responds to a demand response signal",
+                    "type": [
+                        "boolean",
+                        "null"
+                    ],
+                    "$comment": "Used for IECC 2024 and VT 2024 load management energy credits"
+                },
+                "demandResponseRequired": {
+                    "description": "Flag indicates demand response is required",
+                    "type": [
+                        "boolean",
+                        "null"
+                    ],
+                    "$comment": "Used for IECC 2024 and VT 2024 load management energy credits"
+                },
+                "ventilationShiftIncluded": {
+                    "description": "Flag indicates ventilation load shifting is included",
+                    "type": [
+                        "boolean",
+                        "null"
+                    ],
+                    "$comment": "Used for IECC 2024 and VT 2024 HVAC and lighting load management energy credits"
+                },
+                "sumOfGuestRoomFloorAreaWithKitchens": {
+                    "description": "Sum of guest room floor area with kitchens",
+                    "type": [
+                        "number",
+                        "null"
+                    ],
+                    "minimum": 0.0,
+                    "unit": "sqft",
+                    "$comment": "Used when $.type is in [EFF_PACKAGE_ENERGY_CREDIT_IECC2024_EFFICIENT_RES_KITCHEN_EQUIPMENT] and the VT 2024 equivalent"
+                },
+                "sumOfTotalGuestRoomFloorArea": {
+                    "description": "Sum of total guest room floor area",
+                    "type": [
+                        "number",
+                        "null"
+                    ],
+                    "minimum": 0.0,
+                    "unit": "sqft",
+                    "$comment": "Used when $.type is in [EFF_PACKAGE_ENERGY_CREDIT_IECC2024_EFFICIENT_RES_KITCHEN_EQUIPMENT] and the VT 2024 equivalent"
+                },
+                "tsprProposed": {
+                    "description": "Proposed total system performance ratio (TSPR)",
+                    "type": [
+                        "number",
+                        "null"
+                    ],
+                    "minimum": 0.0,
+                    "$comment": "Used when $.type is in [EFF_PACKAGE_ENERGY_CREDIT_IECC2024_HVAC_TSPR] and the VT 2024 equivalent"
+                },
+                "tsprTarget": {
+                    "description": "Target total system performance ratio (TSPR)",
+                    "type": [
+                        "number",
+                        "null"
+                    ],
+                    "minimum": 0.0,
+                    "$comment": "Used when $.type is in [EFF_PACKAGE_ENERGY_CREDIT_IECC2024_HVAC_TSPR] and the VT 2024 equivalent"
+                },
+                "tsprReference": {
+                    "description": "Reference total system performance ratio (TSPR)",
+                    "type": [
+                        "number",
+                        "null"
+                    ],
+                    "minimum": 0.0,
+                    "$comment": "Used when $.type is in [EFF_PACKAGE_ENERGY_CREDIT_IECC2024_HVAC_TSPR] and the VT 2024 equivalent"
+                },
+                "tsprMpf": {
+                    "description": "TSPR mechanical performance factor (MPF)",
+                    "type": [
+                        "number",
+                        "null"
+                    ],
+                    "minimum": 0.0,
+                    "$comment": "Used when $.type is in [EFF_PACKAGE_ENERGY_CREDIT_IECC2024_HVAC_TSPR] and the VT 2024 equivalent"
+                },
                 "type": {
                     "description": "Efficiency Package or Energy Credit Type",
                     "anyOf": [
@@ -4946,6 +5090,9 @@
                         },
                         {
                             "$ref": "comCheck.schema.json#/definitions/IECC2024EnergyCreditTypeOptions"
+                        },
+                        {
+                            "$ref": "comCheck.schema.json#/definitions/VT2024EnergyCreditTypeOptions"
                         }
                     ]
                 }
@@ -7602,6 +7749,61 @@
                 "C406.3.6 G05 Cooling energy storage",
                 "C406.3.6 G06 Service hot water energy storage",
                 "C406.3.7 G07 Building thermal mass"
+            ]
+        },
+        "VT2024EnergyCreditTypeOptions": {
+            "type": "string",
+            "enum": [
+                "ENERGY_CREDIT_VT_2024_ENVELOPE_PERFORMANCE",
+                "ENERGY_CREDIT_VT_2024_UA_REDUCTION",
+                "ENERGY_CREDIT_VT_2024_ENVELOPE_LEAK_REDUCTION",
+                "ENERGY_CREDIT_VT_2024_ADD_ROOF_INSULATION_R10",
+                "ENERGY_CREDIT_VT_2024_ADD_ROOF_INSULATION_R5",
+                "ENERGY_CREDIT_VT_2024_ADD_WALL_INSULATION_R5",
+                "ENERGY_CREDIT_VT_2024_ADD_WALL_INSULATION_R2_5",
+                "ENERGY_CREDIT_VT_2024_IMPROVE_FENESTRATION",
+                "ENERGY_CREDIT_VT_2024_HVAC_PERFORMANCE",
+                "ENERGY_CREDIT_VT_2024_HEATING_EFFICIENCY",
+                "ENERGY_CREDIT_VT_2024_COOLING_EFFICIENCY",
+                "ENERGY_CREDIT_VT_2024_RES_HVAC_CTRL",
+                "ENERGY_CREDIT_VT_2024_ENERGY_RECOVERY",
+                "ENERGY_CREDIT_VT_2024_SHW_PREHEAT_RECOVERY",
+                "ENERGY_CREDIT_VT_2024_HP_WATER_HEATER",
+                "ENERGY_CREDIT_VT_2024_SHW_PIPE_INSULATION",
+                "ENERGY_CREDIT_VT_2024_POINT_USE_WATER_HEATER",
+                "ENERGY_CREDIT_VT_2024_THERM_BALANCE_VALVES",
+                "ENERGY_CREDIT_VT_2024_SHW_HEAT_TRACE",
+                "ENERGY_CREDIT_VT_2024_SHW_SUBMETERS",
+                "ENERGY_CREDIT_VT_2024_SHW_DIST_SIZING",
+                "ENERGY_CREDIT_VT_2024_SHOWER_HEAT_RECOVERY",
+                "ENERGY_CREDIT_VT_2024_ENERGY_MONITOR",
+                "ENERGY_CREDIT_VT_2024_ENHANCED_LGT_CTRL",
+                "ENERGY_CREDIT_VT_2024_INCREASE_OCCP_SENSORS",
+                "ENERGY_CREDIT_VT_2024_INCREASE_DAYLIT_AREA",
+                "ENERGY_CREDIT_VT_2024_RES_LGT_CTRL",
+                "ENERGY_CREDIT_VT_2024_REDUCED_LGT_POWER",
+                "ENERGY_CREDIT_VT_2024_EFF_ELEVATOR",
+                "ENERGY_CREDIT_VT_2024_COM_KITCHEN_EQUIP",
+                "ENERGY_CREDIT_VT_2024_RES_KITCHEN_EQUIP",
+                "ENERGY_CREDIT_VT_2024_FAULT_DETECTION",
+                "ENERGY_CREDIT_VT_2024_RENEWABLE_ENERGY",
+                "ENERGY_CREDIT_VT_2024_LGT_LOAD_MGMT",
+                "ENERGY_CREDIT_VT_2024_HVAC_LOAD_MGMT",
+                "ENERGY_CREDIT_VT_2024_AUTO_SHAD",
+                "ENERGY_CREDIT_VT_2024_ELEC_ENERGY_STORAGE",
+                "ENERGY_CREDIT_VT_2024_COOL_ENERGY_STORAGE",
+                "ENERGY_CREDIT_VT_2024_SHW_ENERGY_STORAGE",
+                "ENERGY_CREDIT_VT_2024_BLDG_THERM_MASS",
+                "ENERGY_CREDIT_VT_2024_INSUL_EMBODIED_CARB",
+                "ENERGY_CREDIT_VT_2024_ADD_ELEC_INFRAS"
+            ]
+        },
+        "AirInfiltrationMeasurementTypeOptions": {
+            "type": "string",
+            "enum": [
+                "AIR_INFILTRATION_MEASUREMENT_UNKNOWN",
+                "AIR_INFILTRATION_MEASUREMENT_75PA",
+                "AIR_INFILTRATION_MEASUREMENT_50PA"
             ]
         },
         "Denver2022EnergyCreditTypeOptions": {

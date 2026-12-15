@@ -8,6 +8,11 @@ from comcheck_api.defaults import get_default_building_area_template
 from comcheck_api.types.core_types import WholeBuildingTypeOptions
 from comcheck_api.utilities.common import export_to_json
 
+# The project in your COMcheck account to work with. Replace this with one of
+# your project ids (client.list_projects() lists them; use the "_id" field).
+# This example saves its changes to that project.
+PROJECT_ID = "your-project-id"
+
 # Initialize client
 load_dotenv(override=True)
 client = COMcheckClient()
@@ -15,7 +20,7 @@ api_key = os.getenv("COM_API_KEY") or "your-api-key-here"
 client.set_api_key(api_key)
 
 # Get a project to work with
-project = client.get_project("your-project-id")
+project = client.get_project(PROJECT_ID)
 if not project:
     raise ValueError("Project not found")
 
@@ -27,7 +32,7 @@ updated_project = project_building_area_operations.add_building_area_to_project(
 )
 # # export the updated project to JSON for inspection
 export_to_json(updated_project, "updated_project_with_new_building_area.json")
-project = client.update_project(str(updated_project.id), updated_project)
+project = client.update_project(PROJECT_ID, updated_project)
 
 # Example 2: Update a building area
 if not project:
@@ -44,4 +49,4 @@ else:
     updated_project = project_building_area_operations.update_building_area_in_project(
         project, building_area_key, updates
     )
-    client.update_project(str(updated_project.id), updated_project)
+    client.update_project(PROJECT_ID, updated_project)
