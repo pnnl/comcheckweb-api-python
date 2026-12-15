@@ -7,7 +7,7 @@ and catch API schema mismatches at the boundary."""
 import logging
 import os
 from importlib.metadata import PackageNotFoundError, version
-from typing import Any, Dict, List, NoReturn, Optional
+from typing import Any, Dict, List, NoReturn, Optional, Tuple
 
 import httpx
 
@@ -61,6 +61,7 @@ class COMCheckApiService:
             "COMCHECK_API_URL", "https://comcheck.energycode.pnl.gov/checkweb-api/COM"
         )
         self._client: Optional[httpx.Client] = None
+        self._code_based_on: Dict[Tuple[str, str], bool] = {}
 
     def _get_client(self) -> httpx.Client:
         """Get or create HTTP client instance.
@@ -423,6 +424,37 @@ class COMCheckApiService:
             return SimulationResultResponse.model_validate(response.json())
         except Exception as error:
             self._handle_api_error(error)
+
+    def is_code_based_on(self, base_code: str, code: str) -> bool:
+        """Return whether ``code`` is ``base_code`` or is based on it.
+
+        Calls ``GET /{code}/is-code-based-on?baseCode={base_code}``. Code
+        lineage doesn't change, so each pair is asked once and the answer is
+        cached.
+
+        Args:
+            base_code: The energy code to look for, e.g. ``"CEZ_90_1_2013"``.
+            code: The energy code to check, e.g. ``"CEZ_NYC2025_9012022"``.
+
+        Returns:
+            The API's answer; ``False`` for a base code it doesn't know.
+
+        Raises:
+            COMCheckHTTPError: If the API returns an error status, e.g. 400
+                when ``code`` isn't a COMcheck energy code
+            COMCheckConnectionError: If the request fails
+        """
+        key = (base_code, code)
+        if key not in self._code_based_on:
+            try:
+                response = self._get_client().get(
+                    f"/{code}/is-code-based-on", params={"baseCode": base_code}
+                )
+                response.raise_for_status()
+                self._code_based_on[key] = response.json().get("data") is True
+            except Exception as error:
+                self._handle_api_error(error)
+        return self._code_based_on[key]
 
     def renewable_capacity(self, project_data: Dict[str, Any]) -> Dict[str, Any]:
         """Calculate required and proposed renewable capacity for a project.

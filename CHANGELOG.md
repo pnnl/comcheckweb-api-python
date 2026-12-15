@@ -37,6 +37,7 @@ Changes since 2.1.0.
 - **Renewable energy** (`project_renewable_operations`): the renewable exception, on-site systems and off-site procurement, with templates. `COMcheckClient.area_for_renewable`, `renewable_capacity` and `set_renewable_exception`
 - `validate_project` reports envelope components and energy credits whose `bldgUseKey` matches no building area (error type `building_area_reference`)
 - `comcheck_api.utilities.identifier_guard` (`identifier_problems`, `guard_project_ids`), `comcheck_api.utilities.building_area_references`, and `IdRegistry` / `id_registry_scope()` / `registry_for_project()` in `comcheck_api.utilities.id_registry`
+- `COMcheckClient.is_code_based_on(base_code, code)` asks the API (`GET /COM/{energyCode}/is-code-based-on?baseCode=...`) whether a code is `base_code` or is based on it, so state codes follow their base code. Each pair is cached per client. The air barrier and envelope simulation warnings use it
 - Examples for mechanical, credits and renewables
 
 ### Fixed

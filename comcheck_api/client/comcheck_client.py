@@ -7,7 +7,7 @@ import logging
 import os
 import warnings
 from uuid import uuid4
-from typing import Any, Dict, List, Literal, Optional, Union, overload
+from typing import Any, Callable, Dict, List, Literal, Optional, Union, overload
 
 import httpx
 
@@ -23,7 +23,6 @@ from comcheck_api.project_operations.project_credit_operations import (
 from comcheck_api.project_operations.project_renewable_operations import (
     set_renewable_exception_in_project,
 )
-from comcheck_api.utilities.energy_codes import is_code_based_on
 from comcheck_api.types.api_types import (
     EnergyCreditResult,
     WaterHeaterEfficiency,
@@ -48,6 +47,10 @@ from comcheck_api.types.core_types import (
 )
 
 Mode = Literal["python", "json"]
+
+# ``based_on(base_code, code)``: whether ``code`` is ``base_code`` or is based
+# on it (:meth:`COMcheckClient.is_code_based_on`).
+CodeBasedOn = Callable[[str, str], bool]
 
 
 # Envelope lists sent to the bulk u-value endpoint, next to ``location``.
@@ -99,7 +102,7 @@ def _enum_value(value: Any) -> Any:
 NO_AIR_BARRIER_CODES = frozenset({"CEZ_NC", "CEZ_CO_DENVER_IECC2021"})
 
 
-def _needs_air_barrier(code: Any) -> bool:
+def _needs_air_barrier(code: Any, based_on: CodeBasedOn) -> bool:
     """Return whether COMcheck Web asks for an air barrier option for ``code``.
 
     True for IECC-based codes, including state codes such as ``CEZ_VT``,
@@ -108,9 +111,9 @@ def _needs_air_barrier(code: Any) -> bool:
     which the project's location can't tell apart from 2A, so this doesn't.
     """
     code = str(_enum_value(code) or "")
-    if code in NO_AIR_BARRIER_CODES:
+    if not code or code in NO_AIR_BARRIER_CODES:
         return False
-    return is_code_based_on("CEZ_IECC2009", code)
+    return based_on("CEZ_IECC2009", code)
 
 
 def _has_envelope_assemblies(project: ComBuilding) -> bool:
@@ -124,7 +127,7 @@ def _has_envelope_assemblies(project: ComBuilding) -> bool:
 SIMULATED_ENVELOPE_PROJECT_TYPES = frozenset({"NEW_CONSTRUCTION", "ADDITION"})
 
 
-def _needs_envelope_simulation(project: ComBuilding) -> bool:
+def _needs_envelope_simulation(project: ComBuilding, based_on: CodeBasedOn) -> bool:
     """Return whether the report's envelope result comes from the simulation.
 
     For 90.1-based codes, new construction and additions are rated by the
@@ -133,15 +136,16 @@ def _needs_envelope_simulation(project: ComBuilding) -> bool:
     """
     if not _has_envelope_assemblies(project) or project.control is None:
         return False
-    if not is_code_based_on("CEZ_90_1_2013", project.control.code):
-        return False
     if _enum_value(project.projectType) not in SIMULATED_ENVELOPE_PROJECT_TYPES:
         return False
     mode = _enum_value(getattr(project.control, "complianceMode", None))
-    return mode != "PRESCRIPTIVE"
+    if mode == "PRESCRIPTIVE":
+        return False
+    code = str(_enum_value(project.control.code) or "")
+    return bool(code) and based_on("CEZ_90_1_2013", code)
 
 
-def _warn_if_simulation_not_run(project: ComBuilding) -> None:
+def _warn_if_simulation_not_run(project: ComBuilding, based_on: CodeBasedOn) -> None:
     """Warn when the report needs the envelope simulation's rating and it's unset.
 
     The report reads ``performanceRating`` and doesn't run the simulation:
@@ -149,7 +153,9 @@ def _warn_if_simulation_not_run(project: ComBuilding) -> None:
     rating of 0 is a real result (the simulation gives 0 for shortfalls under
     0.5%), so only ``None`` counts as not run.
     """
-    if not _needs_envelope_simulation(project) or project.performanceRating is not None:
+    if project.performanceRating is not None:
+        return
+    if not _needs_envelope_simulation(project, based_on):
         return
     warnings.warn(
         f"The report's envelope result for {_enum_value(project.control.code)} "
@@ -166,7 +172,7 @@ def _warn_if_simulation_not_run(project: ComBuilding) -> None:
     )
 
 
-def _warn_if_air_barrier_unset(project: ComBuilding) -> None:
+def _warn_if_air_barrier_unset(project: ComBuilding, based_on: CodeBasedOn) -> None:
     """Warn when the project's code needs an air barrier option that isn't set.
 
     Under IECC 2024 the engine doesn't evaluate the envelope without one: the
@@ -175,7 +181,7 @@ def _warn_if_air_barrier_unset(project: ComBuilding) -> None:
     if not _has_envelope_assemblies(project):
         return
     code = project.control.code if project.control else None
-    if not _needs_air_barrier(code):
+    if not _needs_air_barrier(code, based_on):
         return
     air_barrier = _enum_value(project.envelope.airBarrierComplianceType)
     unknown = AirBarrierComplianceTypeOptions.AIR_BARRIER_OPTION_UNKNOWN.value
@@ -1345,6 +1351,37 @@ class COMcheckClient:
             )
         return result_response.data.model_dump(mode="python")
 
+    def is_code_based_on(self, base_code: Any, code: Any) -> bool:
+        """Return whether ``code`` is ``base_code`` or is based on it.
+
+        The COMcheck Web API answers this, so state and local codes follow the
+        code they're based on, for example::
+
+            client.is_code_based_on("CEZ_90_1_2013", "CEZ_NYC2025_9012022")  # True
+            client.is_code_based_on("CEZ_IECC2018", "CEZ_VT")  # True
+
+        Each pair is asked once per client and cached.
+
+        Args:
+            base_code: The energy code to look for. An
+                :class:`~comcheck_api.types.core_types.EnergyCodeOptions`
+                member or its name.
+            code: The energy code to check, such as ``project.control.code``.
+
+        Returns:
+            Whether ``code`` is ``base_code`` or is based on it. ``False`` when
+            either is empty or ``base_code`` isn't a code COMcheck Web knows.
+
+        Raises:
+            COMCheckHTTPError: With status 400 when ``code`` isn't a COMcheck
+                energy code.
+        """
+        base_code = str(_enum_value(base_code) or "")
+        code = str(_enum_value(code) or "")
+        if not base_code or not code:
+            return False
+        return self._service.is_code_based_on(base_code, code)
+
     def check_UA_compliance(self, project: ComBuilding) -> Any:
         """Check UA path compliance for a project.
 
@@ -1360,7 +1397,7 @@ class COMcheckClient:
         Returns:
             The compliance results payload returned by the API.
         """
-        _warn_if_air_barrier_unset(project)
+        _warn_if_air_barrier_unset(project, self.is_code_based_on)
         project_data = project.model_dump(mode="json")
         response = self._service.check_UA_compliance(project_data)
         return response.get("data")
@@ -1429,8 +1466,8 @@ class COMcheckClient:
         :meth:`get_simulation_result`) and copy ``performanceRating`` and
         ``energyCreditPerformanceRating`` onto the project.
         """
-        _warn_if_air_barrier_unset(project)
-        _warn_if_simulation_not_run(project)
+        _warn_if_air_barrier_unset(project, self.is_code_based_on)
+        _warn_if_simulation_not_run(project, self.is_code_based_on)
         report_data = {
             "building": project.model_dump(mode="json"),
             "envelope": envelope,

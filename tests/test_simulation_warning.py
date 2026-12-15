@@ -21,9 +21,13 @@ from comcheck_api.defaults import (
     get_default_building_area_template,
     get_default_project_template,
 )
+from tests.code_lineage import based_on, code_lineage_response
 
 
 def _handler(request: httpx.Request) -> httpx.Response:
+    lineage = code_lineage_response(request)
+    if lineage is not None:
+        return lineage
     return httpx.Response(200, json={"url": "https://x", "fileName": "r.pdf"})
 
 
@@ -111,4 +115,4 @@ def test_no_simulation_warning(client, project):
 )
 def test_needs_envelope_simulation(code, project_type, needed):
     project = _project(code=code, project_type=project_type)
-    assert _needs_envelope_simulation(project) is needed
+    assert _needs_envelope_simulation(project, based_on) is needed

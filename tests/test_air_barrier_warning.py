@@ -21,10 +21,14 @@ from comcheck_api.defaults import (
     get_default_building_area_template,
     get_default_project_template,
 )
+from tests.code_lineage import based_on, code_lineage_response
 from comcheck_api.types.core_types import AirBarrierComplianceTypeOptions as Air
 
 
 def _handler(request: httpx.Request) -> httpx.Response:
+    lineage = code_lineage_response(request)
+    if lineage is not None:
+        return lineage
     if request.url.path.endswith("/report"):
         return httpx.Response(200, json={"url": "https://x", "fileName": "r.pdf"})
     return httpx.Response(200, json={"message": "ok", "data": {}})
@@ -101,4 +105,4 @@ def test_no_air_barrier_warning(client, project):
     ],
 )
 def test_needs_air_barrier(code, needed):
-    assert _needs_air_barrier(code) is needed
+    assert _needs_air_barrier(code, based_on) is needed
