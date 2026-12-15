@@ -51,6 +51,6 @@ jobs:
 
       - name: Run live integration tests
         run: >
-          uv run pytest -q --integration
+          uv run pytest -q --tb=line --integration
           tests/test_comcheck_client.py
           tests/project_operation_tests

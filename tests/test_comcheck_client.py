@@ -23,6 +23,8 @@ import httpx
 import pytest
 from dotenv import load_dotenv
 
+from tests.conftest import record_live_id
+
 from comcheck_api import (
     project_building_area_operations as ba_ops,
     project_credit_operations as cr_ops,
@@ -317,6 +319,7 @@ def test_fetch_single_project(client: COMcheckClient):
     project_list = _live(client.list_projects)
     if not project_list or not (project_id := project_list[0].get("_id")):
         pytest.skip("No projects in the account to fetch.")
+    record_live_id(project_id)
 
     project = client.get_project(project_id)
     assert project is not None
