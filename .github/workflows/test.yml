@@ -13,6 +13,10 @@ on:
       - develop
   workflow_dispatch:
 
+# Both jobs only check out the code and run local commands.
+permissions:
+  contents: read
+
 jobs:
   test:
     runs-on: ubuntu-latest
