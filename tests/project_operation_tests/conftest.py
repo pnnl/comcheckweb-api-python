@@ -7,6 +7,8 @@ import uuid
 
 import pytest
 
+from tests.conftest import record_live_id
+
 from comcheck_api.client import COMcheckClient
 from comcheck_api.utilities.common import export_to_json
 from comcheck_api.types.core_types import *
@@ -57,6 +59,7 @@ def project(request, client: COMcheckClient) -> ComBuilding:
             if os.getenv("REQUIRE_LIVE_API") == "1":
                 pytest.fail(reason)
             pytest.skip(reason)
+        record_live_id(project_id)
         snapshot = client.get_project(project_id, mode="json")
         os.makedirs("testProjectJson", exist_ok=True)
         export_to_json(snapshot, "testProjectJson/initialProject.json")
