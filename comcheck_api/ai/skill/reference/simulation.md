@@ -5,8 +5,8 @@ based on 90.1 (2013 to 2022) and on IECC 2024. The baseline and proposed
 buildings differ only in the envelope (same HVAC, infiltration and loads), so
 lighting, mechanical and renewable inputs don't change the result. For
 IECC 2024-based codes only `energyCreditPerformanceRating` is calculated; the
-other values are 0. Other IECC codes end as `FAILED` ("'<code>' is not a
-valid Energy Code").
+other values are 0. Other IECC codes end as `FAILED`
+(`'CEZ_IECC2021' is not a valid Energy Code`, with the project's code).
 When to run it (`generate_report` only reads the ratings stored on the
 project; it never runs the simulation):
 
@@ -58,7 +58,7 @@ guaranteed stable; treat anything else as "still in progress."
 | `RUNNING_SIMULATIONS` | no | Energy simulations are executing |
 | `CALCULATING_RESULTS` | no | Post-processing performance metrics |
 | `SUCCESS` | **yes** | Result is ready; call `get_simulation_result` |
-| `FAILED` | **yes** | With `message` "Compliance check failed": the envelope doesn't comply and the result has its rating. Any other message ("Simulation failed - check your input", "'<code>' is not a valid Energy Code", ...): an error |
+| `FAILED` | **yes** | With `message` "Compliance check failed": the envelope doesn't comply and the result has its rating. Any other message ("Simulation failed - check your input", `'CEZ_IECC2021' is not a valid Energy Code`, ...): an error |
 | (any other value) | no | Future / unknown server state — keep polling |
 
 Because `SimulationStatus` is a `StrEnum`, `==` works against both
