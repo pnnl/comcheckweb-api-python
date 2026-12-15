@@ -208,7 +208,14 @@
                 },
                 "projectSubType": {
                     "description": "Project sub-type",
-                    "$ref": "comCheck.schema.json#/definitions/ProjectSubTypeOptions",
+                    "anyOf": [
+                        {
+                            "$ref": "comCheck.schema.json#/definitions/ProjectSubTypeOptions"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ],
                     "default": "CONSTRUCTION_COMPLETE",
                     "$comment": "The availability of sub-type is based on the project type selected.",
                     "effective_energy_codes": [
@@ -218,7 +225,14 @@
                 },
                 "projectMechanicalType": {
                     "description": "Project mechanical system type",
-                    "$ref": "comCheck.schema.json#/definitions/ProjectMechanicalTypeOptions",
+                    "anyOf": [
+                        {
+                            "$ref": "comCheck.schema.json#/definitions/ProjectMechanicalTypeOptions"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ],
                     "default": "PROJECT_HVAC_WITH_CENTRAL",
                     "$comment": "The availability of sub-type is based on the project sub-type selected.",
                     "effective_energy_codes": [
@@ -414,8 +428,7 @@
                 "projectTitle": {
                     "description": "Project title",
                     "type": [
-                        "string",
-                        "null"
+                        "string"
                     ],
                     "default": "New Project"
                 },
@@ -749,10 +762,7 @@
                 },
                 "useVltDetails": {
                     "description": "use visible transmittance details in fenestration for calculation",
-                    "type": [
-                        "boolean",
-                        "null"
-                    ],
+                    "type": "boolean",
                     "default": false
                 },
                 "useCoolRoofPerformanceDetails": {
@@ -814,34 +824,32 @@
                 },
                 "applyWindowPctAllowanceForDaylighting": {
                     "description": "Apply window percentage allowance for daylighting, default false",
-                    "type": [
-                        "boolean",
-                        "null"
-                    ],
+                    "type": "boolean",
                     "default": false,
                     "$comment": "Applicable when $.projectType == ALTERATION"
                 },
                 "applySkylightPctAllowanceForDaylighting": {
                     "description": "Apply skylight percentage allowance for daylighting, default false",
-                    "type": [
-                        "boolean",
-                        "null"
-                    ],
+                    "type": "boolean",
                     "default": false,
                     "$comment": "Applicable when $.projectType == ALTERATION"
                 },
                 "airBarrierComplianceType": {
                     "description": "Air barrier compliance type",
-                    "$ref": "comCheck.schema.json#/definitions/AirBarrierComplianceTypeOptions",
+                    "anyOf": [
+                        {
+                            "$ref": "comCheck.schema.json#/definitions/AirBarrierComplianceTypeOptions"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ],
                     "default": "AIR_BARRIER_OPTION_UNKNOWN",
                     "$comment": "Applicable when $.projectType == ALTERATION"
                 },
                 "useOrientDetails": {
                     "description": "Deprecated boolean",
-                    "type": [
-                        "boolean",
-                        "null"
-                    ],
+                    "type": "boolean",
                     "default": true,
                     "$comment": "Applicable when $.projectType == ALTERATION"
                 }
@@ -932,10 +940,7 @@
                 },
                 "assemblyType": {
                     "description": "Name of the component, written as '<category>:<name>', for example 'Ext Wall:Exterior Wall'. Unique within the project",
-                    "type": [
-                        "string",
-                        "null"
-                    ],
+                    "type": "string",
                     "default": "Ext Wall:Exterior Wall",
                     "$comment": "The category shall always be 'Ext Wall'"
                 },
@@ -3913,10 +3918,7 @@
                 },
                 "coolingEquipCapacity": {
                     "description": "Cooling equipment capacity, kBtu/hr as default, but can be tons based on system type.",
-                    "type": [
-                        "number",
-                        "null"
-                    ],
+                    "type": "number",
                     "minimum": 0.0,
                     "unit": "kBtu/hr",
                     "default": 0.0
@@ -3936,18 +3938,12 @@
                 },
                 "descriptionCoolEquip": {
                     "description": "name of the cooling equipment",
-                    "type": [
-                        "string",
-                        "null"
-                    ],
+                    "type": "string",
                     "default": "Cooling Equip"
                 },
                 "descriptionHeatEquip": {
                     "description": "name of the heating equipment",
-                    "type": [
-                        "string",
-                        "null"
-                    ],
+                    "type": "string",
                     "default": "Heating Equip"
                 },
                 "distribution": {
@@ -3967,10 +3963,7 @@
                 },
                 "electricReheat": {
                     "description": "Electric reheat",
-                    "type": [
-                        "boolean",
-                        "null"
-                    ],
+                    "type": "boolean",
                     "default": false
                 },
                 "fanControl": {
@@ -3980,10 +3973,7 @@
                 },
                 "fanPoweredVav": {
                     "description": "Flag to identify whether the VAV system is fan powered",
-                    "type": [
-                        "boolean",
-                        "null"
-                    ],
+                    "type": "boolean",
                     "default": false
                 },
                 "fanSystemKey": {
@@ -4106,10 +4096,7 @@
                     ]
                 },
                 "requirementAnswer": {
-                    "type": [
-                        "array",
-                        "null"
-                    ],
+                    "type": "array",
                     "items": {
                         "$ref": "comCheck.schema.json#/definitions/Requirements"
                     },
@@ -4402,10 +4389,7 @@
                     ]
                 },
                 "requirementAnswer": {
-                    "type": [
-                        "array",
-                        "null"
-                    ],
+                    "type": "array",
                     "items": {
                         "$ref": "comCheck.schema.json#/definitions/Requirements"
                     },
@@ -4772,10 +4756,7 @@
                     ]
                 },
                 "requirementAnswer": {
-                    "type": [
-                        "array",
-                        "null"
-                    ],
+                    "type": "array",
                     "items": {
                         "$ref": "comCheck.schema.json#/definitions/Requirements"
                     },

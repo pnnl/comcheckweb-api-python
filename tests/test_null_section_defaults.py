@@ -152,3 +152,79 @@ def test_update_project_with_null_renewable_on_server():
     assert body["envelope"]["id"] == 1
     assert isinstance(body["renewable"], dict)
     assert body["renewable"].get("id") is None
+
+
+# Fields the schema (and the COMcheck Web backend) require a value in, but
+# legacy projects store as null, load as the field's default.
+
+
+def test_null_in_non_nullable_field_loads_as_default():
+    data = _project_dict()
+    data["envelope"]["applyWindowPctAllowanceForDaylighting"] = None
+    data["envelope"]["useVltDetails"] = None
+    data["project"]["projectTitle"] = None
+
+    project = ComBuilding.model_validate(data)
+
+    assert project.envelope.applyWindowPctAllowanceForDaylighting is False
+    assert project.envelope.useVltDetails is False
+    assert project.project.projectTitle == "New Project"
+    dumped = project.model_dump(mode="json")
+    assert dumped["envelope"]["applyWindowPctAllowanceForDaylighting"] is False
+
+
+def test_null_in_hvac_system_loads_as_default():
+    from comcheck_api.types.core_types import HVACSystem
+
+    system = HVACSystem.model_validate(
+        {
+            "description": "RTU",
+            "coolingEquipment": None,
+            "electricReheat": None,
+            "requirementAnswer": None,
+        }
+    )
+
+    assert system.coolingEquipment == "UNKNOWN_COOLING_EQUIPMENT"
+    assert system.electricReheat is False
+    assert system.requirementAnswer == []
+
+
+def test_list_default_is_not_shared():
+    from comcheck_api.types.core_types import HVACPlant
+
+    first = HVACPlant.model_validate({"requirementAnswer": None})
+    first.requirementAnswer.append("x")
+
+    assert HVACPlant.model_validate({"requirementAnswer": None}).requirementAnswer == []
+
+
+def test_null_stays_null_where_the_schema_allows_it():
+    data = _project_dict()
+    data["projectSubType"] = None
+    data["envelope"]["useCoolRoofPerformanceDetails"] = None
+
+    project = ComBuilding.model_validate(data)
+
+    assert project.projectSubType is None
+    assert project.envelope.useCoolRoofPerformanceDetails is None
+
+
+def test_null_assembly_type_is_not_defaulted():
+    from comcheck_api.defaults import get_default_ag_wall_template
+    from comcheck_api.types.core_types import AgWall
+
+    wall = get_default_ag_wall_template().model_dump(mode="json")
+    wall["assemblyType"] = None
+
+    # assemblyType is the wall's unique name; a default can't stand in for it.
+    assert AgWall.model_validate(wall).assemblyType is None
+
+
+def test_non_null_value_is_kept():
+    data = _project_dict()
+    data["envelope"]["applyWindowPctAllowanceForDaylighting"] = True
+
+    project = ComBuilding.model_validate(data)
+
+    assert project.envelope.applyWindowPctAllowanceForDaylighting is True

@@ -7,6 +7,7 @@ from typing import Any, Optional, Self, TypeVar
 from pydantic.main import _model_construction
 from pydantic import BaseModel, model_serializer, model_validator
 from comcheck_api.managers.data_manager import DataManager, get_manager_class
+from comcheck_api.types.null_field_defaults import null_as_default_fields
 from comcheck_api.types.null_section_defaults import fill_null_sections
 
 _PYDANTIC_MISSING: Any
@@ -27,17 +28,24 @@ def _null_as_unset_fields(cls: type[BaseModel]) -> frozenset[str]:
     """Return the fields of ``cls`` for which an input ``None`` means "not set".
 
     These are the optional fields (default ``MISSING``) whose type does not
-    allow ``None``, such as ``FanSystemPressureDropCredits.designCredit``.
+    allow ``None``, such as ``FanSystemPressureDropCredits.designCredit``, and
+    the fields the schema doesn't allow ``None`` in but gives a default, such
+    as ``Envelope.applyWindowPctAllowanceForDaylighting``, which then get
+    their default (see :mod:`comcheck_api.types.null_field_defaults`).
     """
     fields = _NULL_AS_UNSET_FIELDS.get(cls)
     if fields is None:
-        fields = frozenset(
+        unset = frozenset(
             name
             for name, field in cls.model_fields.items()
             if _PYDANTIC_MISSING is not None
             and field.default is _PYDANTIC_MISSING
             and type(None) not in typing.get_args(field.annotation)
         )
+        # Fields the schema doesn't allow null in but gives a default: their
+        # key is dropped too, so they get the default.
+        defaulted = null_as_default_fields(cls.__name__) & cls.model_fields.keys()
+        fields = unset | defaulted
         _NULL_AS_UNSET_FIELDS[cls] = fields
     return fields
 
@@ -71,8 +79,10 @@ class CustomBaseModel(BaseModel):
         The API returns ``null`` for inputs that were never set, including
         fields the schema types as non-nullable (e.g. a pressure drop credit's
         ``designCredit``). Rejecting those would make saved projects fail to
-        load, so the key is dropped and the field stays ``MISSING``. Required
-        fields, and fields whose type allows ``None``, are unaffected.
+        load, so the key is dropped and the field stays ``MISSING``. The same
+        is done for fields the schema requires a value in but gives a default,
+        which then get the default, as COMcheck Web sends for them. Required
+        fields, and fields the schema allows ``None`` in, are unaffected.
         """
         if not isinstance(data, dict):
             return data
