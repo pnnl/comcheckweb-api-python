@@ -6,8 +6,18 @@ and are used internally by :class:`~comcheck_api.api.COMCheckApiService` and
 """
 
 from enum import StrEnum
-from typing import Any
+from typing import Any, Final
 from pydantic import BaseModel, ConfigDict
+
+SIMULATION_NOT_COMPLIANT_MESSAGE: Final = "Compliance check failed"
+"""The ``message`` of a ``FAILED`` simulation whose envelope doesn't comply.
+
+The 90.1 envelope simulation stops as ``FAILED`` with exactly this message
+when ``performanceRating`` is below -5%; the result still has the rating.
+Every other ``FAILED`` message is an error, including one that starts with
+the same words ("Compliance check failed. energy code ... is not supported
+..."), so compare the whole message.
+"""
 
 
 class SimulationStatus(StrEnum):
@@ -104,10 +114,13 @@ class SimulationResultInfo(BaseModel):
 
     Attributes:
         sessionId: The simulation session identifier.
-        performanceRating: Overall performance rating (percentage).
-        energyCreditPerformanceRating: Energy credit performance rating.
-        proposedBpf: Proposed building performance factor.
-        baselineBpf: Baseline building performance factor.
+        performanceRating: Envelope performance rating, in %:
+            ``100 * (baselineBpf - proposedBpf) / baselineBpf``. Positive
+            means the proposed envelope costs less to run than the baseline.
+        energyCreditPerformanceRating: The same comparison against the
+            baseline used for energy credits.
+        proposedBpf: Annual energy cost of the proposed building ($).
+        baselineBpf: Annual energy cost of the baseline building ($).
     """
 
     sessionId: str

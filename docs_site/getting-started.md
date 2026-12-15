@@ -265,29 +265,25 @@ See [Renewable Energy](api/operations/renewable-energy.md).
 ### Save and run a compliance simulation
 
 ```python
-import time
-from comcheck_api.types import SimulationStatus
-
-# Save changes
-client.update_project("project-id", project)
+# Save changes and keep the refreshed project
+project = client.update_project("project-id", project)
 
 # Start simulation
 session_id = client.start_run_simulation(project)
 
-# Poll until terminal — only SUCCESS and FAILED are guaranteed terminal states.
-# Don't poll faster than every 5 seconds.
-while True:
-    status = client.get_simulation_status(session_id)
-    if status["status"] == SimulationStatus.SUCCESS:
-        break
-    if status["status"] == SimulationStatus.FAILED:
-        raise RuntimeError(f"Simulation failed: {status.get('message')}")
-    time.sleep(5)
-
-# Get results
-result = client.get_simulation_result(session_id)
+# Wait for the result (checks every 5 seconds). It's returned when the
+# simulation finishes or the envelope doesn't comply, and
+# COMCheckSimulationError is raised on an error.
+result = client.wait_for_simulation_result(session_id)
 print(f"Performance Rating: {result['performanceRating']}")
+
+# Copy the ratings onto the project so the report uses them
+project.performanceRating = result["performanceRating"]
+project.energyCreditPerformanceRating = result["energyCreditPerformanceRating"]
 ```
+
+For a new construction or addition under a 90.1-based code, `generate_report`
+reads the envelope result from `performanceRating` and warns while it's unset.
 
 See [Simulation](api/simulation.md) and [Compliance & Reports](api/compliance.md).
 

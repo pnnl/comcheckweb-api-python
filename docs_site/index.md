@@ -36,10 +36,7 @@ Mechanical requirements (`requirementAnswer` on HVAC systems, plants, and water 
 ## Quick Start
 
 ```python
-import time
-
 from comcheck_api import COMcheckClient
-from comcheck_api.types import SimulationStatus
 
 # Initialize the client
 client = COMcheckClient(api_key="your-api-key")
@@ -47,15 +44,10 @@ client = COMcheckClient(api_key="your-api-key")
 # Fetch a project
 project = client.get_project("project-id")
 
-# Run a compliance simulation and wait for it to finish
+# Run the envelope simulation and wait for its result
 session_id = client.start_run_simulation(project)
-while True:
-    status = client.get_simulation_status(session_id)
-    if status["status"] in (SimulationStatus.SUCCESS, SimulationStatus.FAILED):
-        break
-    time.sleep(5)  # don't poll faster than every 5 seconds
-
-result = client.get_simulation_result(session_id)
+result = client.wait_for_simulation_result(session_id)
+print(result["performanceRating"])
 ```
 
 See [Getting Started](getting-started.md) for the full walkthrough.

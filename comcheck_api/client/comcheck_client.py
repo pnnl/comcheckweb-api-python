@@ -5,6 +5,7 @@ and return either Pydantic models, primitives, or raw dicts depending on the ope
 
 import logging
 import os
+import time
 import warnings
 from uuid import uuid4
 from typing import Any, Callable, Dict, List, Literal, Optional, Union, overload
@@ -24,6 +25,8 @@ from comcheck_api.project_operations.project_renewable_operations import (
     set_renewable_exception_in_project,
 )
 from comcheck_api.types.api_types import (
+    SIMULATION_NOT_COMPLIANT_MESSAGE,
+    SimulationStatus,
     EnergyCreditResult,
     WaterHeaterEfficiency,
     HVACSystemEfficiency,
@@ -161,12 +164,63 @@ def _warn_if_simulation_not_run(project: ComBuilding, based_on: CodeBasedOn) -> 
         f"The report's envelope result for {_enum_value(project.control.code)} "
         "comes from the envelope simulation, but performanceRating isn't set, "
         "so the envelope will show as TBD. Run the simulation first: "
-        "client.start_run_simulation(project), wait until "
-        "client.get_simulation_status(session_id)['status'] is 'SUCCESS' or "
-        "'FAILED' ('FAILED' is also given when the project doesn't comply), then "
-        "copy performanceRating and energyCreditPerformanceRating from "
-        "client.get_simulation_result(session_id) onto the project. A result "
-        "without a baselineBpf is a simulation error, not a rating.",
+        "session_id = client.start_run_simulation(project), then "
+        "result = client.wait_for_simulation_result(session_id), and copy "
+        "performanceRating and energyCreditPerformanceRating from result "
+        "onto the project.",
+        UserWarning,
+        stacklevel=3,
+    )
+
+
+# Energy credit types worth max(0, energyCreditPerformanceRating * 10)
+# credits: 90.1-2022, IECC 2024 and Vermont 2024 (COMcheck Web's engine,
+# efficiencyPackage.cpp).
+ENVELOPE_PERFORMANCE_CREDIT_TYPES = frozenset(
+    {
+        "EFF_PACKAGE_ENERGY_CREDIT_ENHANCED_ENVELOPE_PERFORMANCE",
+        "EFF_PACKAGE_ENERGY_CREDIT_IECC2024_ENVELOPE_PERFORMANCE_APPXC",
+        "ENERGY_CREDIT_VT_2024_ENVELOPE_PERFORMANCE",
+    }
+)
+
+
+def _envelope_performance_credit_types(project: ComBuilding) -> List[str]:
+    """Return the envelope performance credit types the project claims."""
+    packages = getattr(project, "efficiencyPackages", None)
+    if not isinstance(packages, list):
+        return []
+    claimed = {_enum_value(getattr(package, "type", None)) for package in packages}
+    return sorted(claimed & ENVELOPE_PERFORMANCE_CREDIT_TYPES)
+
+
+def _warn_if_energy_credit_simulation_not_run(
+    project: ComBuilding, based_on: CodeBasedOn
+) -> None:
+    """Warn when an envelope performance credit needs a rating that's unset.
+
+    These credits are calculated from ``energyCreditPerformanceRating``, which
+    only the envelope simulation gives. Without it the credit is 0. A 90.1
+    project that also lacks ``performanceRating`` already gets the envelope
+    simulation warning, which covers both ratings.
+    """
+    if project.energyCreditPerformanceRating is not None:
+        return
+    credit_types = _envelope_performance_credit_types(project)
+    if not credit_types:
+        return
+    if project.performanceRating is None and _needs_envelope_simulation(
+        project, based_on
+    ):
+        return
+    warnings.warn(
+        f"The project claims {', '.join(credit_types)}, which is calculated "
+        "from the envelope simulation's energyCreditPerformanceRating, but "
+        "energyCreditPerformanceRating isn't set, so the credit will be 0. Run "
+        "the simulation first: session_id = client.start_run_simulation(project), "
+        "then result = client.wait_for_simulation_result(session_id), and copy "
+        "energyCreditPerformanceRating (and performanceRating) from result onto "
+        "the project.",
         UserWarning,
         stacklevel=3,
     )
@@ -1272,7 +1326,9 @@ class COMcheckClient:
     ) -> str:
         """Start a compliance simulation run for a project.
 
-        If *project_id* is supplied the project is persisted via
+        The envelope u-values are always refreshed first with
+        :meth:`update_uvalues`, which writes them onto ``project``. If
+        *project_id* is supplied the project is then persisted via
         :meth:`update_project` before the simulation is launched.
 
         Args:
@@ -1281,8 +1337,9 @@ class COMcheckClient:
                 project is saved before the simulation starts.
 
         Returns:
-            The simulation session ID that can be passed to
-            :meth:`get_simulation_status` and :meth:`get_simulation_result`.
+            The simulation session ID to pass to
+            :meth:`wait_for_simulation_result` (or to
+            :meth:`get_simulation_status` and :meth:`get_simulation_result`).
 
         Raises:
             COMCheckSimulationError: If the API returns no session data.
@@ -1318,7 +1375,14 @@ class COMcheckClient:
             A dict containing ``sessionId``, ``status``, and optional
             ``message``. ``status`` is one of the values defined in
             :class:`comcheck_api.types.SimulationStatus`. Terminal
-            values are ``"SUCCESS"`` and ``"FAILED"``.
+            values are ``"SUCCESS"`` and ``"FAILED"``. ``"FAILED"`` with
+            exactly the message
+            :data:`~comcheck_api.types.SIMULATION_NOT_COMPLIANT_MESSAGE`
+            means the envelope doesn't comply (a 90.1 rating below -5%) and
+            the result has its rating; any other ``"FAILED"`` message is an
+            error. ``"SUCCESS"`` means the simulation finished, not that the
+            envelope complies. :meth:`wait_for_simulation_result` handles
+            this for you.
 
         Raises:
             COMCheckSimulationError: If the status cannot be retrieved.
@@ -1339,7 +1403,12 @@ class COMcheckClient:
         Returns:
             A dict containing ``sessionId``, ``performanceRating``,
             ``energyCreditPerformanceRating``, ``proposedBpf``, and
-            ``baselineBpf``.
+            ``baselineBpf``. Each value except ``sessionId`` is ``None``
+            until the simulation saves it; for a project that doesn't comply
+            the ratings are saved a moment after the ``"FAILED"`` status, so
+            fetch again while ``performanceRating`` is ``None``. For codes
+            based on IECC 2024 only ``energyCreditPerformanceRating`` is
+            calculated, and the others are 0.
 
         Raises:
             COMCheckSimulationError: If the result cannot be retrieved.
@@ -1350,6 +1419,81 @@ class COMcheckClient:
                 f"Failed to get simulation result for session {session_id}"
             )
         return result_response.data.model_dump(mode="python")
+
+    def wait_for_simulation_result(
+        self,
+        session_id: str,
+        timeout: float = 900,
+        interval: float = 5,
+    ) -> Dict[str, Any]:
+        """Wait for a simulation to finish and return its result.
+
+        Polls :meth:`get_simulation_status` every *interval* seconds until
+        the status is ``"SUCCESS"`` or ``"FAILED"``, then returns
+        :meth:`get_simulation_result` unchanged. There are three outcomes:
+
+        - **Finished** (``"SUCCESS"``): returns the result with all the
+          ratings. Finishing doesn't mean the envelope complies: check
+          ``performanceRating``. The report passes the envelope at 0 or
+          more. For codes based on IECC 2024 only
+          ``energyCreditPerformanceRating`` is calculated.
+        - **Doesn't comply** (``"FAILED"`` with the message
+          :data:`~comcheck_api.types.SIMULATION_NOT_COMPLIANT_MESSAGE`):
+          returns the result. ``performanceRating`` is below -5% and
+          ``energyCreditPerformanceRating`` is 0. The server saves these a
+          moment after the status, so this waits until
+          ``performanceRating`` is set.
+        - **Error** (any other ``"FAILED"`` message): raises
+          :class:`~comcheck_api.exceptions.COMCheckSimulationError` with the
+          message.
+
+        Args:
+            session_id: The session ID returned by :meth:`start_run_simulation`.
+            timeout: Seconds to wait in total before raising ``TimeoutError``.
+                A simulation usually takes a few minutes.
+            interval: Seconds between requests. Defaults to 5; don't poll
+                faster than that.
+
+        Returns:
+            The :meth:`get_simulation_result` dict, unchanged.
+
+        Raises:
+            ValueError: If *timeout* or *interval* isn't greater than 0.
+            COMCheckSimulationError: If the simulation ends with an error, or
+                its status or result can't be retrieved.
+            TimeoutError: If the result isn't ready within *timeout* seconds.
+        """
+        if timeout <= 0 or interval <= 0:
+            raise ValueError("timeout and interval must be greater than 0")
+        deadline = time.monotonic() + timeout
+
+        def wait() -> None:
+            if time.monotonic() + interval > deadline:
+                raise TimeoutError(
+                    f"Simulation {session_id} didn't finish within {timeout} s"
+                )
+            time.sleep(interval)
+
+        while True:
+            status = self.get_simulation_status(session_id)
+            if status["status"] in (SimulationStatus.SUCCESS, SimulationStatus.FAILED):
+                break
+            wait()
+
+        message = status.get("message")
+        if (
+            status["status"] == SimulationStatus.FAILED
+            and message != SIMULATION_NOT_COMPLIANT_MESSAGE
+        ):
+            raise COMCheckSimulationError(
+                f"Simulation {session_id} failed: {message or 'no message'}"
+            )
+
+        result = self.get_simulation_result(session_id)
+        while result.get("performanceRating") is None:
+            wait()
+            result = self.get_simulation_result(session_id)
+        return result
 
     def is_code_based_on(self, base_code: Any, code: Any) -> bool:
         """Return whether ``code`` is ``base_code`` or is based on it.
@@ -1436,6 +1580,28 @@ class COMcheckClient:
         (e.g. ``webbrowser.open(report["url"])``, stream it onward, or save it
         via *download*).
 
+        Emits a :class:`UserWarning`, like :meth:`check_UA_compliance`, when
+        the project's energy code needs an air barrier compliance option that
+        isn't set.
+
+        For codes based on 90.1-2013, the envelope result of a new
+        construction or addition (unless the compliance mode is prescriptive)
+        comes from the envelope simulation, which this call doesn't run: it
+        reads the project's ``performanceRating``. While that is ``None``, the
+        report shows "Envelope TBD: Compliance results are out of date", and
+        a :class:`UserWarning` says so. Run the simulation first
+        (:meth:`start_run_simulation`, :meth:`wait_for_simulation_result`)
+        and copy ``performanceRating`` and
+        ``energyCreditPerformanceRating`` onto the project.
+
+        The envelope performance energy credits
+        (``EFF_PACKAGE_ENERGY_CREDIT_ENHANCED_ENVELOPE_PERFORMANCE``,
+        ``EFF_PACKAGE_ENERGY_CREDIT_IECC2024_ENVELOPE_PERFORMANCE_APPXC`` and
+        ``ENERGY_CREDIT_VT_2024_ENVELOPE_PERFORMANCE``) are calculated from
+        ``energyCreditPerformanceRating``, which also comes from the
+        simulation. A :class:`UserWarning` says so when the project claims one
+        while it's ``None``; the credit is then 0.
+
         Args:
             project: The project data to generate a report for.
             envelope: Whether to include the envelope section in the report.
@@ -1453,21 +1619,13 @@ class COMcheckClient:
             The report metadata dict with ``url`` (the presigned S3 URL),
             ``expires``, and ``fileName``.
 
-        Emits a :class:`UserWarning`, like :meth:`check_UA_compliance`, when
-        the project's energy code needs an air barrier compliance option that
-        isn't set.
-
-        For 90.1-based codes, the envelope result of a new construction or
-        addition comes from the envelope simulation, which this call doesn't
-        run: it reads the project's ``performanceRating``. Without it, the
-        report shows "Envelope TBD: Compliance results are out of date", and
-        a :class:`UserWarning` says so. Run the simulation first
-        (:meth:`start_run_simulation`, :meth:`get_simulation_status`,
-        :meth:`get_simulation_result`) and copy ``performanceRating`` and
-        ``energyCreditPerformanceRating`` onto the project.
+        Raises:
+            httpx.HTTPStatusError: If *download* is ``True`` and the PDF
+                can't be downloaded from the presigned URL.
         """
         _warn_if_air_barrier_unset(project, self.is_code_based_on)
         _warn_if_simulation_not_run(project, self.is_code_based_on)
+        _warn_if_energy_credit_simulation_not_run(project, self.is_code_based_on)
         report_data = {
             "building": project.model_dump(mode="json"),
             "envelope": envelope,

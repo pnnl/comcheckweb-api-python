@@ -54,9 +54,14 @@ Triggers:
   functions that return Pydantic models filled with sensible defaults.
   Always start from these.
 - **Simulation flow is async**: `start_run_simulation` returns a
-  session ID. Poll `get_simulation_status` until status is
-  `"SUCCESS"` (terminal-ok) or `"FAILED"` (terminal-error), then call
-  `get_simulation_result`. See `comcheck_api.types.SimulationStatus`
+  session ID; `wait_for_simulation_result(session_id, timeout=900,
+  interval=5)` waits and returns the server's result unchanged. It
+  returns for `"SUCCESS"` and for a project that doesn't comply
+  (`"FAILED"` with exactly `SIMULATION_NOT_COMPLIANT_MESSAGE`,
+  "Compliance check failed"), and raises `COMCheckSimulationError` on any
+  other `"FAILED"`. `"SUCCESS"` doesn't mean it complies: check
+  `performanceRating` (0 or more passes). It's the envelope simulation
+  (90.1 Appendix C), for 90.1- and IECC 2024-based codes only. See `comcheck_api.types.SimulationStatus`
   for known lifecycle values (the catalog isn't exhaustive — only
   the terminal pair is guaranteed stable).
 - **U-values are calculated server-side**: `update_uvalues(project)`
@@ -114,11 +119,9 @@ Triggers:
 
 ```python
 import os
-import time
 
 from comcheck_api import COMcheckClient
 from comcheck_api.defaults import get_default_project_template
-from comcheck_api.types import SimulationStatus
 
 # Client does NOT auto-read COM_API_KEY — pass it in.
 client = COMcheckClient(api_key=os.environ["COM_API_KEY"])
@@ -130,16 +133,9 @@ project.project.projectTitle = "5,000 sqft office in Seattle"
 # Run a simulation
 session_id = client.start_run_simulation(project)
 
-# Poll until terminal — SUCCESS or FAILED
-while True:
-    status = client.get_simulation_status(session_id)
-    if status["status"] == SimulationStatus.SUCCESS:
-        break
-    if status["status"] == SimulationStatus.FAILED:
-        raise RuntimeError(f"Simulation failed: {status.get('message')}")
-    time.sleep(5)
-
-result = client.get_simulation_result(session_id)
+# Wait for the result: returned when it finishes or doesn't comply,
+# COMCheckSimulationError on an error
+result = client.wait_for_simulation_result(session_id)
 print(result["performanceRating"])
 ```
 
@@ -186,7 +182,8 @@ print(result["performanceRating"])
   functions.
 - Don't suggest `requests` — the SDK is `httpx`-based.
 - Don't import private modules (anything starting with `_`).
-- Don't poll `get_simulation_status` faster than every 5 seconds.
+- Don't poll faster than every 5 seconds (`interval` below 5), and don't
+  write your own polling loop — use `wait_for_simulation_result`.
 - Don't put the API key in source code; use env var or argument.
 - Don't use `comcheck_api.managers.*` (e.g. `AgWallListManager`,
   `RoofListManager`). Those are internal list-mutation helpers; they
@@ -196,7 +193,8 @@ print(result["performanceRating"])
 - Don't add, update, or remove `fixtureSchedule[]` — no operations
   exist for it yet. The `COMcheckClient` user methods (`list_projects`,
   `get_project`, `update_project`, `update_uvalues`, `start_run_simulation`,
-  `get_simulation_status`, `get_simulation_result`, `set_api_key`)
+  `wait_for_simulation_result`, `get_simulation_status`,
+  `get_simulation_result`, `set_api_key`)
   are fully supported and fine to use. The compliance/report client
   methods (`check_UA_compliance`, `check_requirements`,
   `generate_report`) are also fully supported, as are the allowed-wattage
@@ -274,24 +272,23 @@ client.update_project(project_id=target["_id"], project_data=project_obj)
 `get_project(project_id, mode="json")` returns a raw dict instead of
 a `ComBuilding` model — handy when you just need the JSON shape.
 
-### Polling a simulation with a timeout
+### Waiting for a simulation with a timeout
 
 ```python
-import time
-from comcheck_api.types import SimulationStatus
+from comcheck_api import COMCheckSimulationError
 
 session_id = client.start_run_simulation(project)
-deadline = time.time() + 300  # 5 min
-while time.time() < deadline:
-    status = client.get_simulation_status(session_id)
-    if status["status"] == SimulationStatus.SUCCESS:
-        result = client.get_simulation_result(session_id)
-        break
-    if status["status"] == SimulationStatus.FAILED:
-        raise RuntimeError(f"Simulation failed: {status.get('message')}")
-    time.sleep(5)
+try:
+    result = client.wait_for_simulation_result(
+        session_id, timeout=600, interval=10
+    )
+except COMCheckSimulationError as error:  # a simulation error, not a rating
+    print(f"Simulation error: {error}")
+except TimeoutError:
+    print(f"Simulation {session_id} didn't finish in 10 minutes")
 else:
-    raise TimeoutError(f"Simulation {session_id} did not complete in 5 min")
+    project.performanceRating = result["performanceRating"]
+    project.energyCreditPerformanceRating = result["energyCreditPerformanceRating"]
 ```
 
 ### Adding interior lighting (InteriorSpace + fixtures)

@@ -8,12 +8,14 @@ distinct compliance checks:
 | Check | Method | What it covers |
 |---|---|---|
 | UA path | `check_UA_compliance` | Envelope trade-off path only — fast, synchronous |
-| ASHRAE 90.1 Compliance Check | `check_UA_compliance` → simulation | All systems (envelope, lighting, mechanical, renewables) |
+| ASHRAE 90.1 Compliance Check | Envelope simulation (`start_run_simulation`) | Envelope only — asynchronous, takes a few minutes |
 
-Use `check_UA_compliance` alone when you only need to verify the envelope
-trade-off path. For a complete compliance determination — or to generate an
-official report — run the UA check first, and if it passes, launch the full
-simulation.
+Both cover the envelope only. Use `check_UA_compliance` when you only need
+to verify the envelope trade-off path. For a 90.1 report on a new
+construction or addition (unless the compliance mode is prescriptive), the
+envelope result comes from the simulation: run it and copy its ratings onto
+the project before calling `generate_report` (see
+[When to run the simulation](simulation.md#when-to-run-the-simulation)).
 
 ## Check UA path compliance
 
@@ -40,35 +42,29 @@ print(compliance)
 ## ASHRAE 90.1 Compliance Check workflow
 
 ```python
-import time
 from comcheck_api import COMcheckClient
 from comcheck_api.defaults import get_default_project_template
-from comcheck_api.types import SimulationStatus
+from comcheck_api.types import EnergyCodeOptions
 
 client = COMcheckClient(api_key="your-key")
 project = get_default_project_template()
+project.control.code = EnergyCodeOptions.CEZ_90_1_2022
+# ... add the envelope assemblies ...
 
-# Step 1: UA path check
-ua = client.check_UA_compliance(project)
-print(ua)  # inspect the UA compliance result
-if not ua or not ua.get("mandatoryRequirementsMet"):
-    print("UA path failed.")
-else:
-    # Step 2: Full simulation
-    session_id = client.start_run_simulation(project)
-    while True:
-        status = client.get_simulation_status(session_id)
-        if status["status"] == SimulationStatus.SUCCESS:
-            result = client.get_simulation_result(session_id)
-            print(f"ASHRAE 90.1 Compliance Check result: {result}")
-            break
-        if status["status"] == SimulationStatus.FAILED:
-            print(f"Simulation failed: {status.get('message')}")
-            break
-        time.sleep(5)
+# Step 1: run the envelope simulation
+session_id = client.start_run_simulation(project)
+
+# Step 2: wait for the result. It's returned for a project that doesn't
+# comply too; COMCheckSimulationError is raised on an error.
+result = client.wait_for_simulation_result(session_id)
+
+# Step 3: copy the ratings onto the project for the report
+project.performanceRating = result["performanceRating"]
+project.energyCreditPerformanceRating = result["energyCreditPerformanceRating"]
+report = client.generate_report(project)
 ```
 
-See [Simulation](simulation.md) for details on polling and result fields.
+See [Simulation](simulation.md#outcomes) for the outcomes and result fields.
 
 ## Check requirements
 
@@ -92,6 +88,27 @@ report = client.generate_report(project)
 
 This method does **not** open a browser — as a library it returns the
 metadata and lets you decide what to do (e.g. `webbrowser.open(report["url"])`).
+
+`generate_report` emits a `UserWarning` when:
+
+- the project has envelope assemblies, its code is IECC-based (except North
+  Carolina and Denver IECC 2021), and `envelope.airBarrierComplianceType` is
+  unset (`AIR_BARRIER_OPTION_UNKNOWN`). `check_UA_compliance` warns about
+  this too. Under IECC 2024 the envelope isn't evaluated without it.
+- the code is based on 90.1-2013, the project is a new construction or
+  addition (not prescriptive) with envelope assemblies, and
+  `performanceRating` is `None`. The report reads the envelope simulation's
+  rating and doesn't run the simulation, so the envelope shows "TBD:
+  Compliance results are out of date". Run the simulation and copy its
+  ratings onto the project first; see
+  [When to run the simulation](simulation.md#when-to-run-the-simulation).
+- the project claims an envelope performance energy credit
+  (`EFF_PACKAGE_ENERGY_CREDIT_ENHANCED_ENVELOPE_PERFORMANCE`,
+  `EFF_PACKAGE_ENERGY_CREDIT_IECC2024_ENVELOPE_PERFORMANCE_APPXC` or
+  `ENERGY_CREDIT_VT_2024_ENVELOPE_PERFORMANCE`) and
+  `energyCreditPerformanceRating` is `None`. The credit is calculated from
+  that simulation rating, so it's 0 without it. If the previous warning
+  applies too, only that one is emitted.
 
 ### Selecting report sections
 

@@ -35,6 +35,7 @@ Demonstrates the simulation workflow for running compliance checks.
 
 **What it demonstrates:**
 - `start_run_simulation()` - Starting a simulation
+- `wait_for_simulation_result()` - Waiting for the result, with the three outcomes (finished, doesn't comply, error)
 - `get_simulation_status()` - Checking simulation status
 - `get_simulation_result()` - Retrieving simulation results
 

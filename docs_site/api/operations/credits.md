@@ -37,6 +37,22 @@ based on them. Each code family has its own credit types:
 | Denver | `Denver2022EnergyCreditTypeOptions` | `EFF_PACKAGE_ENERGY_CREDIT_DENVER_` |
 | Vermont 2024 | `VT2024EnergyCreditTypeOptions` | `ENERGY_CREDIT_VT_2024_` |
 
+The envelope performance credits come from the envelope simulation:
+`EFF_PACKAGE_ENERGY_CREDIT_ENHANCED_ENVELOPE_PERFORMANCE` (90.1-2022),
+`EFF_PACKAGE_ENERGY_CREDIT_IECC2024_ENVELOPE_PERFORMANCE_APPXC` (IECC 2024 E01,
+C406.2.1.1)
+and `ENERGY_CREDIT_VT_2024_ENVELOPE_PERFORMANCE` (Vermont 2024) are worth
+`max(0, energyCreditPerformanceRating × 10)` credits. Run the simulation and
+copy `energyCreditPerformanceRating` onto the project first; see
+[When to run the simulation](../simulation.md#when-to-run-the-simulation).
+The other envelope credits, such as the component performance (UA
+reduction, IECC 2024 E02:
+`EFF_PACKAGE_ENERGY_CREDIT_IECC2024_ENHANCED_ENVELOPE_PERFORMANCE`, despite
+its name), air infiltration, added roof or wall insulation and fenestration
+credits, are calculated from the envelope inputs and don't need the
+simulation. COMcheck Web doesn't let a building area claim the IECC 2024
+Appendix C credit together with those; these operations don't check that.
+
 These operations don't check `control.code` — which credits fit the project is
 up to you. Older codes that use additional efficiency packages instead
 (IECC 2015/2018) get `0` proposed and required credits from the calculation.

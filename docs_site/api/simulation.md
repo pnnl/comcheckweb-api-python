@@ -1,42 +1,103 @@
 # Simulation
 
-COMcheck evaluates whether a building design meets energy code requirements
-by running a compliance simulation. The simulation compares the proposed
-building envelope against baseline performance factors and returns a
-**performance rating** that indicates pass/fail status.
+The simulation is the ASHRAE 90.1 Appendix C envelope simulation. It runs
+for codes based on 90.1 (90.1-2013 to 2022 and state codes based on them) and
+on IECC 2024. It builds a baseline and a proposed building that differ only
+in the envelope, simulates both with EnergyPlus, and compares their annual
+energy cost. Both buildings get the same HVAC system, infiltration and
+internal loads, so the project's lighting, mechanical and renewable inputs
+don't change the result.
 
 ## Workflow
 
-A simulation run follows three steps:
-
-1. **Start** the simulation with a project.
-2. **Poll** for completion.
-3. **Retrieve** the results.
+Start the simulation, then wait for its result:
 
 ```python
-import time
-from comcheck_api import COMcheckClient
-from comcheck_api.types import SimulationStatus
+from comcheck_api import COMcheckClient, COMCheckSimulationError
 
 client = COMcheckClient(api_key="your-key")
 project = client.get_project("project-id")
 
-# 1. Start
 session_id = client.start_run_simulation(project)
-
-# 2. Poll until SUCCESS or FAILED; don't poll faster than every 5 seconds
-while True:
-    status = client.get_simulation_status(session_id)
-    if status["status"] == SimulationStatus.SUCCESS:
-        break
-    if status["status"] == SimulationStatus.FAILED:
-        raise RuntimeError(f"Simulation failed: {status.get('message')}")
-    time.sleep(5)
-
-# 3. Results
-result = client.get_simulation_result(session_id)
-print(f"Performance Rating: {result['performanceRating']}")
+try:
+    result = client.wait_for_simulation_result(session_id)  # a few minutes
+except COMCheckSimulationError as error:
+    print(f"The simulation hit an error: {error}")  # fix the input and rerun
+else:
+    print(f"Performance rating: {result['performanceRating']}%")
+    project.performanceRating = result["performanceRating"]
+    project.energyCreditPerformanceRating = result["energyCreditPerformanceRating"]
 ```
+
+`wait_for_simulation_result` checks the status every 5 seconds (change it with
+`interval=`) for up to 15 minutes (`timeout=`, then `TimeoutError`), and
+returns the server's result unchanged.
+
+## Outcomes
+
+A simulation ends one of three ways. The status alone doesn't say whether the
+envelope complies: `FAILED` is used both for a project that doesn't comply
+and for an error.
+
+| Outcome | Status and message | `wait_for_simulation_result` | Result |
+|---|---|---|---|
+| **Finished** | `SUCCESS` | Returns the result | All the ratings (for IECC 2024, only `energyCreditPerformanceRating`). Check `performanceRating`: the report passes the envelope at 0 or more, and a rating between -5% and 0 still finishes as `SUCCESS` |
+| **Doesn't comply** | `FAILED`, message exactly "Compliance check failed" (`SIMULATION_NOT_COMPLIANT_MESSAGE`) | Returns the result | `performanceRating` below -5%. The run stopped early, so `energyCreditPerformanceRating` is 0 |
+| **Error** | `FAILED`, any other message | Raises `COMCheckSimulationError` with the message | No ratings |
+
+Compare the whole message, not its start. One error message also begins
+with the same words: "Compliance check failed. energy code ... is not
+supported by this Appx C service.". Error messages include "Simulation
+failed - check your input" and "'<code>' is not a valid Energy Code".
+
+Whatever the outcome, the rating is the result to use: copy it onto the
+project (see below). The status, message and result fields are described
+under [Simulation status](#simulation-status) and
+[Simulation results](#simulation-results) for when you poll yourself.
+
+## When to run the simulation
+
+COMcheck uses the simulation's ratings in two places. `generate_report`
+doesn't run the simulation; it reads the ratings stored on the project. Run it whenever one of these applies, and again after changing
+the envelope.
+
+| Rating | Used for | When |
+|---|---|---|
+| `performanceRating` | The envelope compliance result | Codes based on 90.1-2013 (90.1-2013 to 2022 and state codes based on them, such as `CEZ_MN` and `CEZ_NYC2025_9012022`), `projectType` `NEW_CONSTRUCTION` or `ADDITION`, and `control.complianceMode` not `PRESCRIPTIVE` |
+| `energyCreditPerformanceRating` | The envelope performance energy credit: `max(0, rating × 10)` credits | The project claims `EFF_PACKAGE_ENERGY_CREDIT_ENHANCED_ENVELOPE_PERFORMANCE` (codes based on 90.1-2022), `EFF_PACKAGE_ENERGY_CREDIT_IECC2024_ENVELOPE_PERFORMANCE_APPXC` (codes based on IECC 2024: C406.2.1.1, E01 "Improved envelope performance, ASHRAE 90.1 Appendix C") or `ENERGY_CREDIT_VT_2024_ENVELOPE_PERFORMANCE` (`CEZ_VT2024_IECC2021`) |
+
+Don't confuse the IECC 2024 E01 credit with
+`EFF_PACKAGE_ENERGY_CREDIT_IECC2024_ENHANCED_ENVELOPE_PERFORMANCE`: despite its
+name, that's E02 (C406.2.1.2, component performance envelope reduction),
+calculated from the U-factors without the simulation.
+
+Alterations and prescriptive projects use
+the U-factors for the envelope result instead (UA trade-off, prescriptive or
+alteration rules). IECC codes before IECC 2024 don't use the simulation, and
+the simulation ends as `FAILED` with "'<code>' is not a valid Energy Code".
+
+For the envelope result, the report passes the envelope when the rating is 0
+or more. With `use_backstop_compliance=True` (90.1-2022), it adds the backstop
+limit to the rating first. The envelope fails before the rating is checked
+when the mandatory requirements aren't met. While `performanceRating` is
+`None` (as in the project template), `generate_report` emits a `UserWarning`
+and the report shows "Envelope TBD: Compliance results are out of date".
+
+Copy both ratings onto the project before generating the report or saving:
+
+```python
+project.performanceRating = result["performanceRating"]
+project.energyCreditPerformanceRating = result["energyCreditPerformanceRating"]
+report = client.generate_report(project)
+```
+
+A rating of 0 is a real result: the simulation gives 0 for shortfalls under
+0.5%. For codes based on 90.1-2022, one run gives both ratings, but
+`energyCreditPerformanceRating` is only calculated when `performanceRating` is
+-5% or more. For codes based on IECC 2024 (and `CEZ_VT2024_IECC2021`), the
+simulation only calculates `energyCreditPerformanceRating`: `performanceRating`,
+`proposedBpf` and `baselineBpf` are 0, and the status is `SUCCESS` unless the
+simulation hits an error.
 
 ## Running without a saved project
 
@@ -69,7 +130,8 @@ session_id = client.start_run_simulation(project, project_id="your-project-id")
 ## Envelope u-values
 
 `start_run_simulation` always refreshes the calculated envelope u-values
-before submitting, by calling `update_uvalues(project)`. This sends the
+on the project you pass in before submitting, by calling
+`update_uvalues(project)`. This sends the
 envelope assemblies and the project `location` (required — the climate zone
 drives the required u-values), fetches the proposed/effective u-values, and
 writes them
@@ -108,24 +170,29 @@ project = client.update_uvalues(project)
 | --- | --- |
 | `sessionId` | The session identifier |
 | `status` | The simulation's current state (see below) |
-| `message` | Optional details (present on failure) |
+| `message` | What the server is doing, or why it failed |
 
 `status` is one of the `SimulationStatus` values
 (`from comcheck_api.types import SimulationStatus`):
 
 | Value | Meaning |
 | --- | --- |
-| `INITIALIZING` | Still running |
+| `EVALUATING` | Queued; the simulation hasn't started yet |
+| `INITIALIZING` | Still running: validating the project |
 | `GENERATING_BASELINE` | Still running |
 | `GENERATING_PROPOSED` | Still running |
 | `RUNNING_SIMULATIONS` | Still running |
 | `CALCULATING_RESULTS` | Still running |
-| `EVALUATING` | Still running |
 | `SUCCESS` | Finished; get the results |
-| `FAILED` | Finished with an error; see `message` |
+| `FAILED` | Finished: doesn't comply or an error, depending on the message. See [Outcomes](#outcomes) |
 
 Only `SUCCESS` and `FAILED` are final. The server may add other states, so
 treat any other value as still running.
+
+If you poll yourself instead of calling `wait_for_simulation_result`, wait at
+least 5 seconds between requests. After `FAILED` with "Compliance check
+failed", the ratings are saved a moment after the status, so fetch the result
+again while `performanceRating` is `None`.
 
 ## Simulation results
 
@@ -134,7 +201,10 @@ treat any other value as still running.
 | Key | Description |
 | --- | --- |
 | `sessionId` | The session identifier |
-| `performanceRating` | Overall compliance rating |
-| `energyCreditPerformanceRating` | Rating including energy credits |
-| `proposedBpf` | Proposed building performance factor |
-| `baselineBpf` | Baseline building performance factor |
+| `performanceRating` | Envelope performance rating, in %: `100 × (baselineBpf − proposedBpf) / baselineBpf`. Positive means the proposed envelope costs less to run than the baseline |
+| `energyCreditPerformanceRating` | The same comparison against the baseline used for energy credits |
+| `proposedBpf` | Annual energy cost of the proposed building ($) |
+| `baselineBpf` | Annual energy cost of the baseline building ($). When more than a quarter of the vertical glazing faces east or west, it's the average of four orientations |
+
+The values are `None` until the simulation saves them. After an error they
+are `None` or 0.

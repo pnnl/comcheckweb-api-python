@@ -142,6 +142,10 @@ See also: [Simulation](simulation.md).
     options:
       heading_level: 3
 
+::: comcheck_api.client.comcheck_client.COMcheckClient.wait_for_simulation_result
+    options:
+      heading_level: 3
+
 ::: comcheck_api.client.comcheck_client.COMcheckClient.get_simulation_status
     options:
       heading_level: 3
