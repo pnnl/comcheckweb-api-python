@@ -76,7 +76,7 @@ def get_default_building_area_template() -> WholeBldgUse:
     """Return a deep copy of the default :class:`~comcheck_api.types.core_types.WholeBldgUse` template.
 
     Defaults to an *Automotive Facility* with 1 000 sq ft floor area and
-    interior lighting space initialized. ``powerDensity`` is 0: the backend
+    interior lighting space initialized. ``powerDensity`` is 0: the API
     gives the lighting power density from ``wholeBldgType`` and the energy
     code, so you don't need to set it.  Each call gets a fresh unique ``key``
     and a unique ``areaDescription`` (UUID suffix appended) so multiple areas
@@ -243,7 +243,7 @@ def get_default_thermal_bridge_template() -> ThermalBridge:
 
     Starts blank: no type,
     category or compliance type, and no psi factor, chi factor or length. It
-    has no ``id``: the backend assigns one when the project is saved.
+    has no ``id``: one is assigned when the project is saved.
 
     Returns:
         A new ``ThermalBridge`` instance.
@@ -303,7 +303,7 @@ def get_default_exterior_area_template() -> ExteriorArea:
     ``isTradable`` to whether that type is tradable. If you don't, it stays
     ``True``: compliance checks and the report still use the right value for
     the type, but the exterior lighting page in COMcheck Web shows the area
-    under the wrong total. Leave out ``quantityUnits``: the backend works it
+    under the wrong total. Leave out ``quantityUnits``: the API works it
     out from the type (see "Fields that depend on each other" under Exterior
     Lighting in the Project Defaults docs).
 

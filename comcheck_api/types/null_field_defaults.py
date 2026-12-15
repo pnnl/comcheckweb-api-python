@@ -1,12 +1,12 @@
 """Fields whose ``null`` from the API is loaded as the field's default.
 
 Projects saved before the API validated against ``comCheck.schema.json`` can
-store ``null`` in fields the schema (and the COMcheck Web backend) require a
-value for, such as ``Envelope.applyWindowPctAllowanceForDaylighting``. The
-API returns them as ``null``, and saving such a project back unchanged would
-be rejected. COMcheck Web sends a value for them instead (``?? false``), and
-the package does the same: when a project is loaded, a ``null`` in one of
-these fields is replaced with the field's default.
+store ``null`` in fields the schema requires a value for, such as
+``Envelope.applyWindowPctAllowanceForDaylighting``. The API returns them as
+``null``, and saving such a project back unchanged would be rejected.
+COMcheck Web sends a value for them instead, and the package does the same:
+when a project is loaded, a ``null`` in one of these fields is replaced with
+the field's default.
 
 The fields are read from the bundled schema: those that don't allow ``null``
 and have a non-null default. The generated models type them as nullable, so

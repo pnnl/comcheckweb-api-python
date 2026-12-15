@@ -127,7 +127,7 @@ print("Meets required credits:", result.passes)
 
 | Field | Description |
 |---|---|
-| `energyCredits` | Credits achieved per building area (`bldgUseKey`) and credit type (`creditType`). `category` is `regular`, or `renewable_load` for renewable and load management credits, and may be `None` from older backends. `value` is weighted by the building area's share of the gross floor area. |
+| `energyCredits` | Credits achieved per building area (`bldgUseKey`) and credit type (`creditType`). `category` is `regular`, or `renewable_load` for renewable and load management credits, and may be `None` from older API versions. `value` is weighted by the building area's share of the gross floor area. |
 | `proposed` / `required` | Total proposed and required credits |
 | `proposedRenewableAndLoadMgmt` / `requiredRenewableAndLoadMgmt` | Renewable and load management credits, reported separately by codes with the renewable trade-off (IECC 2024, Vermont 2024); `0` otherwise |
 | `warnings` | Calculation warnings, e.g. a credit missing an input |

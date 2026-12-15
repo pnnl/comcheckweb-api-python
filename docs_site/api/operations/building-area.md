@@ -28,7 +28,7 @@ from comcheck_api import project_building_area_operations as ba_ops
 - **Use the default template for new areas.**
   `get_default_building_area_template()` returns an area with a new unique
   `key` and `areaDescription` every time you call it.
-- **`powerDensity` is given by the backend.** The lighting power density
+- **`powerDensity` is given by the API.** The lighting power density
   (W/ft²) follows from `wholeBldgType` and the energy code, so you don't need
   to set it. The template leaves it at 0.
 - **`interiorLightingSpace` is filled in for you.** If it's `None` when you

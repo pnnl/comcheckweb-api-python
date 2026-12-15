@@ -47,7 +47,7 @@ project = project_envelope_operations.add_roof_to_project(
 Pass to `add_building_area_to_project`. Each call gets a fresh `key` and a unique `areaDescription`.
 
 Set `wholeBldgType` and `floorArea` (ft²). Leave `powerDensity` at 0: the
-backend gives the lighting power density (W/ft²) from the building type and
+API gives the lighting power density (W/ft²) from the building type and
 the energy code, so you don't need to set it.
 
 See [Building Area operations](operations/building-area.md).
@@ -215,7 +215,7 @@ See [Exterior Lighting operations](operations/exterior-lighting.md).
 | Component | When you set… | Also set or check |
 |---|---|---|
 | Project | — | `lighting.exteriorLightingZoneType` with `set_exterior_lighting_zone_type_in_project` (a warning is raised while it's unspecified). The allowances depend on the zone. |
-| Exterior area | `exteriorType` | `useQuantity`, in that type's unit — e.g. ft² for a parking area, ft of door width for a main entry, machines for an ATM. Set `isTradable` to whether that type is tradable; the template's is `True`, which is right for its parking area. Compliance checks and the report use the right value for the type whatever you set, but COMcheck Web's exterior lighting page splits its tradable and non-tradable totals by the saved value. Don't fill in `quantityUnits`: the backend works it out from `exteriorType`. `powerDensity` (the allowance per unit) is calculated from the type, code and zone — leave it at 0. |
+| Exterior area | `exteriorType` | `useQuantity`, in that type's unit — e.g. ft² for a parking area, ft of door width for a main entry, machines for an ATM. Set `isTradable` to whether that type is tradable; the template's is `True`, which is right for its parking area. Compliance checks and the report use the right value for the type whatever you set, but COMcheck Web's exterior lighting page splits its tradable and non-tradable totals by the saved value. Don't fill in `quantityUnits`: the API works it out from `exteriorType`. `powerDensity` (the allowance per unit) is calculated from the type, code and zone — leave it at 0. |
 | Fixture | `fixtureType` | Unique within the area; then `fixtureWattage` (W per fixture) and `quantity`. |
 
 !!! note

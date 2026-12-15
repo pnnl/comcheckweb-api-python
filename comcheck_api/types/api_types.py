@@ -165,7 +165,7 @@ class BuildingAreaCredit(BaseModel):
         creditType: The energy credit type (``EfficiencyPackage.type``).
         bldgUseKey: The building area key (``WholeBldgUse.key``).
         category: ``regular``, or ``renewable_load`` for renewable and load
-            management credits. May be ``None`` from older backends.
+            management credits. May be ``None`` from older API versions.
         value: Credits achieved, weighted by the building area's share of the
             gross floor area.
     """

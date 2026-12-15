@@ -127,7 +127,7 @@ after the status).
 
 ## Don't
 
-- Don't poll faster than every 5 seconds — the backend rate-limits.
+- Don't poll faster than every 5 seconds — the API rate-limits.
 - Don't run multiple concurrent simulations from the same API key
   unless you've confirmed your quota allows it.
 - Don't drop the `session_id` — there's no recovery without it.
