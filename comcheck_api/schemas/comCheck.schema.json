@@ -39,25 +39,37 @@
                 },
                 "isNonresidentialConditioning": {
                     "description": "Flag to indicate the building has conditional type of non-resindetial conditioning.",
-                    "type": ["boolean", "null"],
+                    "type": [
+                        "boolean",
+                        "null"
+                    ],
                     "default": false,
                     "$comment": "true: non-residential conditioning, false: not non-residential conditioning"
                 },
                 "isResidentialConditioning": {
                     "description": "Flag to indicate the building has conditional type of resindetial conditioning.",
-                    "type": ["boolean", "null"],
+                    "type": [
+                        "boolean",
+                        "null"
+                    ],
                     "default": false,
                     "$comment": "true: residential conditioning, false: not residential conditioning"
                 },
                 "isSemiheatedConditioning": {
                     "description": "Flag to indicate the building has conditional type of semiheated conditioning.",
-                    "type": ["boolean", "null"],
+                    "type": [
+                        "boolean",
+                        "null"
+                    ],
                     "default": false,
                     "$comment": "true: semiheated conditioning, false: not semiheated conditioning."
                 },
                 "isHistoricBuilding": {
                     "description": "Flag to indicate if the building is historic.",
-                    "type": "boolean",
+                    "type": [
+                        "boolean",
+                        "null"
+                    ],
                     "default": false
                 },
                 "performanceRating": {
@@ -402,7 +414,8 @@
                 "projectTitle": {
                     "description": "Project title",
                     "type": [
-                        "string"
+                        "string",
+                        "null"
                     ],
                     "default": "New Project"
                 },
@@ -736,15 +749,19 @@
                 },
                 "useVltDetails": {
                     "description": "use visible transmittance details in fenestration for calculation",
-                    "type": "boolean",
-                    "default": true,
-                    "$comment": "This field shall always set to true"
+                    "type": [
+                        "boolean",
+                        "null"
+                    ],
+                    "default": false
                 },
                 "useCoolRoofPerformanceDetails": {
                     "description": "use cool roof / high albedo roof details for calculation",
-                    "type": "boolean",
-                    "default": true,
-                    "$comment": "This field shall always set to true"
+                    "type": [
+                        "boolean",
+                        "null"
+                    ],
+                    "default": false
                 },
                 "useCoolRoofDetails": {
                     "description": "cool roof details",
@@ -797,13 +814,19 @@
                 },
                 "applyWindowPctAllowanceForDaylighting": {
                     "description": "Apply window percentage allowance for daylighting, default false",
-                    "type": "boolean",
+                    "type": [
+                        "boolean",
+                        "null"
+                    ],
                     "default": false,
                     "$comment": "Applicable when $.projectType == ALTERATION"
                 },
                 "applySkylightPctAllowanceForDaylighting": {
                     "description": "Apply skylight percentage allowance for daylighting, default false",
-                    "type": "boolean",
+                    "type": [
+                        "boolean",
+                        "null"
+                    ],
                     "default": false,
                     "$comment": "Applicable when $.projectType == ALTERATION"
                 },
@@ -815,7 +838,10 @@
                 },
                 "useOrientDetails": {
                     "description": "Deprecated boolean",
-                    "type": "boolean",
+                    "type": [
+                        "boolean",
+                        "null"
+                    ],
                     "default": true,
                     "$comment": "Applicable when $.projectType == ALTERATION"
                 }
@@ -905,10 +931,13 @@
                     "$comment": "This needs to be unique across all ag walls."
                 },
                 "assemblyType": {
-                    "description": "The type of the component",
-                    "type": "string",
-                    "default": "Exterior Wall",
-                    "$comment": "This shall always be 'Exterior Wall'"
+                    "description": "Name of the component, written as '<category>:<name>', for example 'Ext Wall:Exterior Wall'. Unique within the project",
+                    "type": [
+                        "string",
+                        "null"
+                    ],
+                    "default": "Ext Wall:Exterior Wall",
+                    "$comment": "The category shall always be 'Ext Wall'"
                 },
                 "bldgUseKey": {
                     "description": "key reference of the building use area data group",
@@ -1255,10 +1284,10 @@
                     "default": ""
                 },
                 "assemblyType": {
-                    "description": "The type of the component",
+                    "description": "Name of the component, written as '<category>:<name>', for example 'Basement:Basement'. Unique within the project",
                     "type": "string",
-                    "default": "Basement",
-                    "$comment": "This shall always be 'Basement'"
+                    "default": "Basement:Basement",
+                    "$comment": "The category shall always be 'Basement'"
                 },
                 "bldgUseKey": {
                     "description": "key reference of the building use area data group",
@@ -1529,10 +1558,10 @@
                     "$comment": "This data is used for reference - no actual impact on calculations."
                 },
                 "assemblyType": {
-                    "description": "The type of the component",
+                    "description": "Name of the component, written as '<category>:<name>', for example 'Window:Window'. Unique within the project",
                     "type": "string",
-                    "default": "Window",
-                    "$comment": "This shall always be 'Window'"
+                    "default": "Window:Window",
+                    "$comment": "The category shall always be 'Window'"
                 },
                 "propUValue": {
                     "description": "Proposed thermal transmittance of the window.",
@@ -1818,10 +1847,10 @@
                     "default": ""
                 },
                 "assemblyType": {
-                    "description": "The type of the component",
+                    "description": "Name of the component, written as '<category>:<name>', for example 'Door:Door'. Unique within the project",
                     "type": "string",
-                    "default": "Door",
-                    "$comment": "This shall always be 'Door'"
+                    "default": "Door:Door",
+                    "$comment": "The category shall always be 'Door'"
                 },
                 "adjacentSpaceType": {
                     "description": "Space type of the adjacent space",
@@ -2161,10 +2190,10 @@
                     "default": ""
                 },
                 "assemblyType": {
-                    "description": "The type of the component",
+                    "description": "Name of the component, written as '<category>:<name>', for example 'Skylight:Skylight'. Unique within the project",
                     "type": "string",
-                    "default": "Skylight",
-                    "$comment": "This shall always be 'Skylight'"
+                    "default": "Skylight:Skylight",
+                    "$comment": "The category shall always be 'Skylight'"
                 },
                 "adjacentSpaceType": {
                     "description": "Space type of the adjacent space",
@@ -2432,10 +2461,10 @@
                     "$comment": "This needs to be unique across all ag walls."
                 },
                 "assemblyType": {
-                    "description": "The type of the component",
+                    "description": "Name of the component, written as '<category>:<name>', for example 'Roof:Roof'. Unique within the project",
                     "type": "string",
-                    "default": "Roof",
-                    "$comment": "This shall always be 'Roof'"
+                    "default": "Roof:Roof",
+                    "$comment": "The category shall always be 'Roof'"
                 },
                 "bldgUseKey": {
                     "description": "key reference of the building use area data group",
@@ -2680,9 +2709,10 @@
                     ]
                 },
                 "assemblyType": {
-                    "description": "The type of the component",
+                    "description": "Name of the component, written as '<category>:<name>', for example 'Floor:Floor'. Unique within the project",
                     "type": "string",
-                    "$comment": "This shall always be 'Roof'"
+                    "default": "Floor:Floor",
+                    "$comment": "The category shall always be 'Floor'"
                 },
                 "bldgUseKey": {
                     "description": "key reference of the building use area data group",
@@ -3573,7 +3603,10 @@
                 },
                 "fixtureType": {
                     "description": "This field temporarily used to describe the fixture.",
-                    "type": ["string", "null"],
+                    "type": [
+                        "string",
+                        "null"
+                    ],
                     "$comment": "It shall be unique among all fixtures in the interior lighting space."
                 },
                 "fixtureWattage": {
@@ -3880,7 +3913,10 @@
                 },
                 "coolingEquipCapacity": {
                     "description": "Cooling equipment capacity, kBtu/hr as default, but can be tons based on system type.",
-                    "type": "number",
+                    "type": [
+                        "number",
+                        "null"
+                    ],
                     "minimum": 0.0,
                     "unit": "kBtu/hr",
                     "default": 0.0
@@ -3900,12 +3936,18 @@
                 },
                 "descriptionCoolEquip": {
                     "description": "name of the cooling equipment",
-                    "type": "string",
+                    "type": [
+                        "string",
+                        "null"
+                    ],
                     "default": "Cooling Equip"
                 },
                 "descriptionHeatEquip": {
                     "description": "name of the heating equipment",
-                    "type": "string",
+                    "type": [
+                        "string",
+                        "null"
+                    ],
                     "default": "Heating Equip"
                 },
                 "distribution": {
@@ -3925,7 +3967,10 @@
                 },
                 "electricReheat": {
                     "description": "Electric reheat",
-                    "type": "boolean",
+                    "type": [
+                        "boolean",
+                        "null"
+                    ],
                     "default": false
                 },
                 "fanControl": {
@@ -3935,7 +3980,10 @@
                 },
                 "fanPoweredVav": {
                     "description": "Flag to identify whether the VAV system is fan powered",
-                    "type": "boolean",
+                    "type": [
+                        "boolean",
+                        "null"
+                    ],
                     "default": false
                 },
                 "fanSystemKey": {
@@ -4058,7 +4106,10 @@
                     ]
                 },
                 "requirementAnswer": {
-                    "type": "array",
+                    "type": [
+                        "array",
+                        "null"
+                    ],
                     "items": {
                         "$ref": "comCheck.schema.json#/definitions/Requirements"
                     },
@@ -4351,7 +4402,10 @@
                     ]
                 },
                 "requirementAnswer": {
-                    "type": "array",
+                    "type": [
+                        "array",
+                        "null"
+                    ],
                     "items": {
                         "$ref": "comCheck.schema.json#/definitions/Requirements"
                     },
@@ -4602,22 +4656,34 @@
                 },
                 "circulationPump": {
                     "description": "Flag identifies whether the SWH has a circulation pump",
-                    "type": "boolean",
+                    "type": [
+                        "boolean",
+                        "null"
+                    ],
                     "default": false
                 },
                 "heatTraceTapeInstalled": {
                     "description": "Flag identifies whether the SWH has heat trace tape installed",
-                    "type": "boolean",
+                    "type": [
+                        "boolean",
+                        "null"
+                    ],
                     "default": false
                 },
                 "combinedSystem": {
                     "description": "Flag identifies whether the SWH is a combined system",
-                    "type": "boolean",
+                    "type": [
+                        "boolean",
+                        "null"
+                    ],
                     "default": false
                 },
                 "poolSystem": {
                     "description": "Flag identifies whether the SWH is part of pool system",
-                    "type": "boolean",
+                    "type": [
+                        "boolean",
+                        "null"
+                    ],
                     "default": false
                 },
                 "heatPumpPoolHeater": {
@@ -4706,7 +4772,10 @@
                     ]
                 },
                 "requirementAnswer": {
-                    "type": "array",
+                    "type": [
+                        "array",
+                        "null"
+                    ],
                     "items": {
                         "$ref": "comCheck.schema.json#/definitions/Requirements"
                     },

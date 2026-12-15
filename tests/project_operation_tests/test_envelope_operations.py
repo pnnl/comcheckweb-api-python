@@ -12,6 +12,7 @@ from comcheck_api.defaults import (
     get_default_window_template,
 )
 from comcheck_api.types.core_types import *
+from tests.project_operation_tests import conftest as operations
 from tests.project_operation_tests.conftest import (
     ComponentOperationConfig,
     run_flat_assembly_lifecycle,
@@ -139,12 +140,41 @@ def test_nested_assembly_operations(
     maybe_apply_and_reload,
 ):
     project.projectType = ProjectTypeOptions.NEW_CONSTRUCTION
-    run_nested_assembly_lifecycle(
-        client=client,
-        project=project,
-        config=nested_assembly_config,
-        building_area_key=building_area_key,
-    )
+    # Windows and doors go on the first wall, skylights on the first roof. A
+    # live project may have neither: add one for the test and remove it after.
+    parent_path = nested_assembly_config.path.rsplit(".", 1)[0]
+    added_parent = None
+    if project.get_by_path(parent_path) is None:
+        add_parent, remove_parent, parent_list, template = (
+            (
+                project_envelope_operations.add_roof_to_project,
+                project_envelope_operations.remove_roof_from_project,
+                "roof",
+                get_default_roof_template,
+            )
+            if parent_path.startswith("envelope.roof")
+            else (
+                project_envelope_operations.add_ag_wall_to_project,
+                project_envelope_operations.remove_ag_wall_from_project,
+                "agWall",
+                get_default_ag_wall_template,
+            )
+        )
+        project = operations.apply_and_reload(
+            client, add_parent(project, building_area_key, template())
+        )
+        added_parent = getattr(project.envelope, parent_list)[0].assemblyType
+    try:
+        run_nested_assembly_lifecycle(
+            client=client,
+            project=project,
+            config=nested_assembly_config,
+            building_area_key=building_area_key,
+        )
+    finally:
+        if added_parent:
+            current = client.get_project(project.id)
+            operations.apply_and_reload(client, remove_parent(current, added_parent))
 
 
 def _project_with_ag_wall():

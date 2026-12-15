@@ -120,3 +120,35 @@ def test_null_optional_field_does_not_mutate_input():
 def test_null_for_required_field_still_fails():
     with pytest.raises(ValidationError):
         FanSystemPressureDropCredits.model_validate({"type": None})
+
+
+def test_update_project_with_null_renewable_on_server():
+    # A project saved before renewables existed comes back with
+    # "renewable": null; update_project must still save it, sending the
+    # renewable section without a server id.
+    import json
+
+    import httpx
+
+    from tests.test_mechanical_api import _make_client
+
+    saved = _project_dict()
+    for section in ("envelope", "lighting", "hvac", "control", "project", "location"):
+        saved[section]["id"] = 1
+    saved["renewable"] = None
+    saved["id"] = 1
+    saved["userProject"] = {"id": 1}
+    puts = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.method == "PUT":
+            puts.append(json.loads(request.content))
+        return httpx.Response(200, json={"message": "ok", "data": saved})
+
+    client = _make_client(handler)
+    client.update_project("1", ComBuilding.model_validate(saved))
+
+    (body,) = puts
+    assert body["envelope"]["id"] == 1
+    assert isinstance(body["renewable"], dict)
+    assert body["renewable"].get("id") is None

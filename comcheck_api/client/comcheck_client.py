@@ -505,7 +505,9 @@ class COMcheckClient:
         user_project = old_project["userProject"]
         project_data_json["userProject"] = user_project
 
-        # Preserve IDs from existing project
+        # Preserve IDs from existing project. A project saved before a section
+        # existed (e.g. renewables) has that section stored as null; send it
+        # without an id so the backend creates it.
         for section in [
             "envelope",
             "lighting",
@@ -515,7 +517,11 @@ class COMcheckClient:
             "location",
             "renewable",
         ]:
-            project_data_json[section]["id"] = old_project[section]["id"]
+            old_section = old_project.get(section)
+            if isinstance(old_section, dict) and isinstance(
+                project_data_json.get(section), dict
+            ):
+                project_data_json[section]["id"] = old_section.get("id")
         project_data_json["id"] = old_project["id"]
 
         # TODO: need to verify if other componets also need to remove None IDs (auto-generated through pydantic )
