@@ -1,5 +1,6 @@
 """Tests for project_mechanical_operations."""
 
+import json
 import warnings
 
 import pytest
@@ -20,6 +21,19 @@ from comcheck_api.types.core_types import (
     HVACPlant,
     ServiceWaterHeatingSystem,
 )
+from tests.project_operation_tests.conftest import SAMPLE_PROJECT_PATH
+
+
+@pytest.fixture(scope="module")
+def project(client) -> ComBuilding:
+    """The committed sample project, which has no mechanical systems.
+
+    These tests only change the project in memory and count what they add, so
+    they always use the sample, even with ``--integration``: a live project
+    may already have HVAC systems or water heaters.
+    """
+    data = json.loads(SAMPLE_PROJECT_PATH.read_text())
+    return client._parse_data(data, "python")
 
 
 def _get_test_hvac_system():
