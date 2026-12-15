@@ -169,7 +169,7 @@ project = il_ops.remove_interior_space_from_project(project, area_key, "Open Off
 
 ```python
 keys = il_ops.get_interior_space_keys_from_project(project, area_key)
-# [{"areaDescription": "Open Office", "activityType": "ACTIVITY_COMMON_OFFICE_OPEN"}, ...]
+# [{"areaDescription": "Open Office", "activityType": ActivityTypeOptions.ACTIVITY_COMMON_OFFICE_OPEN}, ...]
 ```
 
 ## Calculating allowed wattage (API)

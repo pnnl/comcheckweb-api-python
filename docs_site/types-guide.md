@@ -100,7 +100,7 @@ The top-level model is `ComBuilding`, which contains all project data:
 | `control` | `Control` | Energy code and compliance mode (`code`, `complianceMode`) |
 | `project` | `Project` | Project info (name, address) |
 | `location` | `Location` | Geographic location |
-| `envelope` | `Envelope` | Envelope assemblies (roofs, walls, floors, fenestration) |
+| `envelope` | `Envelope` | Envelope assemblies (roofs, walls, floors, fenestration) and the air barrier option (`airBarrierComplianceType`) |
 | `lighting` | `Lighting` | Building areas, interior lighting spaces, and exterior lighting areas |
 | `hvac` | `HVAC` | HVAC systems, fan systems, and HVAC plants |
 | `swhSystem` | `list[ServiceWaterHeatingSystem]` | Service water heating systems |
@@ -141,7 +141,7 @@ See also: [Building Area operations](api/operations/building-area.md).
 | `Window` | Window component | `FenestrationFrameTypeOptions`, `GlazingTypeOptions` |
 | `Door` | Door component | `DoorTypeOptions` |
 | `Skylight` | Skylight component | `SkylightCurbTypeOptions`, `GlazingTypeOptions` |
-| `ThermalBridge` | Thermal bridge | `ThermalBridgeTypeOptions` |
+| `ThermalBridge` | Thermal bridge, stored on an above-grade wall (`AgWall.thermalBridge`) | `ThermalBridgeTypeOptions` |
 
 See also: [Envelope operations](api/operations/envelope.md).
 
@@ -166,7 +166,7 @@ roof.grossArea = 5000.0  # ft²
 | `InteriorLightingSpace` | Lighting details of an interior space (fixtures, daylight areas) | - |
 | `Fixture` | Lighting fixture | `LightingTypeOptions` |
 | `FixtureSchedule` | Fixture schedule, stored project-wide on `Lighting.fixtureSchedule` (not on a space) | - |
-| `LightingControls` | Lighting controls | `LightingControlTypeOptions` |
+| `LightingControls` | Lighting control on a fixture (`Fixture.lightingControl`) | `LightingControlTypeOptions` |
 
 See also: [Interior Lighting operations](api/operations/interior-lighting.md).
 

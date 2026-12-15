@@ -10,11 +10,8 @@ Quick Start:
     >>> session_id = client.start_run_simulation(project)
 
 Basic Usage:
-    from comcheck_api import (
-        COMcheckClient,
-        COMCheckHTTPError,
-        export_to_json,
-    )
+    from comcheck_api import COMcheckClient, COMCheckHTTPError
+    from comcheck_api.utilities import export_to_json
 
     client = COMcheckClient(api_key="your-key")
 

@@ -44,8 +44,9 @@ from comcheck_api import project_mechanical_operations as mech_ops
       the report) and `maxNameplateHp` (see
       [Brake HP and maximum nameplate HP](#brake-hp-and-maximum-nameplate-hp)).
       Compliance uses the design brake HP and checks the motor nameplate HP
-      against `brakeHp`, so it fails until `brakeHp` is calculated. Only this
-      method supports pressure drop credits.
+      against `brakeHp`, so it fails until `brakeHp` is calculated.
+      `client.update_project` also calculates both when it saves the
+      project. Only this method supports pressure drop credits.
 
     `brakeHp` and `maxNameplateHp` are calculated, so you don't need to enter
     them. They're only used, and only shown in COMcheck, for the brake HP
@@ -201,6 +202,14 @@ project = mech_ops.remove_pressure_drop_credit_from_fan_system(
 )
 ```
 
+When `designCredit` isn't set, `add_pressure_drop_credit_to_fan_system`
+fills it in with the type's fixed value (e.g. 0.5 for MERV 9–12), or 0.0 for
+types without one. Some types need one more input besides `cfm`, listed in
+`PRESSURE_DROP_CREDIT_INPUTS` (`comcheck_api.constants.mechanical_constants`):
+`designCredit` (the device's pressure drop), `verticalDuctLength` (high-rise
+laboratory exhaust) or `recoveryEffectiveness` (heat recovery devices). If it
+isn't set, it's set to 0.0 and a `UserWarning` says so.
+
 `type` can't be updated. Remove the credit and add a new one.
 
 The API calculates the credit value, `pressureDropCredit`. Updating a
@@ -338,6 +347,11 @@ The client methods:
   emits a `UserWarning` and leaves the project unchanged.
 - `calculate_fan_maximum_allowable_hp(fan, energy_code)` returns only
   `maxNameplateHp` and doesn't change the fan.
+- `update_project(project_id, project)` calls
+  `update_fan_maximum_allowable_hp` for each brake HP fan system with a fan
+  whose `designBrakeHp` is above 0 before saving. It works on a copy, so the
+  project you pass in isn't changed. If the calculation fails, a
+  `UserWarning` says so and the project is saved without the values.
 
 Both send only the fan's `designBrakeHp`; `brakeHp` is always sent as `0`,
 so a stored value doesn't change the result. `designBrakeHp` must be set
@@ -374,16 +388,20 @@ client.update_project("project-id", project)
 ```
 
 For a brake HP fan system, call `update_fan_maximum_allowable_hp` before
-checking compliance: compliance uses the stored `brakeHp`.
+checking compliance: compliance uses the stored `brakeHp`. `update_project`
+fills it in for the saved project, but not for the project you pass to
+`check_fan_system_compliance` or `update_fan_system_compliance`.
 
 !!! note "Written-back values are for reference"
-    The engine recalculates `complies`, `complianceMessage`,
-    `pressureDropCredit`, and `maxNameplateHp` from the fan inputs every time
-    — in `check_fan_system_compliance`, in `update_fan_system_compliance`, and
-    in the report. Stored values (even wrong ones) don't change the result, so
+    The engine recalculates `complies`, `complianceMessage`, and
+    `pressureDropCredit` from the fan inputs every time — in
+    `check_fan_system_compliance`, in `update_fan_system_compliance`, and in
+    the report. Stored values (even wrong ones) don't change the result, so
     writing them back keeps the project in sync with what COMcheck shows; it
-    doesn't feed the next calculation. `brakeHp` is different: it's an input
-    to compliance, so `update_fan_maximum_allowable_hp` must run first. Re-run the write-back methods after
+    doesn't feed the next calculation. `brakeHp` and `maxNameplateHp` are
+    different: the compliance check and report don't calculate them, they
+    read the stored values, so `update_fan_maximum_allowable_hp` (or
+    `update_project`) must run first. Re-run the write-back methods after
     changing fan inputs so the stored values stay current.
 
 The HVAC system, economizer, plant, and water heater methods only return

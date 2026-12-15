@@ -185,15 +185,20 @@ class CustomBaseModel(BaseModel):
         subcomponent_name: Optional[str] = None,
     ) -> Self:
         """
-        Append a subcomponent to the corresponding subcomponent list.
+        Update one item in the corresponding subcomponent list.
 
         Args:
             subcomponent_updates: Partial updates (dict) or full model object to apply to the item.
-            subcomponent_id: The unique identifier of the subcomponent to remove
+            subcomponent_id: The unique identifier of the subcomponent to update
             subcomponent_name: Name of the subcomponent attribute (e.g., "door")
 
         Returns:
-            Item with the new subcomponent added.
+            Item with the subcomponent updated.
+
+        Raises:
+            ValueError: If no subcomponent has ``subcomponent_id``, if the
+                updates rename it to an identifier already in use, or if the
+                updates contain unknown fields or invalid values.
         """
 
         subcomponent_type, subcomponent_name = self._get_normalized_subcomponent_info(
@@ -230,6 +235,11 @@ class CustomBaseModel(BaseModel):
 
         Returns:
             Item with the subcomponent removed.
+
+        Raises:
+            ValueError: If neither ``subcomponent`` nor ``subcomponent_id``
+                and ``subcomponent_name`` are given, or if no subcomponent
+                matches.
         """
         if subcomponent is None and (subcomponent_name and subcomponent_id) is None:
             raise ValueError(

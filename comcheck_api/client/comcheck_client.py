@@ -338,7 +338,7 @@ class COMcheckClient:
         ```python
         client = COMcheckClient(api_key="your-key")
         projects = client.list_projects()
-        project = client.get_project(projects[0]["projectId"])
+        project = client.get_project(projects[0]["_id"])
         client.close()
         ```
     """
@@ -476,6 +476,8 @@ class COMcheckClient:
             The refreshed project after the update, in the requested format.
 
         Raises:
+            COMCheckProjectNotFoundError: If the API returns no data for the
+                existing project.
             COMCheckHTTPError: With status ``403`` if the project doesn't exist
                 or you don't have access to it, as for :meth:`get_project`.
             COMCheckConnectionError: If the API can't be reached.
@@ -561,6 +563,7 @@ class COMcheckClient:
         fan_systems = getattr(hvac, "fanSystem", None) if hvac is not MISSING else None
         if not fan_systems or fan_systems is MISSING:
             return project
+
         def needs_calculation(fan_system: FanSystem) -> bool:
             if (
                 fan_system.complyMethod
@@ -569,8 +572,7 @@ class COMcheckClient:
                 return False
             fans = [] if fan_system.fan is MISSING else (fan_system.fan or [])
             return any(
-                fan.designBrakeHp is not MISSING and fan.designBrakeHp
-                for fan in fans
+                fan.designBrakeHp is not MISSING and fan.designBrakeHp for fan in fans
             )
 
         descriptions = [

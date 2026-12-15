@@ -1,7 +1,7 @@
 # Getting Started
 
 !!! note "Supported Sections"
-    Currently, **Building Area**, **Envelope**, **Interior Lighting**, **Exterior Lighting**, **Mechanical**, **Credits**, **Renewable Energy**, and **Compliance Simulation** operations are supported. Mechanical requirements are not supported; fill them out on [COMcheck Web](https://comcheck.energycode.pnl.gov/). See the [home page](index.md#current-status) for the full status table.
+    Currently, **Building Area**, **Envelope**, **Interior Lighting**, **Exterior Lighting**, **Mechanical**, **Credits**, **Renewable Energy**, **Simulation**, and **Compliance and Reports** operations are supported. Mechanical requirements are not supported; fill them out on [COMcheck Web](https://comcheck.energycode.pnl.gov/). See the [home page](index.md#current-status) for the full status table.
 
 ## Setup
 
@@ -93,7 +93,7 @@ project = project_building_area_operations.add_building_area_to_project(
 )
 area_key = area.key
 
-# List building area keys
+# List building areas (key and areaDescription)
 keys = project_building_area_operations.get_building_area_keys_from_project(project)
 ```
 
@@ -107,7 +107,12 @@ from comcheck_api.defaults import (
     get_default_roof_template,
     get_default_ag_wall_template,
 )
-from comcheck_api.types import OrientationOptions, RoofTypeOptions, WallTypeOptions
+from comcheck_api.types import (
+    AirBarrierComplianceTypeOptions,
+    OrientationOptions,
+    RoofTypeOptions,
+    WallTypeOptions,
+)
 
 # Add a roof. The envelope templates start blank: set the type, area and
 # insulation.
@@ -127,6 +132,12 @@ wall.grossArea = 2400.0  # ft2
 wall.cavityRValue = 13.0
 project = project_envelope_operations.add_ag_wall_to_project(
     project, building_area_key=area_key, new_ag_wall=wall
+)
+
+# IECC-based codes need an air barrier option; the compliance check and
+# report warn while it's unset
+project.envelope.airBarrierComplianceType = (
+    AirBarrierComplianceTypeOptions.AIR_BARRIER_OPTION_MATERIAL_PERM
 )
 ```
 

@@ -22,15 +22,15 @@ Mechanical requirements (`requirementAnswer` on HVAC systems, plants, and water 
 
 ## Features
 
-- **Type-safe** --- Pydantic models for all API inputs and outputs
+- **Type-safe** --- Pydantic models for projects and building components
 - **Envelope management** --- Roofs, walls, floors, windows, doors, skylights, and thermal bridges
 - **Lighting management** --- Interior lighting (interior spaces + fixtures) and exterior lighting (exterior areas, zone type + fixtures)
 - **Mechanical management** --- HVAC systems, fan systems (fans + pressure drop credits), HVAC plants, and water heaters
 - **Renewable energy** --- On-site renewable systems and off-site renewable procurement
 - **Credits** --- Energy credits for the project
 - **Simulation** --- Start simulations and retrieve results programmatically
-- **Compliance and reports** --- Check UA path compliance, and generate PDF compliance reports with selectable sections and optional backstop compliance
-- **Validation** --- JSON schema validation and Pydantic type checking at every boundary
+- **Compliance and reports** --- Check UA path compliance and the applicable requirements, and generate PDF compliance reports with selectable sections and optional backstop compliance
+- **Validation** --- Pydantic models generated from the COMcheck JSON schema validate project data, and `validate_project` checks a project offline
 - **Introspection** --- Runtime discovery of the available operations and models
 
 ## Quick Start

@@ -353,8 +353,10 @@ def get_default_offsite_renewable_procurement_template() -> OffsiteRenewableProc
 def get_default_hvac_system_template() -> HVACSystem:
     """Return a deep copy of the default HVAC system template.
 
-    Defaults to an unknown cooling and heating equipment with no economizer,
-    single-duct distribution, and no fan system assigned.
+    Defaults to no cooling or heating equipment (``NO_COOLING_EQUIPMENT``,
+    ``NO_HEATING_EQUIPMENT``) with an unknown fuel and condenser, no
+    economizer, single-duct distribution, 0 capacities and efficiencies, and
+    no fan system assigned.
 
     These are starting values, not a finished system: set the type fields first, then the fields that depend
     on them (see "Fields that depend on each other" under Mechanical in the

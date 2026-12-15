@@ -36,13 +36,16 @@ class DataManager(Generic[T]):
     """Generic data manager for storing and validating typed data items.
 
     This class provides CRUD operations on a collection of items with:
-    - JSON schema validation against a schema reference
+
+    - Validation against the item's Pydantic model
     - Unique identifier enforcement
     - Type-safe operations
 
     Args:
         initial_data: Initial list of items to populate the manager.
-        schema_path: Path to the JSON schema file (defaults to comCheck.schema.json).
+        model_type: Pydantic model class for the managed items.
+        schema_path: Path to a JSON schema file. It is loaded if it exists,
+            but items are validated against ``model_type``, not the schema.
     """
 
     model_type: Type["CustomBaseModel"] | None = None
@@ -162,8 +165,10 @@ class DataManager(Generic[T]):
             The updated data array.
 
         Raises:
-            ValueError: If an item with the same identifier already exists.
-            ValidationError: If schema validation fails.
+            ValueError: If an item with the same identifier already exists,
+                or if an envelope ``assemblyType`` starts with another
+                category.
+            ValidationError: If model validation fails.
         """
         return self._add(item, strict=True)
 
@@ -360,8 +365,9 @@ class DataManager(Generic[T]):
             The updated item.
 
         Raises:
-            ValueError: If the item is not found or if the updated identifier
-                already exists.
+            ValueError: If the item is not found, if the updated identifier
+                already exists, or if ``updates`` has unknown fields or
+                values that fail validation.
         """
         item_index = None
         for i, item in enumerate(self._data):

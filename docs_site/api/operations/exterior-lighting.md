@@ -83,6 +83,13 @@ exterior_area.exteriorLightingSpace = exterior_area.exteriorLightingSpace.model_
 project = el_ops.add_exterior_area_to_project(project, exterior_area)
 ```
 
+The template's `isTradable` is `True`, which is right for its parking area.
+For another `exteriorType`, set `isTradable` to whether that type is
+tradable. Compliance checks and the report use the right value for the type
+either way, but COMcheck Web's exterior lighting page splits its tradable and
+non-tradable totals by the saved value. See
+[Project Defaults](../defaults.md#exterior-lighting).
+
 ## Updating an ExteriorArea
 
 Pass only the fields you want to change — unchanged fields (including
@@ -167,7 +174,7 @@ project = el_ops.remove_exterior_area_from_project(project, "Main Parking Area")
 
 ```python
 keys = el_ops.get_exterior_area_keys_from_project(project)
-# [{"areaDescription": "Main Parking Area", "exteriorType": "EXTERIOR_PARKING_AREA"}, ...]
+# [{"areaDescription": "Main Parking Area", "exteriorType": ExteriorUseTypeOptions.EXTERIOR_PARKING_AREA}, ...]
 ```
 
 See `examples/project_operations/exterior_lighting_operations.py` for a full walkthrough.

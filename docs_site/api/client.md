@@ -36,6 +36,10 @@ Exterior lighting has no client calculation methods — use
     options:
       heading_level: 3
 
+::: comcheck_api.client.comcheck_client.COMcheckClient.close
+    options:
+      heading_level: 3
+
 ## Energy Codes
 
 ::: comcheck_api.client.comcheck_client.COMcheckClient.is_code_based_on

@@ -29,6 +29,12 @@ from comcheck_api import project_envelope_operations as env_ops
   parent. See [Naming components](#naming-components-assemblytype).
 - **A building area must exist first.** Add one with
   [`add_building_area_to_project`](building-area.md).
+- **Set the air barrier option for IECC-based codes.**
+  `envelope.airBarrierComplianceType` starts as `AIR_BARRIER_OPTION_UNKNOWN`.
+  While it is, `check_UA_compliance` and `generate_report` emit a
+  `UserWarning` for a project with envelope components under an IECC-based
+  code. See [Project Defaults](../defaults.md#fields-that-depend-on-each-other)
+  for the options.
 
 ## Naming components (`assemblyType`)
 
@@ -213,8 +219,15 @@ skylight = get_default_skylight_template()
 project = env_ops.add_skylight_to_project(project, area_key, skylight, roof=main_roof)
 ```
 
-Raises `ValueError` if the parent is missing in a non-alteration project, or
-if its `bldgUseKey` doesn't match `building_area_key`.
+The window template starts as a non-operable window
+(`windowOpenType` `NON_OPERABLE_WINDOW`) with a `METAL` frame, and the
+skylight template as a curbed skylight (`CURB_SKYLIGHT`) with a `METAL`
+frame; change them to match the product.
+
+Raises `ValueError` if the parent is missing in a non-alteration project, if
+its `bldgUseKey` doesn't match `building_area_key`, or if a window's
+`windowOpenType` is `None`. `update_window_in_project` also rejects a
+`windowOpenType` of `None`.
 
 ## Adding a thermal bridge
 
@@ -259,8 +272,9 @@ project = env_ops.update_window_in_project(
 )
 ```
 
-Window, door, and skylight updates raise `ValueError` if no component with
-that `assemblyType` is found.
+Updates raise `ValueError` if no component with that `assemblyType` is
+found, or if `updates` sets `bldgUseKey` to a key that matches no building
+area.
 
 ## Removing components
 
@@ -270,7 +284,8 @@ project = env_ops.remove_ag_wall_from_project(project, "Ext Wall:North Wall")
 ```
 
 Removing a wall or roof also removes the windows, doors, skylights, and
-thermal bridges on it.
+thermal bridges on it. Removes raise `ValueError` if no component with that
+`assemblyType` is found.
 
 ## Calculating U-values (API)
 

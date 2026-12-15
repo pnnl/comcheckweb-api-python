@@ -15,7 +15,8 @@ from comcheck_api import project_credit_operations as cr_ops
   credit of each type. Update and remove operations take the building area
   key and the credit type.
 - **Each credit type needs its own inputs.** For example, the reduced air
-  infiltration credits need `airInfiltration`, and the on-site renewable
+  infiltration credits need `airInfiltration` and
+  `airInfiltrationMeasurementType`, and the on-site renewable
   credits need `onSiteRenewableCapacity`. See the field descriptions on
   `EfficiencyPackage`.
 - **Two project-level fields also affect credits.**

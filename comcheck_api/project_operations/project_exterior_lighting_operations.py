@@ -111,6 +111,10 @@ def add_exterior_area_to_project(
 
     Returns:
         Updated project with the new ExteriorArea added.
+
+    Raises:
+        ValueError: If another ExteriorArea already has the same
+            ``areaDescription``.
     """
     zone = project.lighting.exteriorLightingZoneType
     if zone == ExteriorLightingZoneTypeOptions.EXT_ZONE_UNSPECIFIED:
@@ -156,6 +160,10 @@ def update_exterior_area_in_project(
 
     Returns:
         Updated project with the ExteriorArea modified.
+
+    Raises:
+        ValueError: If the ExteriorArea is not found, or if ``updates``
+            renames it to an ``areaDescription`` already in use.
     """
     _require_exterior_use(project, area_description)
 
@@ -180,6 +188,9 @@ def remove_exterior_area_from_project(
 
     Returns:
         Updated project with the ExteriorArea removed.
+
+    Raises:
+        ValueError: If the ExteriorArea is not found.
     """
     _require_exterior_use(project, area_description)
 
@@ -217,8 +228,9 @@ def update_fixtures_in_exterior_area(
         default lighting space first.
 
     Raises:
-        ValueError: If two upserts share a fixtureType, or a
-            remove_fixture_types entry does not match any current fixture.
+        ValueError: If the ExteriorArea is not found, if two upserts share a
+            fixtureType, or if a remove_fixture_types entry does not match
+            any current fixture.
     """
     _require_exterior_use(project, area_description)
 

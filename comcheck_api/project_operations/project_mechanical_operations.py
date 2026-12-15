@@ -499,7 +499,9 @@ def update_fan_in_fan_system(
 
     ``brakeHp`` and ``maxNameplateHp`` are calculated by
     :meth:`~comcheck_api.client.COMcheckClient.update_fan_maximum_allowable_hp`
-    (brake HP fan systems only), so they don't need to be entered. Changing
+    (brake HP fan systems only), and by
+    :meth:`~comcheck_api.client.COMcheckClient.update_project` when it saves
+    the project, so they don't need to be entered. Changing
     ``designBrakeHp`` resets ``brakeHp`` to 0, and changing either clears
     ``maxNameplateHp`` unless the updates set it. Recalculate both afterwards.
     Engine-calculated fan fields can be updated: compliance recalculates them.

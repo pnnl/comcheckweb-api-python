@@ -27,6 +27,10 @@ def add_building_area_to_project(
     Returns:
         Updated project object with the building area added.
 
+    A building area without a ``key`` gets a UUID one. If
+    ``interiorLightingSpace`` is ``None``, it is set from the default
+    template.
+
     Raises:
         ValueError: If another building area with the same ``key`` or
             ``areaDescription`` already exists in ``lighting.wholeBldgUse``

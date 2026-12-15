@@ -23,6 +23,7 @@ Work in this order:
    Proposed efficiencies must be the installed equipment's ratings.
 
 ```python
+from comcheck_api import project_envelope_operations
 from comcheck_api.defaults import get_default_roof_template
 from comcheck_api.types import RoofTypeOptions
 

@@ -1,11 +1,15 @@
 """Envelope constants for COMcheck projects.
 
 The envelope templates start blank: almost every field is ``None``, with an
-unspecified orientation. The roof, wall, floor and door templates have an
-assembly type (``ABOVE_DECK_ROOF``, ``WOOD_FRAME_16_AG_WALL``,
+unspecified orientation. The roof, wall, floor and door templates have a
+construction type (``ABOVE_DECK_ROOF``, ``WOOD_FRAME_16_AG_WALL``,
 ``CONCRETE_BG_WALL``, ``UNHEATED_SLAB_ON_GRADE`` and ``INSUL_METAL_DOOR``);
 with no insulation entered, their calculated U-factors are those of
-uninsulated assemblies.
+uninsulated assemblies. The window template is a non-operable
+(``NON_OPERABLE_WINDOW``) ``METAL`` window, and the skylight template a
+curbed (``CURB_SKYLIGHT``) ``METAL`` skylight.
+``assemblyType`` (the component's name) is ``""``, so the
+``add_*_to_project`` operations generate one.
 ``bldgUseKey`` is ``""``; the ``add_*_to_project`` operations set it to the
 building area. Set the project's values before checking compliance.
 

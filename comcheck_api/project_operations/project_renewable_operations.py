@@ -13,10 +13,12 @@ The renewable data lives in ``ComBuilding.renewable`` (a required singleton
 
 Energy codes
 ------------
-Renewable requirements only apply under some energy codes (and state codes
-based on them). These operations don't check ``control.code``. The COMcheck Web
-API decides whether the project's code uses renewable data, and renewable
-inputs on a project whose code doesn't use them do no harm.
+Renewable inputs are only supported by IECC 2024 (including Appendix C/F),
+ASHRAE 90.1-2022, and codes based on them; earlier codes' renewable-capacity
+results aren't meaningful. These operations don't check ``control.code``, and
+renewable inputs aren't cleared when the energy code changes. If you switch a
+project to a code that doesn't support renewables, remove its renewable
+systems, off-site procurement, and exception yourself.
 
 Largest three floor area
 ------------------------

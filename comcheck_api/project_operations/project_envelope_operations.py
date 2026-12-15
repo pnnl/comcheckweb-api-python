@@ -42,7 +42,7 @@ from comcheck_api.utilities.project_utilities import _require_building_area
 def add_roof_to_project(
     project: ComBuilding, building_area_key: str, new_roof: Roof
 ) -> ComBuilding:
-    """Add a new roof to the envelope in any project object using RoofListManager.
+    """Add a new roof to the envelope in any project object.
 
     Args:
         project: The project object to modify
@@ -53,7 +53,9 @@ def add_roof_to_project(
         Updated project object with the roof added
 
     Raises:
-        ValueError: If buildingAreaKey is not found in lighting.wholeBldgUse list
+        ValueError: If buildingAreaKey is not found in lighting.wholeBldgUse
+            list, or if the roof's assemblyType is already used or has
+            another category.
     """
     # Deep clone to avoid mutating the original project
     _require_building_area(project, building_area_key)
@@ -78,11 +80,13 @@ def update_roof_in_project(
         updates: Partial updates (dict) or full Roof object to apply
 
     Returns:
-        Updated project object with the roof added
+        Updated project object with the roof updated
 
     Raises:
         ValueError: If ``updates`` sets ``bldgUseKey`` to a building area
             key that is not in ``lighting.wholeBldgUse``.
+        ValueError: If no component with the given assemblyType is found,
+            or if ``updates`` renames it to an assemblyType already used.
     """
     _require_building_area_of_updates(project, updates)
 
@@ -104,13 +108,13 @@ def remove_roof_from_project(
 
     Args:
         project: The project object to modify
-        roof_assembly_type: The assemblyType of the roof to update in project.envelope.roof list
+        roof_assembly_type: The assemblyType of the roof to remove from project.envelope.roof list
 
     Returns:
         Project object with the roof removed
 
     Raises:
-        ValueError: If buildingAreaKey is not found in lighting.wholeBldgUse list
+        ValueError: If no roof with the given assemblyType is found
     """
     updated_project = project.model_copy(deep=True)
 
@@ -125,7 +129,7 @@ def remove_roof_from_project(
 def add_ag_wall_to_project(
     project: ComBuilding, building_area_key: str, new_ag_wall: AgWall
 ) -> ComBuilding:
-    """Add a new agWall to the envelope in any project object using AgWallListManager.
+    """Add a new agWall to the envelope in any project object.
 
     Args:
         project: The project object to modify
@@ -136,7 +140,9 @@ def add_ag_wall_to_project(
         Updated project object with the agWall added
 
     Raises:
-        ValueError: If buildingAreaKey is not found in lighting.wholeBldgUse list
+        ValueError: If buildingAreaKey is not found in lighting.wholeBldgUse
+            list, or if the assemblyType is already used or has another
+            category.
     """
 
     _require_building_area(project, building_area_key)
@@ -166,6 +172,8 @@ def update_ag_wall_in_project(
     Raises:
         ValueError: If ``updates`` sets ``bldgUseKey`` to a building area
             key that is not in ``lighting.wholeBldgUse``.
+        ValueError: If no component with the given assemblyType is found,
+            or if ``updates`` renames it to an assemblyType already used.
     """
     _require_building_area_of_updates(project, updates)
 
@@ -187,13 +195,13 @@ def remove_ag_wall_from_project(
 
     Args:
         project: The project object to modify
-        ag_wall_assembly_type: The assemblyType of the agWall to update in project.envelope.agWall list
+        ag_wall_assembly_type: The assemblyType of the agWall to remove from project.envelope.agWall list
 
     Returns:
         Project object with the agWall removed
 
     Raises:
-        ValueError: If buildingAreaKey is not found in lighting.wholeBldgUse list
+        ValueError: If no agWall with the given assemblyType is found
     """
     updated_project = project.model_copy(deep=True)
 
@@ -208,7 +216,7 @@ def remove_ag_wall_from_project(
 def add_bg_wall_to_project(
     project: ComBuilding, building_area_key: str, new_bg_wall: BgWall
 ) -> ComBuilding:
-    """Add a new bgWall to the envelope in any project object using BgWallListManager.
+    """Add a new bgWall to the envelope in any project object.
 
     Args:
         project: The project object to modify
@@ -219,7 +227,9 @@ def add_bg_wall_to_project(
         Updated project object with the bgWall added
 
     Raises:
-        ValueError: If buildingAreaKey is not found in lighting.wholeBldgUse list
+        ValueError: If buildingAreaKey is not found in lighting.wholeBldgUse
+            list, or if the assemblyType is already used or has another
+            category.
     """
     _require_building_area(project, building_area_key)
 
@@ -248,6 +258,8 @@ def update_bg_wall_in_project(
     Raises:
         ValueError: If ``updates`` sets ``bldgUseKey`` to a building area
             key that is not in ``lighting.wholeBldgUse``.
+        ValueError: If no component with the given assemblyType is found,
+            or if ``updates`` renames it to an assemblyType already used.
     """
     _require_building_area_of_updates(project, updates)
 
@@ -269,13 +281,13 @@ def remove_bg_wall_from_project(
 
     Args:
         project: The project object to modify
-        bg_wall_assembly_type: The assemblyType of the bgWall to update in project.envelope.bgWall list
+        bg_wall_assembly_type: The assemblyType of the bgWall to remove from project.envelope.bgWall list
 
     Returns:
         Project object with the bgWall removed
 
     Raises:
-        ValueError: If buildingAreaKey is not found in lighting.wholeBldgUse list
+        ValueError: If no bgWall with the given assemblyType is found
     """
     updated_project = project.model_copy(deep=True)
 
@@ -290,7 +302,7 @@ def remove_bg_wall_from_project(
 def add_floor_to_project(
     project: ComBuilding, building_area_key: str, new_floor: Floor
 ) -> ComBuilding:
-    """Add a new floor to the envelope in any project object using FloorListManager.
+    """Add a new floor to the envelope in any project object.
 
     Args:
         project: The project object to modify
@@ -301,7 +313,9 @@ def add_floor_to_project(
         Updated project object with the floor added
 
     Raises:
-        ValueError: If buildingAreaKey is not found in lighting.wholeBldgUse list
+        ValueError: If buildingAreaKey is not found in lighting.wholeBldgUse
+            list, or if the assemblyType is already used or has another
+            category.
     """
     _require_building_area(project, building_area_key)
 
@@ -330,6 +344,8 @@ def update_floor_in_project(
     Raises:
         ValueError: If ``updates`` sets ``bldgUseKey`` to a building area
             key that is not in ``lighting.wholeBldgUse``.
+        ValueError: If no component with the given assemblyType is found,
+            or if ``updates`` renames it to an assemblyType already used.
     """
     _require_building_area_of_updates(project, updates)
 
@@ -357,7 +373,7 @@ def remove_floor_from_project(
         Project object with the floor removed
 
     Raises:
-        ValueError: If buildingAreaKey is not found in lighting.wholeBldgUse list
+        ValueError: If no floor with the given assemblyType is found
     """
     updated_project = project.model_copy(deep=True)
 
@@ -390,7 +406,8 @@ def add_skylight_to_project(
         Updated project object with the skylight added to the specified roof
 
     Raises:
-        ValueError: If buildingAreaKey is not found or if roof's bldgUseKey doesn't match buildingAreaKey
+        ValueError: If buildingAreaKey is not found, if roof is missing in a non-alteration
+            project, or if roof's bldgUseKey doesn't match buildingAreaKey
     """
     updated_project = project.model_copy(deep=True)
 
@@ -527,7 +544,8 @@ def add_window_to_project(
         Updated project object with the window added to the specified wall
 
     Raises:
-        ValueError: If buildingAreaKey is not found or if wall's bldgUseKey doesn't match buildingAreaKey
+        ValueError: If buildingAreaKey is not found, if wall is missing in a non-alteration
+            project, or if wall's bldgUseKey doesn't match buildingAreaKey
         ValueError: If ``new_window.windowOpenType`` is ``None``.
     """
     _require_window_open_type(new_window.windowOpenType)
@@ -567,12 +585,18 @@ def remove_window_from_project(
 ) -> ComBuilding:
     """Remove a window from the project.
 
+    Looks for the window on the walls, or in the orphaned
+    ``envelope.window`` list for alteration projects.
+
     Args:
-        project: ComBuilding,
-        window_assembly_type: str
+        project: The project object to modify
+        window_assembly_type: The assemblyType of the window to remove
 
     Returns:
         Updated project object with the window removed
+
+    Raises:
+        ValueError: If no window with the given assemblyType is found
     """
     updated_project = project.model_copy(deep=True)
 
@@ -665,7 +689,8 @@ def add_door_to_project(
         Updated project object with the door added to the specified wall
 
     Raises:
-        ValueError: If buildingAreaKey is not found or if wall's bldgUseKey doesn't match buildingAreaKey
+        ValueError: If buildingAreaKey is not found, if wall is missing in a non-alteration
+            project, or if wall's bldgUseKey doesn't match buildingAreaKey
     """
 
     updated_project = project.model_copy(deep=True)
@@ -704,12 +729,18 @@ def remove_door_from_project(
 ) -> ComBuilding:
     """Remove a door from the project.
 
+    Looks for the door on the walls, or in the orphaned
+    ``envelope.door`` list for alteration projects.
+
     Args:
-        project: ComBuilding,
-        door_assembly_type: str
+        project: The project object to modify
+        door_assembly_type: The assemblyType of the door to remove
 
     Returns:
         Updated project object with the door removed
+
+    Raises:
+        ValueError: If no door with the given assemblyType is found
     """
     updated_project = project.model_copy(deep=True)
 
@@ -816,7 +847,8 @@ def add_thermal_bridge_to_project(
         Updated project object with the thermal bridge added to the specified AgWall
 
     Raises:
-        ValueError: If buildingAreaKey is not found, agWall is not provided, or wall's bldgUseKey doesn't match buildingAreaKey
+        ValueError: If buildingAreaKey is not found, agWall is not provided, the wall is not in
+            the project, or the wall's bldgUseKey doesn't match buildingAreaKey
     """
     updated_project = project.model_copy(deep=True)
 

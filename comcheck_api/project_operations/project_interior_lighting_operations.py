@@ -79,6 +79,11 @@ def add_interior_space_to_project(
 
     Returns:
         Updated project with the new InteriorSpace added.
+
+    Raises:
+        ValueError: If ``building_area_key`` is not found, or if another
+            InteriorSpace in the building area already has the same
+            ``areaDescription``.
     """
     updated_project = project.model_copy(deep=True)
 
@@ -124,6 +129,10 @@ def update_interior_space_in_project(
 
     Returns:
         Updated project with the InteriorSpace modified.
+
+    Raises:
+        ValueError: If the building area or InteriorSpace is not found, or if
+            ``updates`` renames it to an ``areaDescription`` already in use.
     """
     _require_activity_use(project, building_area_key, area_description)
 
@@ -154,6 +163,9 @@ def remove_interior_space_from_project(
 
     Returns:
         Updated project with the InteriorSpace removed.
+
+    Raises:
+        ValueError: If the building area or InteriorSpace is not found.
     """
     _require_activity_use(project, building_area_key, area_description)
 
@@ -196,8 +208,9 @@ def update_fixtures_in_interior_space(
         default lighting space first.
 
     Raises:
-        ValueError: If two upserts share a fixtureType, or a
-            remove_fixture_types entry does not match any current fixture.
+        ValueError: If the building area or InteriorSpace is not found, if
+            two upserts share a fixtureType, or if a remove_fixture_types
+            entry does not match any current fixture.
     """
     _require_activity_use(project, building_area_key, area_description)
 
